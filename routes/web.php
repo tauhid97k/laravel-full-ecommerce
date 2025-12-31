@@ -398,6 +398,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
 
     // Checkout
+    Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');
     Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
 
     // Buyer Orders

@@ -138,18 +138,22 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
         }
     };
 
-    if (!isOpen) return null;
-
     return (
         <>
             {/* Backdrop */}
             <div
-                className="fixed inset-0 bg-black/50 z-40 transition-opacity"
+                className={`fixed inset-0 bg-black/50 z-40 transition-all duration-300 ease-in-out ${
+                    isOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                }`}
                 onClick={onClose}
             />
 
             {/* Drawer */}
-            <div className="fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out">
+            <div
+                className={`fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col transform transition-all duration-300 ease-in-out ${
+                    isOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'
+                }`}
+            >
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b">
                     <h2 className="text-xl font-bold text-gray-900">Shopping Cart</h2>
