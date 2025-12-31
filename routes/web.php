@@ -16,6 +16,7 @@ use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\TableReservationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventBookingController;
+use App\Http\Controllers\BlogController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -456,6 +457,14 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () 
     Route::post('payment-methods', [PaymentMethodController::class, 'store'])->name('payment-methods.store');
     Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
     Route::delete('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
+
+    // Blogs
+    Route::get('blogs', [BlogController::class, 'dashboardIndex'])->name('dashboard.blogs.index');
+    Route::get('blogs/create', [BlogController::class, 'create'])->name('dashboard.blogs.create');
+    Route::post('blogs', [BlogController::class, 'store'])->name('dashboard.blogs.store');
+    Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
+    Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
+    Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
 });
 
 // Cart Routes (public - supports guests via session)
@@ -480,6 +489,10 @@ Route::get('events/{event:slug}', [EventController::class, 'show'])->name('event
 
 // Event Booking Routes (public)
 Route::post('event-bookings', [EventBookingController::class, 'store'])->name('event-bookings.store');
+
+// Blog Routes (public)
+Route::get('blogs', [BlogController::class, 'index'])->name('blogs.index');
+Route::get('blogs/{blog:slug}', [BlogController::class, 'show'])->name('blogs.show');
 
 // Checkout (public - supports guests)
 Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');
