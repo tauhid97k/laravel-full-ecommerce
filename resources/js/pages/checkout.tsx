@@ -40,18 +40,19 @@ interface CheckoutProps {
     user: {
         name: string;
         email: string;
-    };
+    } | null;
+    isGuest?: boolean;
 }
 
-export default function Checkout({ cart, paymentMethods, user }: CheckoutProps) {
+export default function Checkout({ cart, paymentMethods, user, isGuest = false }: CheckoutProps) {
     const [selectedShipping, setSelectedShipping] = useState<string>('free_delivery');
     const [selectedPayment, setSelectedPayment] = useState<string>('mpesa');
 
     const { data, setData, post, processing, errors } = useForm({
-        email: user.email || '',
+        email: user?.email || '',
         phone: '',
-        first_name: '',
-        last_name: '',
+        first_name: user?.name?.split(' ')[0] || '',
+        last_name: user?.name?.split(' ').slice(1).join(' ') || '',
         order_notes: '',
         house_number: '',
         apartment: '',
@@ -59,7 +60,7 @@ export default function Checkout({ cart, paymentMethods, user }: CheckoutProps) 
         city: '',
         state: '',
         postcode: '',
-        create_account: false,
+        create_account: isGuest, // Auto-check for guests
         payment_method: 'mpesa',
         shipping_method: 'free_delivery',
         terms_accepted: false,
@@ -120,11 +121,25 @@ export default function Checkout({ cart, paymentMethods, user }: CheckoutProps) 
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 {/* Contact Info */}
                                 <div>
-                                    <div className="mb-4">
-                                        <Link href="/login" className="text-sm text-[#6D182F] hover:underline">
-                                            Already have an account? Log in
-                                        </Link>
-                                    </div>
+                                    {isGuest && (
+                                        <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                            <p className="text-sm text-blue-800 mb-2">
+                                                <strong>Guest Checkout:</strong> We'll automatically create an account for you using your email. 
+                                                If you already have an account,{' '}
+                                                <Link href="/login" className="font-semibold underline hover:text-blue-900">
+                                                    log in here
+                                                </Link>
+                                                {' '}to use your saved information.
+                                            </p>
+                                        </div>
+                                    )}
+                                    {!isGuest && (
+                                        <div className="mb-4">
+                                            <Link href="/login" className="text-sm text-[#6D182F] hover:underline">
+                                                Already have an account? Log in
+                                            </Link>
+                                        </div>
+                                    )}
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
@@ -289,18 +304,25 @@ export default function Checkout({ cart, paymentMethods, user }: CheckoutProps) 
                                                 />
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-2">
-                                            <input
-                                                type="checkbox"
-                                                id="create_account"
-                                                checked={data.create_account}
-                                                onChange={(e) => setData('create_account', e.target.checked)}
-                                                className="h-4 w-4 text-[#6D182F] focus:ring-[#6D182F] border-gray-300 rounded"
-                                            />
-                                            <label htmlFor="create_account" className="text-sm text-gray-700">
-                                                Create an account?
-                                            </label>
-                                        </div>
+                                        {!isGuest && (
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    id="create_account"
+                                                    checked={data.create_account}
+                                                    onChange={(e) => setData('create_account', e.target.checked)}
+                                                    className="h-4 w-4 text-[#6D182F] focus:ring-[#6D182F] border-gray-300 rounded"
+                                                />
+                                                <label htmlFor="create_account" className="text-sm text-gray-700">
+                                                    Create an account?
+                                                </label>
+                                            </div>
+                                        )}
+                                        {isGuest && (
+                                            <div className="text-sm text-gray-600 italic">
+                                                * An account will be automatically created for you using your email address
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

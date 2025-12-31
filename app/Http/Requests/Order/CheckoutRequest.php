@@ -34,7 +34,7 @@ class CheckoutRequest extends FormRequest
             'create_account' => ['nullable', 'boolean'],
             'payment_method' => ['required', 'string', 'in:mpesa,card'],
             'shipping_method' => ['required', 'string', 'in:free_delivery,store_pickup,flat_rate,countrywide'],
-            'terms_accepted' => ['required', 'accepted'],
+            'terms_accepted' => ['nullable', 'accepted'], // Optional since we set it in frontend
             'age_confirmed' => ['required', 'accepted'],
         ];
     }

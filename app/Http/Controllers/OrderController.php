@@ -16,7 +16,10 @@ use App\Models\User;
 use App\Notifications\NewOrderPlaced;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -237,7 +240,14 @@ class OrderController extends Controller
     public function showCheckout(Request $request): Response
     {
         $user = $request->user();
-        $cart = Cart::where('user_id', $user->id)->first();
+        
+        // Get cart for user or guest
+        if ($user) {
+            $cart = Cart::where('user_id', $user->id)->first();
+        } else {
+            $sessionId = $request->session()->getId();
+            $cart = Cart::where('session_id', $sessionId)->first();
+        }
 
         if (!$cart || $cart->isEmpty()) {
             return redirect()->route('cart.index')->with('error', 'Your cart is empty.');
@@ -313,25 +323,89 @@ class OrderController extends Controller
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
             ],
             'paymentMethods' => $paymentMethods,
-            'user' => [
+            'user' => $user ? [
                 'name' => $user->name,
                 'email' => $user->email,
-            ],
+            ] : null,
+            'isGuest' => !$user,
         ]);
     }
 
     /**
      * Checkout - create orders from cart.
+     * Handles both authenticated users and guests.
+     * Auto-creates account for guests if they don't exist.
      */
     public function checkout(CheckoutRequest $request): RedirectResponse
     {
         $user = $request->user();
         $validated = $request->validated();
 
-        $cart = Cart::where('user_id', $user->id)->first();
+        // Get cart for user or guest
+        if ($user) {
+            $cart = Cart::where('user_id', $user->id)->first();
+        } else {
+            $sessionId = $request->session()->getId();
+            $cart = Cart::where('session_id', $sessionId)->first();
+        }
 
         if (!$cart || $cart->isEmpty()) {
             return back()->with('error', 'Your cart is empty.');
+        }
+
+        // Handle guest checkout - check if user exists or create account
+        if (!$user) {
+            $email = $validated['email'];
+            
+            // Check if user exists with this email
+            $existingUser = User::where('email', $email)->first();
+            
+            if ($existingUser) {
+                // User exists - log them in
+                Auth::login($existingUser);
+                $user = $existingUser;
+                
+                // Merge guest cart into user cart
+                if ($cart->session_id) {
+                    $userCart = Cart::firstOrCreate(['user_id' => $user->id]);
+                    if ($userCart->id !== $cart->id) {
+                        $userCart->mergeFrom($cart);
+                        $cart = $userCart;
+                    }
+                }
+            } else {
+                // Create new account automatically
+                $fullName = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
+                $password = Str::random(12); // Generate random password
+                
+                $user = User::create([
+                    'name' => $fullName ?: $validated['email'],
+                    'email' => $email,
+                    'password' => Hash::make($password),
+                    'email_verified_at' => now(), // Auto-verify for guest checkout
+                ]);
+                
+                // Assign buyer role if roles exist
+                try {
+                    $buyerRole = \Spatie\Permission\Models\Role::where('name', 'buyer')->first();
+                    if ($buyerRole) {
+                        $user->assignRole($buyerRole);
+                    }
+                } catch (\Exception $e) {
+                    // Roles might not be set up, continue anyway
+                }
+                
+                // Log in the new user
+                Auth::login($user);
+                
+                // Transfer guest cart to user
+                if ($cart->session_id) {
+                    $cart->update([
+                        'user_id' => $user->id,
+                        'session_id' => null,
+                    ]);
+                }
+            }
         }
 
         // Load cart items with products

@@ -390,18 +390,16 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () 
 Route::post('cart', [CartController::class, 'store'])->name('cart.store');
 Route::get('cart/count', [CartController::class, 'count'])->name('cart.count');
 Route::get('cart', [CartController::class, 'index'])->name('cart.index');
+Route::put('cart/{cartItem}', [CartController::class, 'update'])->name('cart.update');
+Route::delete('cart/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
+Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
 
-// Cart Routes (authenticated users)
+// Checkout (public - supports guests)
+Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');
+Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
+
+// Buyer Orders (authenticated users only)
 Route::middleware(['auth'])->group(function () {
-    Route::put('cart/{cartItem}', [CartController::class, 'update'])->name('cart.update');
-    Route::delete('cart/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
-    Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
-
-    // Checkout
-    Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');
-    Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
-
-    // Buyer Orders
     Route::get('my-orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('my-orders/{order}', [OrderController::class, 'buyerShow'])->name('orders.show');
     Route::post('my-orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
