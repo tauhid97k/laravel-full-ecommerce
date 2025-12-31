@@ -3,8 +3,30 @@ import { Input } from '@/components/ui/input';
 import { home, login } from '@/routes';
 import { Link } from '@inertiajs/react';
 import { Phone, Search, UserCircle, MessageCircle, ShoppingCart } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export function PublicHeader() {
+    const [cartCount, setCartCount] = useState(0);
+
+    useEffect(() => {
+        // Fetch initial cart count
+        fetch('/cart/count')
+            .then(res => res.json())
+            .then(data => setCartCount(data.count || 0))
+            .catch(() => {});
+
+        // Listen for cart updates
+        const handleCartUpdate = (event: CustomEvent) => {
+            setCartCount(event.detail.count);
+        };
+
+        window.addEventListener('cart-updated', handleCartUpdate as EventListener);
+
+        return () => {
+            window.removeEventListener('cart-updated', handleCartUpdate as EventListener);
+        };
+    }, []);
+
     return (
         <header className="border-b-2 border-[#6D182F] bg-[#B4BB6B]">
             <div className="container mx-auto px-4">
@@ -75,12 +97,14 @@ export function PublicHeader() {
                         </Link>
 
                         {/* Shopping Cart */}
-                        <Link href="#">
+                        <Link href="/cart">
                             <div className="relative flex size-12 items-center justify-center">
                                 <ShoppingCart className="size-8 text-white" />
-                                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-xs bg-primary font-bold text-white">
-                                    0
-                                </span>
+                                {cartCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-xs bg-primary font-bold text-white">
+                                        {cartCount > 99 ? '99+' : cartCount}
+                                    </span>
+                                )}
                             </div>
                         </Link>
                     </div>

@@ -1,8 +1,20 @@
 import { Head } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { HeroSection } from '@/components/hero-section';
+import { FeaturesSection } from '@/components/features-section';
+import { ProductCarousel } from '@/components/product-carousel';
+import { ProductGridSection } from '@/components/product-grid-section';
+import { ExploreWinesSection } from '@/components/explore-wines-section';
+import { WineLoungeSection } from '@/components/wine-lounge-section';
+import { type Product } from '@/types/models';
 
-export default function Home() {
+interface HomeProps {
+    bestSellers?: Product[];
+    products?: Product[];
+    categories?: Array<{ id: number; name: string; slug: string }>;
+}
+
+export default function Home({ bestSellers = [], products = [], categories = [] }: HomeProps) {
     return (
         <PublicLayout>
             <Head title="Home">
@@ -13,6 +25,17 @@ export default function Home() {
                 />
             </Head>
             <HeroSection />
+            <FeaturesSection />
+            {bestSellers.length > 0 && (
+                <ProductCarousel products={bestSellers} />
+            )}
+            {products.length > 0 && (
+                <ExploreWinesSection products={products} />
+            )}
+            <WineLoungeSection />
+            {products.length > 0 && (
+                <ProductGridSection products={products} categories={categories} />
+            )}
         </PublicLayout>
     );
 }
