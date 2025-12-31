@@ -5,7 +5,11 @@ import { Link } from '@inertiajs/react';
 import { Phone, Search, UserCircle, MessageCircle, ShoppingCart } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-export function PublicHeader() {
+interface PublicHeaderProps {
+    onCartClick?: () => void;
+}
+
+export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [cartCount, setCartCount] = useState(0);
 
     useEffect(() => {
@@ -97,16 +101,17 @@ export function PublicHeader() {
                         </Link>
 
                         {/* Shopping Cart */}
-                        <Link href="/cart">
-                            <div className="relative flex size-12 items-center justify-center">
-                                <ShoppingCart className="size-8 text-white" />
-                                {cartCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-xs bg-primary font-bold text-white">
-                                        {cartCount > 99 ? '99+' : cartCount}
-                                    </span>
-                                )}
-                            </div>
-                        </Link>
+                        <button
+                            onClick={onCartClick}
+                            className="relative flex size-12 items-center justify-center cursor-pointer"
+                        >
+                            <ShoppingCart className="size-8 text-white" />
+                            {cartCount > 0 && (
+                                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-xs bg-primary font-bold text-white">
+                                    {cartCount > 99 ? '99+' : cartCount}
+                                </span>
+                            )}
+                        </button>
                     </div>
                 </div>
 

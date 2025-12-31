@@ -1,0 +1,491 @@
+import { Head, Link, router } from '@inertiajs/react';
+import PublicLayout from '@/layouts/public-layout';
+import { ProductCard } from '@/components/product-card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { type Product } from '@/types/models';
+import { useState } from 'react';
+import { Minus, Plus, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { toast } from 'sonner';
+
+interface CartItem {
+    id: number;
+    product_id: number;
+    quantity: number;
+    unit_price: number;
+    formatted_unit_price: string;
+    total: number;
+    formatted_total: string;
+    product: {
+        id: number;
+        name: string;
+        slug: string;
+        formatted_price: string;
+        featured_image_url: string | null;
+        stock_count: number;
+        categories?: Array<{ id: number; name: string; slug: string }>;
+    } | null;
+}
+
+interface CartProps {
+    cart: {
+        items: CartItem[];
+        total_items: number;
+        subtotal: number;
+        subtotal_in_ksh: number;
+        formatted_subtotal: string;
+        shipping_charge: number;
+        shipping_label: string;
+        total: number;
+        total_in_ksh: number;
+        formatted_total: string;
+    };
+    topRatedProducts: Product[];
+}
+
+export default function Cart({ cart, topRatedProducts }: CartProps) {
+    const [items, setItems] = useState<CartItem[]>(cart.items);
+    const [selectedShipping, setSelectedShipping] = useState<string>('free_delivery');
+    const [discountCode, setDiscountCode] = useState('');
+    const [isUpdating, setIsUpdating] = useState<Record<number, boolean>>({});
+    const [topRatedRef, setTopRatedRef] = useState<HTMLDivElement | null>(null);
+    const [browsingHistoryRef, setBrowsingHistoryRef] = useState<HTMLDivElement | null>(null);
+
+    const updateQuantity = async (itemId: number, newQuantity: number) => {
+        if (newQuantity < 1) {
+            removeItem(itemId);
+            return;
+        }
+
+        setIsUpdating(prev => ({ ...prev, [itemId]: true }));
+
+        try {
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
+            const response = await fetch(`/cart/${itemId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ quantity: newQuantity }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                setItems(prev => prev.map(item => 
+                    item.id === itemId 
+                        ? { ...item, quantity: newQuantity, formatted_total: data.item.formatted_total }
+                        : item
+                ));
+
+                // Reload page to get updated totals
+                router.reload({ only: ['cart'] });
+            } else {
+                toast.error(data.message || 'Failed to update cart');
+            }
+        } catch (error) {
+            toast.error('Failed to update cart. Please try again.');
+        } finally {
+            setIsUpdating(prev => ({ ...prev, [itemId]: false }));
+        }
+    };
+
+    const removeItem = async (itemId: number) => {
+        setIsUpdating(prev => ({ ...prev, [itemId]: true }));
+
+        try {
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
+            const response = await fetch(`/cart/${itemId}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    'Accept': 'application/json',
+                },
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                setItems(prev => prev.filter(item => item.id !== itemId));
+                
+                fetch('/cart/count')
+                    .then(res => res.json())
+                    .then(data => {
+                        window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: data.count } }));
+                    })
+                    .catch(() => {});
+
+                toast.success('Product removed from cart');
+                router.reload({ only: ['cart'] });
+            } else {
+                toast.error(data.message || 'Failed to remove item');
+            }
+        } catch (error) {
+            toast.error('Failed to remove item. Please try again.');
+        } finally {
+            setIsUpdating(prev => ({ ...prev, [itemId]: false }));
+        }
+    };
+
+    const scrollCarousel = (ref: HTMLDivElement | null, direction: 'left' | 'right') => {
+        if (!ref) return;
+        const scrollAmount = 400;
+        const currentScroll = ref.scrollLeft;
+        const newScroll = direction === 'left' ? currentScroll - scrollAmount : currentScroll + scrollAmount;
+        ref.scrollTo({ left: newScroll, behavior: 'smooth' });
+    };
+
+    return (
+        <PublicLayout>
+            <Head title="Shopping Cart" />
+
+            <div className="container mx-auto px-4 py-8">
+                <h1 className="text-3xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    {/* Left Column - Cart Items and Shipping */}
+                    <div className="lg:col-span-2 space-y-8">
+                        {/* Cart Items Table */}
+                        {items.length > 0 ? (
+                            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                                <div className="overflow-x-auto">
+                                    <table className="w-full">
+                                        <thead className="bg-gray-50">
+                                            <tr>
+                                                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Product</th>
+                                                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Price</th>
+                                                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">Qty</th>
+                                                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-900">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-200">
+                                            {items.map((item) => (
+                                                <tr key={item.id}>
+                                                    <td className="px-4 py-4">
+                                                        {item.product && (
+                                                            <div className="flex items-center gap-4">
+                                                                <Link
+                                                                    href={`/products/${item.product.slug}`}
+                                                                    className="flex-shrink-0"
+                                                                >
+                                                                    <img
+                                                                        src={item.product.featured_image_url || '/images/placeholder.png'}
+                                                                        alt={item.product.name}
+                                                                        className="w-16 h-16 object-cover rounded"
+                                                                    />
+                                                                </Link>
+                                                                <div>
+                                                                    <Link
+                                                                        href={`/products/${item.product.slug}`}
+                                                                        className="font-medium text-gray-900 hover:text-[#6D182F]"
+                                                                    >
+                                                                        {item.product.name}
+                                                                    </Link>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-4 text-gray-600">
+                                                        {item.formatted_unit_price}
+                                                    </td>
+                                                    <td className="px-4 py-4">
+                                                        <div className="flex items-center justify-center gap-2">
+                                                            <div className="flex items-center gap-2 border border-gray-300 rounded-md">
+                                                                <button
+                                                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                                    disabled={isUpdating[item.id]}
+                                                                    className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                                >
+                                                                    <Minus className="h-4 w-4" />
+                                                                </button>
+                                                                <span className="w-8 text-center text-sm font-medium">
+                                                                    {item.quantity}
+                                                                </span>
+                                                                <button
+                                                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                                    disabled={isUpdating[item.id] || item.quantity >= (item.product?.stock_count || 0)}
+                                                                    className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                                >
+                                                                    <Plus className="h-4 w-4" />
+                                                                </button>
+                                                            </div>
+                                                            <button
+                                                                onClick={() => removeItem(item.id)}
+                                                                disabled={isUpdating[item.id]}
+                                                                className="text-red-600 hover:text-red-700 disabled:opacity-50 p-2"
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-4 text-right font-semibold text-gray-900">
+                                                        {item.formatted_total}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
+                                <p className="text-gray-600 mb-4">Your cart is empty</p>
+                                <Button
+                                    asChild
+                                    className="bg-[#6D182F] hover:bg-[#5a1426] text-white"
+                                >
+                                    <Link href="/shop">Continue Shopping</Link>
+                                </Button>
+                            </div>
+                        )}
+
+                        {/* Estimate Shipping Section */}
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
+                            <h2 className="text-xl font-bold text-gray-900 mb-2">Estimate Shipping</h2>
+                            <p className="text-sm text-gray-600 mb-4">
+                                Get an instant shipping quote before you place your order.
+                            </p>
+                            
+                            <div className="space-y-3">
+                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                    <input
+                                        type="radio"
+                                        name="shipping"
+                                        value="free_delivery"
+                                        checked={selectedShipping === 'free_delivery'}
+                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        className="mt-1"
+                                    />
+                                    <div className="flex-1">
+                                        <span className="font-medium text-gray-900 block">
+                                            FREE DELIVERY in Nairobi for orders above KShs 6,000
+                                        </span>
+                                    </div>
+                                </label>
+
+                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                    <input
+                                        type="radio"
+                                        name="shipping"
+                                        value="store_pickup"
+                                        checked={selectedShipping === 'store_pickup'}
+                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        className="mt-1"
+                                    />
+                                    <div className="flex-1">
+                                        <span className="font-medium text-gray-900 block">
+                                            FREE Store Pickup at KINMA, Towers 10AM - 7PM
+                                        </span>
+                                        <span className="text-sm text-gray-600">
+                                            You may also send your own rider.
+                                        </span>
+                                    </div>
+                                </label>
+
+                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                    <input
+                                        type="radio"
+                                        name="shipping"
+                                        value="flat_rate"
+                                        checked={selectedShipping === 'flat_rate'}
+                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        className="mt-1"
+                                    />
+                                    <div className="flex-1">
+                                        <span className="font-medium text-gray-900 block">
+                                            KShs 300 Flat Rate Delivery Charge
+                                        </span>
+                                        <span className="text-sm text-gray-600">
+                                            For orders below KShs 6,000 in Woodbrook, Nairobi CBD, Kileleshwa, Lavington, Karen, Funlands, Kilimani Rd, Githurai, Roysambu, Upper Hill, City Stadium, KNH, South B, Ngara, Industrial Area, Thika Rd. For other locations, Call/WhatsApp 0700000000
+                                        </span>
+                                    </div>
+                                </label>
+
+                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                    <input
+                                        type="radio"
+                                        name="shipping"
+                                        value="countrywide"
+                                        checked={selectedShipping === 'countrywide'}
+                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        className="mt-1"
+                                    />
+                                    <div className="flex-1">
+                                        <span className="font-medium text-gray-900 block">
+                                            We deliver countrywide in Kenya
+                                        </span>
+                                        <span className="text-sm text-gray-600">
+                                            For delivery rates outside of Nairobi, please Call/WhatsApp 0700000000 so we can give you the exact rates based on your location. KShs 900.00
+                                        </span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <p className="text-sm text-gray-600 mt-4">
+                                Shipping options will be updated during checkout.
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Right Column - Cart Summary */}
+                    <div className="lg:col-span-1">
+                        <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-4">
+                            <h2 className="text-xl font-bold text-gray-900 mb-4">Cart Summary</h2>
+
+                            {/* Discount Code */}
+                            <div className="mb-6">
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    Gift card or discount code
+                                </label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        type="text"
+                                        value={discountCode}
+                                        onChange={(e) => setDiscountCode(e.target.value)}
+                                        placeholder="Enter code"
+                                        className="flex-1"
+                                    />
+                                    <Button
+                                        variant="outline"
+                                        className="border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white"
+                                    >
+                                        Apply
+                                    </Button>
+                                </div>
+                            </div>
+
+                            {/* Summary Details */}
+                            <div className="space-y-3 mb-6 pb-6 border-b">
+                                <div className="flex justify-between text-gray-600">
+                                    <span>Sub Total:</span>
+                                    <span>{cart.formatted_subtotal}</span>
+                                </div>
+                                <div className="flex justify-between text-gray-600">
+                                    <span>Discount:</span>
+                                    <span>KShs 0.00</span>
+                                </div>
+                                <div className="flex justify-between text-gray-600">
+                                    <span>Shipping Charge:</span>
+                                    <span>{cart.shipping_label}</span>
+                                </div>
+                            </div>
+
+                            {/* Total */}
+                            <div className="flex justify-between items-center mb-6">
+                                <span className="text-xl font-bold text-gray-900">Total:</span>
+                                <span className="text-xl font-bold text-[#6D182F]">{cart.formatted_total}</span>
+                            </div>
+
+                            {/* Checkout Button */}
+                            <Button
+                                asChild
+                                className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white py-6 text-lg font-semibold"
+                            >
+                                <Link href="/checkout">Proceed to Checkout</Link>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Top Rated Products Section */}
+                {topRatedProducts.length > 0 && (
+                    <div className="mt-12">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">Top Rated Products</h2>
+                        <div className="relative">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => scrollCarousel(topRatedRef, 'left')}
+                                className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex"
+                            >
+                                <ChevronLeft className="h-6 w-6 text-gray-400" />
+                            </Button>
+
+                            <div
+                                ref={setTopRatedRef}
+                                className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth pb-4"
+                                style={{
+                                    scrollbarWidth: 'none',
+                                    msOverflowStyle: 'none',
+                                }}
+                            >
+                                {topRatedProducts.map((product) => (
+                                    <div
+                                        key={product.id}
+                                        className="flex-shrink-0 w-[280px] md:w-[320px]"
+                                    >
+                                        <ProductCard product={product} />
+                                    </div>
+                                ))}
+                            </div>
+
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => scrollCarousel(topRatedRef, 'right')}
+                                className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex"
+                            >
+                                <ChevronRight className="h-6 w-6 text-[#6D182F]" />
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Your Browsing History Section */}
+                {topRatedProducts.length > 0 && (
+                    <div className="mt-12">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">Your Browsing History</h2>
+                        <div className="relative">
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => scrollCarousel(browsingHistoryRef, 'left')}
+                                className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex"
+                            >
+                                <ChevronLeft className="h-6 w-6 text-gray-400" />
+                            </Button>
+
+                            <div
+                                ref={setBrowsingHistoryRef}
+                                className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth pb-4"
+                                style={{
+                                    scrollbarWidth: 'none',
+                                    msOverflowStyle: 'none',
+                                }}
+                            >
+                                {topRatedProducts.slice(0, 6).map((product) => (
+                                    <div
+                                        key={product.id}
+                                        className="flex-shrink-0 w-[280px] md:w-[320px]"
+                                    >
+                                        <ProductCard product={product} />
+                                    </div>
+                                ))}
+                            </div>
+
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => scrollCarousel(browsingHistoryRef, 'right')}
+                                className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex"
+                            >
+                                <ChevronRight className="h-6 w-6 text-[#6D182F]" />
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </PublicLayout>
+    );
+}
+
