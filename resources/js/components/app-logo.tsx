@@ -3,14 +3,8 @@ import { useAppearance } from '@/hooks/use-appearance';
 export default function AppLogo() {
     const { appearance } = useAppearance();
 
-    // Compute the actual theme (resolves 'system' to 'light'/'dark')
-    const computedTheme =
-        appearance === 'system'
-            ? typeof window !== 'undefined' &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light'
-            : appearance;
+    // Use appearance directly (system detection disabled - defaults to light)
+    const computedTheme = appearance === 'system' ? 'light' : appearance;
 
     // Select logo based on computed theme
     const logo =

@@ -24,46 +24,7 @@ export function PublicFooter() {
                     <div className="lg:col-span-1 space-y-4">
                         {/* Logo */}
                         <Link href={home()} className="inline-block">
-                            <div className="border border-white p-4 inline-block">
-                                <div className="flex flex-col items-center">
-                                    {/* Wine Glass with C */}
-                                    <div className="relative w-16 h-16 mb-2">
-                                        <svg
-                                            width="64"
-                                            height="64"
-                                            viewBox="0 0 64 64"
-                                            fill="none"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                        >
-                                            {/* Wine Glass Outline */}
-                                            <path
-                                                d="M20 10V22C20 26.4183 23.5817 30 28 30C32.4183 30 36 26.4183 36 22V10"
-                                                stroke="white"
-                                                strokeWidth="2"
-                                                strokeLinecap="round"
-                                            />
-                                            <path
-                                                d="M16 30V48C16 50.2091 17.7909 52 20 52H36C38.2091 52 40 50.2091 40 48V30"
-                                                stroke="white"
-                                                strokeWidth="2"
-                                                strokeLinecap="round"
-                                            />
-                                            {/* Letter C inside */}
-                                            <path
-                                                d="M26 20C24.5 20 23 20.5 22 21.5C21 22.5 20.5 24 20.5 25.5C20.5 27 21 28.5 22 29.5C23 30.5 24.5 31 26 31"
-                                                stroke="white"
-                                                strokeWidth="1.5"
-                                                fill="none"
-                                                strokeLinecap="round"
-                                            />
-                                        </svg>
-                                    </div>
-                                    <div className="text-center">
-                                        <div className="font-bold text-lg">California</div>
-                                        <div className="text-sm font-light">WINES BY ROSE</div>
-                                    </div>
-                                </div>
-                            </div>
+                            <img src="/images/white-logo.png" alt="Logo" className="w-20 h-auto" />
                         </Link>
 
                         {/* Description */}

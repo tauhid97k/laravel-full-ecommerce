@@ -35,7 +35,7 @@ Route::get('/', function () {
             // Format price in Kenyan Shillings (price is stored in paisa/cents)
             $priceInKsh = $product->price / 100;
             $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
-            
+
             // Calculate discounted price if applicable
             if ($product->hasDiscount()) {
                 $discountedPrice = $product->discounted_price / 100;
@@ -43,7 +43,7 @@ Route::get('/', function () {
             } else {
                 $product->formatted_discounted_price = null;
             }
-            
+
             $product->featured_image_url = $product->featured_image_url;
             $product->discount_percentage = $product->discount_percentage;
             return $product;
@@ -65,7 +65,7 @@ Route::get('/', function () {
             // Format price in Kenyan Shillings (price is stored in paisa/cents)
             $priceInKsh = $product->price / 100;
             $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
-            
+
             // Calculate discounted price if applicable
             if ($product->hasDiscount()) {
                 $discountedPrice = $product->discounted_price / 100;
@@ -73,7 +73,7 @@ Route::get('/', function () {
             } else {
                 $product->formatted_discounted_price = null;
             }
-            
+
             $product->featured_image_url = $product->featured_image_url;
             $product->discount_percentage = $product->discount_percentage;
             return $product;
@@ -163,14 +163,14 @@ Route::get('/shop', function (Request $request) {
     $products->through(function ($product) {
         $priceInKsh = $product->price / 100;
         $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
-        
+
         if ($product->hasDiscount()) {
             $discountedPrice = $product->discounted_price / 100;
             $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
         } else {
             $product->formatted_discounted_price = null;
         }
-        
+
         $product->featured_image_url = $product->featured_image_url;
         $product->discount_percentage = $product->discount_percentage;
         $product->average_rating = $product->average_rating;
@@ -213,6 +213,93 @@ Route::get('/shop', function (Request $request) {
         ],
     ]);
 })->name('shop');
+
+// Public Product Show Page
+Route::get('/products/{product:slug}', function (Request $request, \App\Models\Product $product) {
+    // Check if product is visible
+    if (!$product->isVisible()) {
+        abort(404);
+    }
+
+    // Increment view count
+    $product->increment('views_count');
+
+    // Load relationships
+    $product->load(['categories:id,name,slug', 'media', 'seller:id,name']);
+
+    // Format product data
+    $priceInKsh = $product->price / 100;
+    $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
+
+    if ($product->hasDiscount()) {
+        $discountedPrice = $product->discounted_price / 100;
+        $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
+    } else {
+        $product->formatted_discounted_price = null;
+    }
+
+    $product->featured_image_url = $product->featured_image_url;
+    $product->image_urls = $product->image_urls;
+    $product->discount_percentage = $product->discount_percentage;
+    $product->average_rating = $product->average_rating;
+    $product->review_count = $product->review_count;
+    $product->rating_distribution = $product->rating_distribution;
+
+    // Get related products (same categories, exclude current product)
+    $categoryIds = $product->categories->pluck('id');
+    $relatedProducts = \App\Models\Product::query()
+        ->select([
+            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
+        ])
+        ->with(['media', 'categories:id,name,slug'])
+        ->whereHas('categories', function ($q) use ($categoryIds) {
+            $q->whereIn('categories.id', $categoryIds);
+        })
+        ->where('id', '!=', $product->id)
+        ->visible()
+        ->inStock()
+        ->limit(8)
+        ->get()
+        ->map(function ($relatedProduct) {
+            $priceInKsh = $relatedProduct->price / 100;
+            $relatedProduct->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
+
+            if ($relatedProduct->hasDiscount()) {
+                $discountedPrice = $relatedProduct->discounted_price / 100;
+                $relatedProduct->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
+            } else {
+                $relatedProduct->formatted_discounted_price = null;
+            }
+
+            $relatedProduct->featured_image_url = $relatedProduct->featured_image_url;
+            $relatedProduct->discount_percentage = $relatedProduct->discount_percentage;
+            return $relatedProduct;
+        });
+
+    // Get paginated reviews
+    $sortBy = $request->get('review_sort', 'latest');
+    $reviewsQuery = $product->reviews()
+        ->with(['user:id,name,username,avatar']);
+
+    switch ($sortBy) {
+        case 'top':
+            $reviewsQuery->orderBy('rating', 'desc')->latest();
+            break;
+        case 'latest':
+        default:
+            $reviewsQuery->latest();
+            break;
+    }
+
+    $reviews = $reviewsQuery->paginate(5)->appends($request->query());
+
+    return Inertia::render('products/show', [
+        'product' => $product,
+        'relatedProducts' => $relatedProducts,
+        'reviews' => $reviews,
+    ]);
+})->name('products.show');
 
 Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () {
     Route::get('/', function () {
@@ -303,17 +390,16 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () 
 Route::post('cart', [CartController::class, 'store'])->name('cart.store');
 Route::get('cart/count', [CartController::class, 'count'])->name('cart.count');
 Route::get('cart', [CartController::class, 'index'])->name('cart.index');
+Route::put('cart/{cartItem}', [CartController::class, 'update'])->name('cart.update');
+Route::delete('cart/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
+Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
 
-// Cart Routes (authenticated users)
+// Checkout (public - supports guests)
+Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');
+Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
+
+// Buyer Orders (authenticated users only)
 Route::middleware(['auth'])->group(function () {
-    Route::put('cart/{cartItem}', [CartController::class, 'update'])->name('cart.update');
-    Route::delete('cart/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
-    Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
-
-    // Checkout
-    Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
-
-    // Buyer Orders
     Route::get('my-orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('my-orders/{order}', [OrderController::class, 'buyerShow'])->name('orders.show');
     Route::post('my-orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');

@@ -16,7 +16,10 @@ use App\Models\User;
 use App\Notifications\NewOrderPlaced;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -232,17 +235,177 @@ class OrderController extends Controller
     }
 
     /**
+     * Show checkout page.
+     */
+    public function showCheckout(Request $request): Response
+    {
+        $user = $request->user();
+        
+        // Get cart for user or guest
+        if ($user) {
+            $cart = Cart::where('user_id', $user->id)->first();
+        } else {
+            $sessionId = $request->session()->getId();
+            $cart = Cart::where('session_id', $sessionId)->first();
+        }
+
+        if (!$cart || $cart->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Your cart is empty.');
+        }
+
+        $cart->load([
+            'items.product' => function ($query) {
+                $query->select('id', 'user_id', 'name', 'slug', 'price', 'stock_count', 'status', 'moderation_status')
+                    ->with(['media']);
+            }
+        ]);
+
+        // Transform items with computed attributes (formatted in KShs)
+        $items = $cart->items->map(function ($item) {
+            $unitPriceInKsh = $item->unit_price / 100;
+            $totalInKsh = $item->total / 100;
+            
+            return [
+                'id' => $item->id,
+                'product_id' => $item->product_id,
+                'quantity' => $item->quantity,
+                'unit_price' => $item->unit_price,
+                'unit_price_in_ksh' => $unitPriceInKsh,
+                'formatted_unit_price' => 'KShs ' . number_format($unitPriceInKsh, 2),
+                'total' => $item->total,
+                'total_in_ksh' => $totalInKsh,
+                'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
+                'product' => $item->product ? [
+                    'id' => $item->product->id,
+                    'name' => $item->product->name,
+                    'slug' => $item->product->slug,
+                    'price' => $item->product->price,
+                    'formatted_price' => 'KShs ' . number_format($item->product->price / 100, 2),
+                    'stock_count' => $item->product->stock_count,
+                    'featured_image_url' => $item->product->featured_image_url,
+                ] : null,
+            ];
+        });
+
+        // Calculate shipping options
+        $subtotalInKsh = $cart->subtotal / 100;
+        $freeShippingThreshold = 6000; // KShs 6,000
+        $flatRateShipping = 300; // KShs 300
+        $countrywideShipping = 900; // KShs 900
+
+        $shippingCharge = 0;
+        $shippingLabel = 'Free Shipping';
+        
+        if ($subtotalInKsh >= $freeShippingThreshold) {
+            $shippingCharge = 0;
+            $shippingLabel = 'Free Shipping';
+        } else {
+            $shippingCharge = $flatRateShipping;
+            $shippingLabel = 'KShs ' . number_format($flatRateShipping, 2);
+        }
+
+        $totalInKsh = $subtotalInKsh + $shippingCharge;
+
+        // Get payment methods
+        $paymentMethods = PaymentMethod::active()->ordered()->get();
+
+        return Inertia::render('checkout', [
+            'cart' => [
+                'items' => $items,
+                'total_items' => $cart->total_items,
+                'subtotal' => $cart->subtotal,
+                'subtotal_in_ksh' => $subtotalInKsh,
+                'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
+                'shipping_charge' => $shippingCharge * 100, // In cents
+                'shipping_label' => $shippingLabel,
+                'total' => $totalInKsh * 100, // In cents
+                'total_in_ksh' => $totalInKsh,
+                'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
+            ],
+            'paymentMethods' => $paymentMethods,
+            'user' => $user ? [
+                'name' => $user->name,
+                'email' => $user->email,
+            ] : null,
+            'isGuest' => !$user,
+        ]);
+    }
+
+    /**
      * Checkout - create orders from cart.
+     * Handles both authenticated users and guests.
+     * Auto-creates account for guests if they don't exist.
      */
     public function checkout(CheckoutRequest $request): RedirectResponse
     {
         $user = $request->user();
         $validated = $request->validated();
 
-        $cart = Cart::where('user_id', $user->id)->first();
+        // Get cart for user or guest
+        if ($user) {
+            $cart = Cart::where('user_id', $user->id)->first();
+        } else {
+            $sessionId = $request->session()->getId();
+            $cart = Cart::where('session_id', $sessionId)->first();
+        }
 
         if (!$cart || $cart->isEmpty()) {
             return back()->with('error', 'Your cart is empty.');
+        }
+
+        // Handle guest checkout - check if user exists or create account
+        if (!$user) {
+            $email = $validated['email'];
+            
+            // Check if user exists with this email
+            $existingUser = User::where('email', $email)->first();
+            
+            if ($existingUser) {
+                // User exists - log them in
+                Auth::login($existingUser);
+                $user = $existingUser;
+                
+                // Merge guest cart into user cart
+                if ($cart->session_id) {
+                    $userCart = Cart::firstOrCreate(['user_id' => $user->id]);
+                    if ($userCart->id !== $cart->id) {
+                        $userCart->mergeFrom($cart);
+                        $cart = $userCart;
+                    }
+                }
+            } else {
+                // Create new account automatically
+                $fullName = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
+                $password = Str::random(12); // Generate random password
+                
+                $user = User::create([
+                    'name' => $fullName ?: $validated['email'],
+                    'email' => $email,
+                    'password' => Hash::make($password),
+                    'email_verified_at' => now(), // Auto-verify for guest checkout
+                ]);
+                
+                // Assign buyer role if roles exist
+                try {
+                    $buyerRole = \Spatie\Permission\Models\Role::where('name', 'buyer')->first();
+                    if ($buyerRole) {
+                        $user->assignRole($buyerRole);
+                    }
+                } catch (\Exception $e) {
+                    // Roles might not be set up, continue anyway
+                }
+                
+                // Log in the new user
+                Auth::login($user);
+                
+                // Transfer guest cart to user
+                if ($cart->session_id) {
+                    $cart->update([
+                        'user_id' => $user->id,
+                        'session_id' => null,
+                    ]);
+                }
+            }
         }
 
         // Load cart items with products
@@ -270,7 +433,29 @@ class OrderController extends Controller
             foreach ($itemsBySeller as $sellerId => $items) {
                 // Calculate totals for this seller's items
                 $subtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
-                $shippingCost = 0; // Can be calculated based on location/weight
+                
+                // Calculate shipping cost based on selected method
+                $shippingMethod = $validated['shipping_method'] ?? 'free_delivery';
+                $subtotalInKsh = $subtotal / 100;
+                $shippingCost = 0;
+                
+                switch ($shippingMethod) {
+                    case 'free_delivery':
+                        $shippingCost = ($subtotalInKsh >= 6000) ? 0 : 30000; // 300 KShs in cents
+                        break;
+                    case 'store_pickup':
+                        $shippingCost = 0;
+                        break;
+                    case 'flat_rate':
+                        $shippingCost = 30000; // 300 KShs in cents
+                        break;
+                    case 'countrywide':
+                        $shippingCost = 99900; // 999 KShs in cents
+                        break;
+                    default:
+                        $shippingCost = 0;
+                }
+                
                 $total = $subtotal + $shippingCost;
 
                 // Create order
@@ -283,14 +468,14 @@ class OrderController extends Controller
                     'status' => OrderStatus::PENDING,
                     'payment_status' => PaymentStatus::UNPAID,
                     'payment_method' => $validated['payment_method'],
-                    'shipping_name' => $validated['shipping_name'],
-                    'shipping_phone' => $validated['shipping_phone'],
-                    'shipping_email' => $validated['shipping_email'] ?? null,
-                    'shipping_address' => $validated['shipping_address'],
-                    'shipping_city' => $validated['shipping_city'],
-                    'shipping_area' => $validated['shipping_area'] ?? null,
-                    'shipping_postal_code' => $validated['shipping_postal_code'] ?? null,
-                    'buyer_notes' => $validated['buyer_notes'] ?? null,
+                    'shipping_name' => trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? '')),
+                    'shipping_phone' => $validated['phone'],
+                    'shipping_email' => $validated['email'] ?? null,
+                    'shipping_address' => trim(($validated['house_number'] ?? '') . ' ' . ($validated['apartment'] ?? '')),
+                    'shipping_city' => $validated['city'],
+                    'shipping_area' => $validated['state'] ?? null,
+                    'shipping_postal_code' => $validated['postcode'] ?? null,
+                    'buyer_notes' => $validated['order_notes'] ?? null,
                 ]);
 
                 // Create order items and decrement stock

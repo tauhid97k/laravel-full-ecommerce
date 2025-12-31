@@ -10,6 +10,7 @@ use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,7 +19,7 @@ class CartController extends Controller
     /**
      * Display the cart.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): Response|JsonResponse
     {
         $cart = $this->getCart($request);
 
@@ -29,44 +30,108 @@ class CartController extends Controller
             }
         ]);
 
-        // Transform items with computed attributes
+        // Transform items with computed attributes (formatted in KShs)
         $items = $cart->items->map(function ($item) {
+            $unitPriceInKsh = $item->unit_price / 100;
+            $totalInKsh = $item->total / 100;
+            
             return [
                 'id' => $item->id,
                 'product_id' => $item->product_id,
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
-                'unit_price_in_taka' => $item->unit_price_in_taka,
-                'formatted_unit_price' => $item->formatted_unit_price,
+                'unit_price_in_ksh' => $unitPriceInKsh,
+                'formatted_unit_price' => 'KShs ' . number_format($unitPriceInKsh, 2),
                 'total' => $item->total,
-                'total_in_taka' => $item->total_in_taka,
-                'formatted_total' => $item->formatted_total,
+                'total_in_ksh' => $totalInKsh,
+                'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
                 'product' => $item->product ? [
                     'id' => $item->product->id,
                     'name' => $item->product->name,
                     'slug' => $item->product->slug,
                     'price' => $item->product->price,
-                    'price_in_taka' => $item->product->price_in_taka,
-                    'formatted_price' => $item->product->formatted_price,
+                    'formatted_price' => 'KShs ' . number_format($item->product->price / 100, 2),
                     'stock_count' => $item->product->stock_count,
                     'is_available' => $item->product->isVisible() && $item->product->isInStock(),
                     'featured_image_url' => $item->product->featured_image_url,
-                    'seller' => $item->product->user ? [
-                        'id' => $item->product->user->id,
-                        'name' => $item->product->user->name,
-                    ] : null,
+                    'categories' => $item->product->categories ?? [],
                 ] : null,
             ];
         });
 
+        // Get top rated products for carousel
+        $topRatedProducts = \App\Models\Product::query()
+            ->select([
+                'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+                'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
+            ])
+            ->with(['media', 'categories:id,name,slug'])
+            ->visible()
+            ->inStock()
+            ->whereHas('reviews')
+            ->withAvg('reviews', 'rating')
+            ->orderBy('reviews_avg_rating', 'desc')
+            ->limit(8)
+            ->get()
+            ->map(function ($product) {
+                $priceInKsh = $product->price / 100;
+                $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
+                
+                if ($product->hasDiscount()) {
+                    $discountedPrice = $product->discounted_price / 100;
+                    $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
+                } else {
+                    $product->formatted_discounted_price = null;
+                }
+                
+                $product->featured_image_url = $product->featured_image_url;
+                $product->discount_percentage = $product->discount_percentage;
+                return $product;
+            });
+
+        // Calculate shipping options
+        $subtotalInKsh = $cart->subtotal / 100;
+        $freeShippingThreshold = 6000; // KShs 6,000
+        $flatRateShipping = 300; // KShs 300
+        $countrywideShipping = 900; // KShs 900
+
+        $shippingCharge = 0;
+        $shippingLabel = 'Free Shipping';
+        
+        if ($subtotalInKsh >= $freeShippingThreshold) {
+            $shippingCharge = 0;
+            $shippingLabel = 'Free Shipping';
+        } else {
+            $shippingCharge = $flatRateShipping;
+            $shippingLabel = 'KShs ' . number_format($flatRateShipping, 2);
+        }
+
+        $totalInKsh = $subtotalInKsh + $shippingCharge;
+
+        $cartData = [
+            'items' => $items,
+            'total_items' => $cart->total_items,
+            'subtotal' => $cart->subtotal,
+            'subtotal_in_ksh' => $subtotalInKsh,
+            'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
+            'shipping_charge' => $shippingCharge * 100, // In cents
+            'shipping_label' => $shippingLabel,
+            'total' => $totalInKsh * 100, // In cents
+            'total_in_ksh' => $totalInKsh,
+            'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
+        ];
+
+        // Return JSON for AJAX requests (cart drawer)
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json([
+                'cart' => $cartData,
+                'topRatedProducts' => $topRatedProducts,
+            ]);
+        }
+
         return Inertia::render('cart/index', [
-            'cart' => [
-                'items' => $items,
-                'total_items' => $cart->total_items,
-                'subtotal' => $cart->subtotal,
-                'subtotal_in_taka' => $cart->subtotal_in_taka,
-                'formatted_subtotal' => $cart->formatted_subtotal,
-            ],
+            'cart' => $cartData,
+            'topRatedProducts' => $topRatedProducts,
         ]);
     }
 

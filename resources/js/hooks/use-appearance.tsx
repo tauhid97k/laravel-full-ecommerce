@@ -2,14 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
-const prefersDark = () => {
-    if (typeof window === 'undefined') {
-        return false;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-};
-
 const setCookie = (name: string, value: string, days = 365) => {
     if (typeof document === 'undefined') {
         return;
@@ -20,43 +12,29 @@ const setCookie = (name: string, value: string, days = 365) => {
 };
 
 const applyTheme = (appearance: Appearance) => {
-    const isDark =
-        appearance === 'dark' || (appearance === 'system' && prefersDark());
+    // Only apply dark mode if explicitly set to 'dark'
+    // System detection is disabled - dark mode can only be toggled manually
+    const isDark = appearance === 'dark';
 
     document.documentElement.classList.toggle('dark', isDark);
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
 };
 
-const mediaQuery = () => {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)');
-};
-
-const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance;
-    applyTheme(currentAppearance || 'system');
-};
-
 export function initializeTheme() {
+    // Default to 'light' instead of 'system'
     const savedAppearance =
-        (localStorage.getItem('appearance') as Appearance) || 'system';
+        (localStorage.getItem('appearance') as Appearance) || 'light';
 
     applyTheme(savedAppearance);
-
-    // Add the event listener for system theme changes...
-    mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
 export function useAppearance() {
     // Get initial appearance from localStorage, avoiding synchronous setState in effect
     const getInitialAppearance = (): Appearance => {
         if (typeof window === 'undefined') {
-            return 'system';
+            return 'light';
         }
-        return (localStorage.getItem('appearance') as Appearance) || 'system';
+        return (localStorage.getItem('appearance') as Appearance) || 'light';
     };
 
     const [appearance, setAppearance] =
@@ -106,10 +84,6 @@ export function useAppearance() {
         );
 
         return () => {
-            mediaQuery()?.removeEventListener(
-                'change',
-                handleSystemThemeChange,
-            );
             window.removeEventListener('storage', handleStorageChange);
             window.removeEventListener(
                 'appearance-change',

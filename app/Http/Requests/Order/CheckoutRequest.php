@@ -20,15 +20,22 @@ class CheckoutRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'shipping_name' => ['required', 'string', 'max:255'],
-            'shipping_phone' => ['required', 'string', 'max:20', 'regex:/^(\+88)?01[3-9]\d{8}$/'],
-            'shipping_email' => ['nullable', 'email', 'max:255'],
-            'shipping_address' => ['required', 'string', 'max:500'],
-            'shipping_city' => ['required', 'string', 'max:100'],
-            'shipping_area' => ['nullable', 'string', 'max:100'],
-            'shipping_postal_code' => ['nullable', 'string', 'max:10'],
-            'buyer_notes' => ['nullable', 'string', 'max:500'],
-            'payment_method' => ['required', 'string', 'in:cod,bkash,nagad,bank'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^(\+254|0)?[17]\d{8}$/'],
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+            'order_notes' => ['nullable', 'string', 'max:500'],
+            'house_number' => ['required', 'string', 'max:500'],
+            'apartment' => ['nullable', 'string', 'max:255'],
+            'country' => ['required', 'string', 'max:100'],
+            'city' => ['required', 'string', 'max:100'],
+            'state' => ['nullable', 'string', 'max:100'],
+            'postcode' => ['nullable', 'string', 'max:10'],
+            'create_account' => ['nullable', 'boolean'],
+            'payment_method' => ['required', 'string', 'in:mpesa,card'],
+            'shipping_method' => ['required', 'string', 'in:free_delivery,store_pickup,flat_rate,countrywide'],
+            'terms_accepted' => ['nullable', 'accepted'], // Optional since we set it in frontend
+            'age_confirmed' => ['required', 'accepted'],
         ];
     }
 
@@ -38,13 +45,19 @@ class CheckoutRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'shipping_name.required' => 'Name is required.',
-            'shipping_phone.required' => 'Phone number is required.',
-            'shipping_phone.regex' => 'Please enter a valid phone number.',
-            'shipping_address.required' => 'Address is required.',
-            'shipping_city.required' => 'City is required.',
+            'email.required' => 'Email is required.',
+            'email.email' => 'Please enter a valid email address.',
+            'phone.required' => 'Phone number is required.',
+            'phone.regex' => 'Please enter a valid Kenyan phone number.',
+            'first_name.required' => 'First name is required.',
+            'last_name.required' => 'Last name is required.',
+            'house_number.required' => 'House number and street name is required.',
+            'city.required' => 'City is required.',
             'payment_method.required' => 'Please select a payment method.',
             'payment_method.in' => 'Invalid payment method.',
+            'shipping_method.required' => 'Please select a shipping method.',
+            'terms_accepted.required' => 'You must accept the Terms & Conditions.',
+            'age_confirmed.required' => 'You must confirm that you are 18 years or older.',
         ];
     }
 }
