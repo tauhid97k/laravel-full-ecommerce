@@ -14,14 +14,205 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PaymentMethodController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
 Route::get('/', function () {
-    return Inertia::render('welcome', [
+    // Best sellers for carousel
+    $bestSellers = \App\Models\Product::query()
+        ->select([
+            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
+        ])
+        ->with(['media', 'categories:id,name,slug'])
+        ->visible()
+        ->inStock()
+        ->orderBy('sales_count', 'desc')
+        ->limit(10)
+        ->get()
+        ->map(function ($product) {
+            // Format price in Kenyan Shillings (price is stored in paisa/cents)
+            $priceInKsh = $product->price / 100;
+            $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
+            
+            // Calculate discounted price if applicable
+            if ($product->hasDiscount()) {
+                $discountedPrice = $product->discounted_price / 100;
+                $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
+            } else {
+                $product->formatted_discounted_price = null;
+            }
+            
+            $product->featured_image_url = $product->featured_image_url;
+            $product->discount_percentage = $product->discount_percentage;
+            return $product;
+        });
+
+    // Products for grid section
+    $products = \App\Models\Product::query()
+        ->select([
+            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
+        ])
+        ->with(['media', 'categories:id,name,slug'])
+        ->visible()
+        ->inStock()
+        ->latest('published_at')
+        ->limit(20)
+        ->get()
+        ->map(function ($product) {
+            // Format price in Kenyan Shillings (price is stored in paisa/cents)
+            $priceInKsh = $product->price / 100;
+            $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
+            
+            // Calculate discounted price if applicable
+            if ($product->hasDiscount()) {
+                $discountedPrice = $product->discounted_price / 100;
+                $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
+            } else {
+                $product->formatted_discounted_price = null;
+            }
+            
+            $product->featured_image_url = $product->featured_image_url;
+            $product->discount_percentage = $product->discount_percentage;
+            return $product;
+        });
+
+    // Get categories for filters
+    $categories = \App\Models\Category::query()
+        ->select('id', 'name', 'slug')
+        ->active()
+        ->ordered()
+        ->get();
+
+    return Inertia::render('home', [
         'canRegister' => Features::enabled(Features::registration()),
+        'bestSellers' => $bestSellers,
+        'products' => $products,
+        'categories' => $categories,
     ]);
 })->name('home');
+
+// Shop Page
+Route::get('/shop', function (Request $request) {
+    $query = \App\Models\Product::query()
+        ->select([
+            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
+        ])
+        ->with(['media', 'categories:id,name,slug'])
+        ->visible()
+        ->inStock();
+
+    // Filter by category
+    if ($request->filled('category')) {
+        $query->whereHas('categories', function ($q) use ($request) {
+            $q->where('categories.id', $request->get('category'));
+        });
+    }
+
+    // Filter by region (categories like California, Washington)
+    if ($request->filled('region')) {
+        $query->whereHas('categories', function ($q) use ($request) {
+            $q->where('categories.name', 'like', '%' . $request->get('region') . '%');
+        });
+    }
+
+    // Filter by price range
+    if ($request->filled('min_price')) {
+        $minPrice = (int)($request->get('min_price') * 100); // Convert to cents
+        $query->where('price', '>=', $minPrice);
+    }
+    if ($request->filled('max_price')) {
+        $maxPrice = (int)($request->get('max_price') * 100); // Convert to cents
+        $query->where('price', '<=', $maxPrice);
+    }
+
+    // Filter by rating (if products have reviews)
+    if ($request->filled('min_rating')) {
+        $minRating = (float)$request->get('min_rating');
+        $query->whereHas('reviews', function ($q) use ($minRating) {
+            $q->selectRaw('product_id, AVG(rating) as avg_rating')
+              ->groupBy('product_id')
+              ->havingRaw('AVG(rating) >= ?', [$minRating]);
+        });
+    }
+
+    // Sort options
+    $sortBy = $request->get('sort', 'best_selling');
+    switch ($sortBy) {
+        case 'price_low':
+            $query->orderBy('price', 'asc');
+            break;
+        case 'price_high':
+            $query->orderBy('price', 'desc');
+            break;
+        case 'newest':
+            $query->latest('published_at');
+            break;
+        case 'best_selling':
+        default:
+            $query->orderBy('sales_count', 'desc');
+            break;
+    }
+
+    $products = $query->paginate(24)->appends($request->query());
+
+    // Format products
+    $products->through(function ($product) {
+        $priceInKsh = $product->price / 100;
+        $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
+        
+        if ($product->hasDiscount()) {
+            $discountedPrice = $product->discounted_price / 100;
+            $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
+        } else {
+            $product->formatted_discounted_price = null;
+        }
+        
+        $product->featured_image_url = $product->featured_image_url;
+        $product->discount_percentage = $product->discount_percentage;
+        $product->average_rating = $product->average_rating;
+        $product->review_count = $product->review_count;
+        return $product;
+    });
+
+    // Get all categories for filters
+    $categories = \App\Models\Category::query()
+        ->select('id', 'name', 'slug')
+        ->active()
+        ->ordered()
+        ->get();
+
+    // Get regions (categories that are regions)
+    $regions = \App\Models\Category::query()
+        ->select('id', 'name', 'slug')
+        ->whereIn('name', ['California', 'Washington', 'Republic of Georgia'])
+        ->active()
+        ->get();
+
+    // Get price range
+    $priceRange = [
+        'min' => \App\Models\Product::visible()->inStock()->min('price') / 100,
+        'max' => \App\Models\Product::visible()->inStock()->max('price') / 100,
+    ];
+
+    return Inertia::render('shop', [
+        'products' => $products,
+        'categories' => $categories,
+        'regions' => $regions,
+        'priceRange' => $priceRange,
+        'filters' => [
+            'category' => $request->get('category', ''),
+            'region' => $request->get('region', ''),
+            'min_price' => $request->get('min_price', ''),
+            'max_price' => $request->get('max_price', ''),
+            'min_rating' => $request->get('min_rating', ''),
+            'sort' => $request->get('sort', 'best_selling'),
+        ],
+    ]);
+})->name('shop');
 
 Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () {
     Route::get('/', function () {
@@ -108,14 +299,16 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () 
     Route::delete('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
 });
 
+// Cart Routes (public - supports guests via session)
+Route::post('cart', [CartController::class, 'store'])->name('cart.store');
+Route::get('cart/count', [CartController::class, 'count'])->name('cart.count');
+Route::get('cart', [CartController::class, 'index'])->name('cart.index');
+
 // Cart Routes (authenticated users)
 Route::middleware(['auth'])->group(function () {
-    Route::get('cart', [CartController::class, 'index'])->name('cart.index');
-    Route::post('cart', [CartController::class, 'store'])->name('cart.store');
     Route::put('cart/{cartItem}', [CartController::class, 'update'])->name('cart.update');
     Route::delete('cart/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
     Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
-    Route::get('cart/count', [CartController::class, 'count'])->name('cart.count');
 
     // Checkout
     Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
