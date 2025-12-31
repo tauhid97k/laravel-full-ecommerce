@@ -60,10 +60,10 @@ export function PublicHeader() {
                                 <MessageCircle className="size-8 text-green-600" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-xs text-gray-600">
+                                <span className="text-xs text-white">
                                     WhatsApp
                                 </span>
-                                <span className="text-sm font-bold text-white">
+                                <span className="text-sm font-semibold text-white">
                                     0700004499
                                 </span>
                             </div>
