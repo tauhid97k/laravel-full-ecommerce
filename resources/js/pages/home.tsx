@@ -9,15 +9,35 @@ import { WineLoungeSection } from '@/components/wine-lounge-section';
 import { OurStorySection } from '@/components/our-story-section';
 import { CustomerTestimonialsSection } from '@/components/customer-testimonials-section';
 import { VisitOurShopsSection } from '@/components/visit-our-shops-section';
+import { UpcomingEventsSection } from '@/components/upcoming-events-section';
 import { type Product } from '@/types/models';
+
+interface Event {
+    id: number;
+    title: string;
+    slug: string;
+    short_description?: string;
+    event_date: string;
+    start_time: string;
+    end_time: string;
+    location: string;
+    venue?: string;
+    price_per_ticket: number;
+    price_per_ticket_in_ksh: number;
+    formatted_price_per_ticket: string;
+    max_capacity?: number;
+    available_tickets?: number;
+    is_available: boolean;
+}
 
 interface HomeProps {
     bestSellers?: Product[];
     products?: Product[];
     categories?: Array<{ id: number; name: string; slug: string }>;
+    events?: Event[];
 }
 
-export default function Home({ bestSellers = [], products = [], categories = [] }: HomeProps) {
+export default function Home({ bestSellers = [], products = [], categories = [], events = [] }: HomeProps) {
     return (
         <PublicLayout>
             <Head title="Home">
@@ -39,6 +59,7 @@ export default function Home({ bestSellers = [], products = [], categories = [] 
             {products.length > 0 && (
                 <ProductGridSection products={products} categories={categories} />
             )}
+            <UpcomingEventsSection events={events} />
             <OurStorySection />
             <CustomerTestimonialsSection />
             <VisitOurShopsSection />

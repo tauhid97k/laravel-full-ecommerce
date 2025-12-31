@@ -13,6 +13,10 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PaymentMethodController;
+use App\Http\Controllers\TableReservationController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\EventBookingController;
+use App\Http\Controllers\BlogController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -86,11 +90,80 @@ Route::get('/', function () {
         ->ordered()
         ->get();
 
+    // Upcoming events for home page (only if table exists)
+    $events = collect([]);
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('events')) {
+            $events = \App\Models\Event::query()
+                ->select([
+                    'id', 'title', 'slug', 'short_description',
+                    'event_date', 'start_time', 'end_time', 'location', 'venue',
+                    'price_per_ticket', 'max_capacity', 'available_tickets',
+                    'status', 'is_featured',
+                ])
+                ->upcoming()
+                ->orderBy('event_date', 'asc')
+                ->limit(3)
+                ->get()
+                ->map(function ($event) {
+                    $eventDate = $event->event_date;
+                    $startTime = $event->start_time;
+                    $endTime = $event->end_time;
+
+                    // Format dates properly
+                    if ($eventDate instanceof \Carbon\Carbon || $eventDate instanceof \DateTime) {
+                        $eventDate = $eventDate->format('Y-m-d');
+                    } elseif (is_string($eventDate)) {
+                        // Already a string
+                    } else {
+                        $eventDate = (string) $eventDate;
+                    }
+
+                    // Format times properly
+                    if ($startTime instanceof \Carbon\Carbon || $startTime instanceof \DateTime) {
+                        $startTime = $startTime->format('H:i:s');
+                    } elseif (!is_string($startTime)) {
+                        $startTime = (string) $startTime;
+                    }
+
+                    if ($endTime instanceof \Carbon\Carbon || $endTime instanceof \DateTime) {
+                        $endTime = $endTime->format('H:i:s');
+                    } elseif (!is_string($endTime)) {
+                        $endTime = (string) $endTime;
+                    }
+
+                    return [
+                        'id' => $event->id,
+                        'title' => $event->title,
+                        'slug' => $event->slug,
+                        'short_description' => $event->short_description,
+                        'event_date' => $eventDate,
+                        'start_time' => $startTime,
+                        'end_time' => $endTime,
+                        'location' => $event->location,
+                        'venue' => $event->venue,
+                        'price_per_ticket' => $event->price_per_ticket,
+                        'price_per_ticket_in_ksh' => $event->price_per_ticket / 100,
+                        'formatted_price_per_ticket' => 'KShs ' . number_format($event->price_per_ticket / 100, 2),
+                        'max_capacity' => $event->max_capacity,
+                        'available_tickets' => $event->available_tickets,
+                        'is_available' => $event->isAvailableForBooking(),
+                    ];
+                })
+                ->values()
+                ->toArray();
+        }
+    } catch (\Exception $e) {
+        // If events table doesn't exist or query fails, return empty collection
+        $events = collect([]);
+    }
+
     return Inertia::render('home', [
         'canRegister' => Features::enabled(Features::registration()),
         'bestSellers' => $bestSellers,
         'products' => $products,
         'categories' => $categories,
+        'events' => $events,
     ]);
 })->name('home');
 
@@ -384,6 +457,14 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () 
     Route::post('payment-methods', [PaymentMethodController::class, 'store'])->name('payment-methods.store');
     Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
     Route::delete('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
+
+    // Blogs
+    Route::get('blogs', [BlogController::class, 'dashboardIndex'])->name('dashboard.blogs.index');
+    Route::get('blogs/create', [BlogController::class, 'create'])->name('dashboard.blogs.create');
+    Route::post('blogs', [BlogController::class, 'store'])->name('dashboard.blogs.store');
+    Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
+    Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
+    Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
 });
 
 // Cart Routes (public - supports guests via session)
@@ -393,6 +474,25 @@ Route::get('cart', [CartController::class, 'index'])->name('cart.index');
 Route::put('cart/{cartItem}', [CartController::class, 'update'])->name('cart.update');
 Route::delete('cart/{cartItem}', [CartController::class, 'destroy'])->name('cart.destroy');
 Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
+
+// Wine Lounge Page (public)
+Route::get('wine-lounge', function () {
+    return Inertia::render('wine-lounge');
+})->name('wine-lounge');
+
+// Table Reservation Routes (public)
+Route::post('table-reservations', [TableReservationController::class, 'store'])->name('table-reservations.store');
+
+// Event Routes (public)
+Route::get('events', [EventController::class, 'index'])->name('events.index');
+Route::get('events/{event:slug}', [EventController::class, 'show'])->name('events.show');
+
+// Event Booking Routes (public)
+Route::post('event-bookings', [EventBookingController::class, 'store'])->name('event-bookings.store');
+
+// Blog Routes (public)
+Route::get('blogs', [BlogController::class, 'index'])->name('blogs.index');
+Route::get('blogs/{blog:slug}', [BlogController::class, 'show'])->name('blogs.show');
 
 // Checkout (public - supports guests)
 Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');

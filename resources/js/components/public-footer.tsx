@@ -125,7 +125,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/wine-lounge"
                                         className="text-sm text-white/90 hover:text-white transition-colors"
                                     >
                                         Wine Lounge
@@ -133,7 +133,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/events"
                                         className="text-sm text-white/90 hover:text-white transition-colors"
                                     >
                                         Events
@@ -141,7 +141,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/blogs"
                                         className="text-sm text-white/90 hover:text-white transition-colors"
                                     >
                                         Blog

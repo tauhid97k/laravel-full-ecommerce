@@ -237,7 +237,7 @@ class OrderController extends Controller
     /**
      * Show checkout page.
      */
-    public function showCheckout(Request $request): Response
+    public function showCheckout(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
         
