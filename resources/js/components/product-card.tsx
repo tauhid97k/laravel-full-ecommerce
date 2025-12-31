@@ -36,11 +36,16 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
         setIsAdding(true);
 
         try {
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
             const response = await fetch('/cart', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
                     'Accept': 'application/json',
                 },
                 body: JSON.stringify({
