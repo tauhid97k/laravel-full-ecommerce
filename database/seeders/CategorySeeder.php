@@ -21,75 +21,68 @@ class CategorySeeder extends Seeder
 
         $categories = [
             [
-                'name' => 'Men',
-                'description' => 'Men\'s clothing and accessories',
-                'children' => [
-                    ['name' => 'Shirts'],
-                    ['name' => 'Pants'],
-                    ['name' => 'Shoes'],
-                ],
+                'name' => 'Red Wine',
+                'description' => 'Premium red wines from California and Washington',
+                'is_active' => true,
             ],
             [
-                'name' => 'Women',
-                'description' => 'Women\'s clothing and accessories',
-                'children' => [
-                    ['name' => 'Dresses'],
-                    ['name' => 'Tops'],
-                    ['name' => 'Jewelry'],
-                ],
+                'name' => 'White Wine',
+                'description' => 'Elegant white wines for every occasion',
+                'is_active' => true,
             ],
             [
-                'name' => 'Electronics',
-                'description' => 'Electronic devices and gadgets',
-                'children' => [
-                    ['name' => 'Mobile Phones'],
-                    ['name' => 'Laptops'],
-                    ['name' => 'Headphones'],
-                ],
+                'name' => 'Rosé',
+                'description' => 'Delightful rosé wines with perfect balance',
+                'is_active' => true,
             ],
             [
-                'name' => 'Books',
-                'description' => 'Books and publications',
-                'children' => [
-                    ['name' => 'Novels'],
-                    ['name' => 'Educational'],
-                    ['name' => 'Non-Fiction'],
-                ],
+                'name' => 'Sparkling',
+                'description' => 'Celebration-worthy sparkling wines and champagnes',
+                'is_active' => true,
             ],
             [
-                'name' => 'Home & Living',
-                'description' => 'Home decor and living essentials',
-                'children' => [
-                    ['name' => 'Furniture'],
-                    ['name' => 'Kitchen'],
-                    ['name' => 'Bedding'],
-                ],
+                'name' => 'Sweet Wine',
+                'description' => 'Dessert wines and sweet selections',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'California',
+                'description' => 'Wines from the renowned California wine regions',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Washington',
+                'description' => 'Premium wines from Washington state',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Spirits',
+                'description' => 'Premium spirits and liquors',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Beers',
+                'description' => 'Craft beers and premium selections',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Mixers',
+                'description' => 'Mixers and cocktail ingredients',
+                'is_active' => true,
             ],
         ];
 
         foreach ($categories as $categoryData) {
-            $children = $categoryData['children'] ?? [];
-            unset($categoryData['children']);
-
             $slug = Str::slug($categoryData['name']);
             
-            $parent = Category::create([
+            Category::create([
                 'name' => $categoryData['name'],
                 'slug' => $slug,
                 'description' => $categoryData['description'] ?? null,
-                'is_active' => true,
+                'is_active' => $categoryData['is_active'] ?? true,
             ]);
-
-            foreach ($children as $childData) {
-                $childSlug = Str::slug($childData['name']);
-                
-                Category::create([
-                    'name' => $childData['name'],
-                    'slug' => $childSlug,
-                    'parent_id' => $parent->id,
-                    'is_active' => true,
-                ]);
-            }
         }
+
+        $this->command->info('Created ' . count($categories) . ' wine categories.');
     }
 }

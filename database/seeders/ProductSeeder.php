@@ -15,12 +15,6 @@ class ProductSeeder extends Seeder
      */
     public function run(): void
     {
-        // Skip if products already exist
-        if (Product::count() > 0) {
-            $this->command->info('Products already exist. Skipping...');
-            return;
-        }
-
         // Get users to assign products to
         $users = User::all();
         
@@ -29,109 +23,232 @@ class ProductSeeder extends Seeder
             return;
         }
 
-        $categories = Category::whereNotNull('parent_id')->get();
+        $categories = Category::all();
         
         if ($categories->isEmpty()) {
             $this->command->warn('No categories found. Please run CategorySeeder first.');
             return;
         }
 
+        // Wine products data
         $products = [
+            // Red Wines
             [
-                'name' => 'Premium Cotton Shirt',
-                'description' => '<p>High quality premium cotton shirt for men. Comfortable and stylish.</p>',
-                'price' => 150000,
+                'name' => 'Stimson Estate Cellars Cabernet Sauvignon',
+                'description' => '<p>Rich and full-bodied Cabernet Sauvignon from California. Features dark fruit flavors with hints of oak and vanilla. Perfect for pairing with red meats and hearty dishes.</p>',
+                'price' => 199900, // KShs 1,999.00 in cents
                 'discount_type' => 'percentage',
                 'discount_value' => 10,
-                'stock_count' => 50,
-                'stock_alert_threshold' => 10,
-            ],
-            [
-                'name' => 'Casual Denim Pants',
-                'description' => '<p>Comfortable casual denim pants. Perfect for everyday wear.</p>',
-                'price' => 200000,
-                'discount_type' => null,
-                'discount_value' => null,
-                'stock_count' => 30,
-                'stock_alert_threshold' => 5,
-            ],
-            [
-                'name' => 'Smartphone Case',
-                'description' => '<p>Durable smartphone case with premium finish.</p>',
-                'price' => 50000,
-                'discount_type' => 'flat',
-                'discount_value' => 5000,
-                'stock_count' => 100,
-                'stock_alert_threshold' => 20,
-            ],
-            [
-                'name' => 'Wireless Earbuds',
-                'description' => '<p>High quality wireless earbuds with noise cancellation.</p>',
-                'price' => 350000,
-                'discount_type' => 'percentage',
-                'discount_value' => 15,
-                'stock_count' => 25,
-                'stock_alert_threshold' => 5,
-            ],
-            [
-                'name' => 'Novel Collection',
-                'description' => '<p>Collection of classic novels.</p>',
-                'price' => 80000,
-                'discount_type' => null,
-                'discount_value' => null,
-                'stock_count' => 40,
-                'stock_alert_threshold' => 10,
-            ],
-            [
-                'name' => 'Silk Dress',
-                'description' => '<p>Beautiful silk dress with traditional design.</p>',
-                'price' => 500000,
-                'discount_type' => 'percentage',
-                'discount_value' => 20,
-                'stock_count' => 15,
-                'stock_alert_threshold' => 3,
-            ],
-            [
-                'name' => 'Stainless Steel Water Bottle',
-                'description' => '<p>Eco-friendly stainless steel water bottle.</p>',
-                'price' => 45000,
-                'discount_type' => null,
-                'discount_value' => null,
-                'stock_count' => 80,
-                'stock_alert_threshold' => 15,
-            ],
-            [
-                'name' => 'Leather Wallet',
-                'description' => '<p>Genuine leather wallet with multiple card slots.</p>',
-                'price' => 120000,
-                'discount_type' => 'flat',
-                'discount_value' => 10000,
-                'stock_count' => 35,
-                'stock_alert_threshold' => 8,
-            ],
-            [
-                'name' => 'Sports Shoes',
-                'description' => '<p>Comfortable sports shoes for running and gym.</p>',
-                'price' => 280000,
-                'discount_type' => 'percentage',
-                'discount_value' => 25,
-                'stock_count' => 20,
-                'stock_alert_threshold' => 5,
-            ],
-            [
-                'name' => 'Bluetooth Speaker',
-                'description' => '<p>Portable bluetooth speaker with powerful bass.</p>',
-                'price' => 180000,
-                'discount_type' => null,
-                'discount_value' => null,
                 'stock_count' => 45,
                 'stock_alert_threshold' => 10,
+                'categories' => ['Red Wine', 'California'],
+            ],
+            [
+                'name' => 'Canon 13 Pinot Noir',
+                'description' => '<p>Elegant Pinot Noir with delicate flavors of cherry and earth. A sophisticated wine that pairs beautifully with poultry and salmon.</p>',
+                'price' => 159900, // KShs 1,599.00 in cents
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'stock_count' => 30,
+                'stock_alert_threshold' => 8,
+                'categories' => ['Red Wine', 'California'],
+            ],
+            [
+                'name' => 'Chateau Ste Michelle Merlot',
+                'description' => '<p>Smooth and velvety Merlot from Washington state. Features plum and blackberry notes with a soft finish.</p>',
+                'price' => 189900,
+                'discount_type' => 'percentage',
+                'discount_value' => 15,
+                'stock_count' => 50,
+                'stock_alert_threshold' => 12,
+                'categories' => ['Red Wine', 'Washington'],
+            ],
+            [
+                'name' => 'Napa Valley Reserve Cabernet',
+                'description' => '<p>Premium Cabernet Sauvignon from Napa Valley. Bold tannins with flavors of blackcurrant and spice.</p>',
+                'price' => 249900,
+                'discount_type' => null,
+                'discount_value' => null,
+                'stock_count' => 25,
+                'stock_alert_threshold' => 5,
+                'categories' => ['Red Wine', 'California'],
+            ],
+            [
+                'name' => 'Columbia Valley Syrah',
+                'description' => '<p>Full-bodied Syrah with dark fruit and pepper notes. A robust wine perfect for grilled meats.</p>',
+                'price' => 179900,
+                'discount_type' => 'percentage',
+                'discount_value' => 12,
+                'stock_count' => 35,
+                'stock_alert_threshold' => 8,
+                'categories' => ['Red Wine', 'Washington'],
+            ],
+            
+            // White Wines
+            [
+                'name' => 'Alazani Valley Sweet White Wine',
+                'description' => '<p>Delightfully sweet white wine with notes of peach and honey. Perfect for dessert or as an aperitif.</p>',
+                'price' => 199900,
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'stock_count' => 40,
+                'stock_alert_threshold' => 10,
+                'categories' => ['White Wine', 'Sweet Wine', 'California'],
+            ],
+            [
+                'name' => 'Chateau Ste Michelle Riesling White Dry Wine',
+                'description' => '<p>Crisp and refreshing Riesling with citrus and mineral notes. Excellent with seafood and Asian cuisine.</p>',
+                'price' => 199900,
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'stock_count' => 55,
+                'stock_alert_threshold' => 12,
+                'categories' => ['White Wine', 'Washington'],
+            ],
+            [
+                'name' => 'Sonoma Coast Chardonnay',
+                'description' => '<p>Buttery Chardonnay with oak influence. Rich and creamy with notes of apple and vanilla.</p>',
+                'price' => 219900,
+                'discount_type' => 'percentage',
+                'discount_value' => 8,
+                'stock_count' => 38,
+                'stock_alert_threshold' => 10,
+                'categories' => ['White Wine', 'California'],
+            ],
+            [
+                'name' => 'Sauvignon Blanc Reserve',
+                'description' => '<p>Bright and zesty Sauvignon Blanc with tropical fruit flavors. Perfect for warm weather and light meals.</p>',
+                'price' => 169900,
+                'discount_type' => null,
+                'discount_value' => null,
+                'stock_count' => 42,
+                'stock_alert_threshold' => 10,
+                'categories' => ['White Wine', 'California'],
+            ],
+            
+            // Rosé Wines
+            [
+                'name' => 'Provence Style Rosé',
+                'description' => '<p>Elegant dry rosé with strawberry and floral notes. Light and refreshing, perfect for summer.</p>',
+                'price' => 149900,
+                'discount_type' => 'percentage',
+                'discount_value' => 15,
+                'stock_count' => 48,
+                'stock_alert_threshold' => 12,
+                'categories' => ['Rosé', 'California'],
+            ],
+            [
+                'name' => 'Pink Moscato',
+                'description' => '<p>Sweet and fruity pink Moscato with notes of peach and raspberry. A delightful dessert wine.</p>',
+                'price' => 129900,
+                'discount_type' => 'percentage',
+                'discount_value' => 20,
+                'stock_count' => 60,
+                'stock_alert_threshold' => 15,
+                'categories' => ['Rosé', 'Sweet Wine', 'California'],
+            ],
+            
+            // Sparkling Wines
+            [
+                'name' => 'California Brut Champagne',
+                'description' => '<p>Classic dry sparkling wine with fine bubbles. Perfect for celebrations and special occasions.</p>',
+                'price' => 299900,
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'stock_count' => 28,
+                'stock_alert_threshold' => 5,
+                'categories' => ['Sparkling', 'California'],
+            ],
+            [
+                'name' => 'Prosecco Extra Dry',
+                'description' => '<p>Italian-style Prosecco with fresh and fruity character. Light and bubbly, great for brunch.</p>',
+                'price' => 179900,
+                'discount_type' => null,
+                'discount_value' => null,
+                'stock_count' => 35,
+                'stock_alert_threshold' => 8,
+                'categories' => ['Sparkling', 'California'],
+            ],
+            
+            // Sweet Wines
+            [
+                'name' => 'Late Harvest Riesling',
+                'description' => '<p>Luscious sweet Riesling with honey and apricot flavors. Perfect for dessert pairings.</p>',
+                'price' => 229900,
+                'discount_type' => 'percentage',
+                'discount_value' => 12,
+                'stock_count' => 22,
+                'stock_alert_threshold' => 5,
+                'categories' => ['Sweet Wine', 'White Wine', 'Washington'],
+            ],
+            [
+                'name' => 'Moscato d\'Asti',
+                'description' => '<p>Lightly sparkling sweet Moscato with floral and peach notes. Delightfully refreshing.</p>',
+                'price' => 139900,
+                'discount_type' => 'percentage',
+                'discount_value' => 18,
+                'stock_count' => 50,
+                'stock_alert_threshold' => 12,
+                'categories' => ['Sweet Wine', 'Sparkling', 'California'],
+            ],
+            
+            // Additional Red Wines
+            [
+                'name' => 'Zinfandel Reserve',
+                'description' => '<p>Bold Zinfandel with jammy fruit flavors and spice. A California classic.</p>',
+                'price' => 189900,
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'stock_count' => 33,
+                'stock_alert_threshold' => 8,
+                'categories' => ['Red Wine', 'California'],
+            ],
+            [
+                'name' => 'Malbec Estate',
+                'description' => '<p>Rich Malbec with dark fruit and chocolate notes. Full-bodied and smooth.</p>',
+                'price' => 199900,
+                'discount_type' => null,
+                'discount_value' => null,
+                'stock_count' => 27,
+                'stock_alert_threshold' => 6,
+                'categories' => ['Red Wine', 'California'],
+            ],
+            [
+                'name' => 'Sangiovese Toscana',
+                'description' => '<p>Italian-style Sangiovese with cherry and herb notes. Medium-bodied and food-friendly.</p>',
+                'price' => 179900,
+                'discount_type' => 'percentage',
+                'discount_value' => 15,
+                'stock_count' => 30,
+                'stock_alert_threshold' => 8,
+                'categories' => ['Red Wine', 'California'],
+            ],
+            
+            // Additional White Wines
+            [
+                'name' => 'Pinot Grigio',
+                'description' => '<p>Crisp and light Pinot Grigio with citrus and pear notes. Perfect for warm days.</p>',
+                'price' => 159900,
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'stock_count' => 45,
+                'stock_alert_threshold' => 10,
+                'categories' => ['White Wine', 'California'],
+            ],
+            [
+                'name' => 'Viognier Reserve',
+                'description' => '<p>Aromatic Viognier with peach and floral notes. Rich and full-bodied white wine.</p>',
+                'price' => 199900,
+                'discount_type' => null,
+                'discount_value' => null,
+                'stock_count' => 20,
+                'stock_alert_threshold' => 5,
+                'categories' => ['White Wine', 'Washington'],
             ],
         ];
 
         foreach ($products as $index => $productData) {
             $user = $users->random();
-            $category = $categories->random();
             
             $slug = Str::slug($productData['name']);
             $counter = 1;
@@ -150,19 +267,25 @@ class ProductSeeder extends Seeder
                 'discount_value' => $productData['discount_value'],
                 'stock_count' => $productData['stock_count'],
                 'stock_alert_threshold' => $productData['stock_alert_threshold'],
-                'sku' => 'SKU-' . strtoupper(Str::random(8)),
+                'sku' => 'WINE-' . strtoupper(Str::random(8)),
                 'status' => 'published',
                 'moderation_status' => 'approved',
                 'moderated_at' => now(),
-                'published_at' => now()->subDays(rand(1, 30)),
-                'sales_count' => rand(0, 100),
-                'views_count' => rand(50, 500),
+                'published_at' => now()->subDays(rand(1, 60)),
+                'sales_count' => rand(0, 150),
+                'views_count' => rand(100, 800),
             ]);
 
-            // Attach to category
-            $product->categories()->attach($category->id);
+            // Attach to categories
+            $productCategories = $productData['categories'] ?? [];
+            foreach ($productCategories as $categoryName) {
+                $category = $categories->firstWhere('name', $categoryName);
+                if ($category) {
+                    $product->categories()->attach($category->id);
+                }
+            }
         }
 
-        $this->command->info('Created ' . count($products) . ' products.');
+        $this->command->info('Created ' . count($products) . ' wine products.');
     }
 }
