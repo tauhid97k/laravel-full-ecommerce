@@ -11,6 +11,7 @@ interface PublicHeaderProps {
 
 export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [cartCount, setCartCount] = useState(0);
+    const [isSticky, setIsSticky] = useState(false);
 
     useEffect(() => {
         // Fetch initial cart count
@@ -31,8 +32,24 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
         };
     }, []);
 
+    useEffect(() => {
+        const handleScroll = () => {
+            const scrollY = window.scrollY;
+            setIsSticky(scrollY > 200);
+        };
+
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
     return (
-        <header className="border-b-2 border-[#6D182F] bg-[#B4BB6B]">
+        <header
+            className={`border-b-2 border-[#6D182F] bg-[#B4BB6B] transition-all duration-300 ${
+                isSticky
+                    ? 'fixed top-0 left-0 right-0 z-50 shadow-lg'
+                    : 'relative'
+            }`}
+        >
             <div className="container mx-auto px-4">
                 {/* Top Section */}
                 <div className="flex items-center justify-between gap-4 py-4">

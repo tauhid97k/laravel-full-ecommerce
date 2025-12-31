@@ -74,9 +74,21 @@ export default function PublicLayout({ children }: PropsWithChildren) {
         };
     }, [isCartOpen]);
 
+    const [isHeaderSticky, setIsHeaderSticky] = useState(false);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            setIsHeaderSticky(window.scrollY > 200);
+        };
+
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
     return (
         <div className="min-h-screen flex flex-col">
             <PublicHeader onCartClick={() => setIsCartOpen(true)} />
+            {isHeaderSticky && <div className="h-[120px] md:h-[140px]" />}
             <main className="flex-1">{children}</main>
             <PublicFooter />
             <CartDrawer

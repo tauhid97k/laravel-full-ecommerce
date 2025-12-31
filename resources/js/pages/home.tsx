@@ -6,6 +6,9 @@ import { ProductCarousel } from '@/components/product-carousel';
 import { ProductGridSection } from '@/components/product-grid-section';
 import { ExploreWinesSection } from '@/components/explore-wines-section';
 import { WineLoungeSection } from '@/components/wine-lounge-section';
+import { OurStorySection } from '@/components/our-story-section';
+import { CustomerTestimonialsSection } from '@/components/customer-testimonials-section';
+import { VisitOurShopsSection } from '@/components/visit-our-shops-section';
 import { type Product } from '@/types/models';
 
 interface HomeProps {
@@ -36,6 +39,9 @@ export default function Home({ bestSellers = [], products = [], categories = [] 
             {products.length > 0 && (
                 <ProductGridSection products={products} categories={categories} />
             )}
+            <OurStorySection />
+            <CustomerTestimonialsSection />
+            <VisitOurShopsSection />
         </PublicLayout>
     );
 }
