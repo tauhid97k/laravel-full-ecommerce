@@ -87,7 +87,7 @@ export default function Login({
 
                             <Button
                                 type="submit"
-                                className="w-full"
+                                className="w-full bg-[#6D182F]"
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
