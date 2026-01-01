@@ -644,4 +644,45 @@ Route::middleware(['auth'])->group(function () {
     Route::post('my-orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
 });
 
+// Static Pages
+Route::get('/about', function () {
+    return Inertia::render('about');
+})->name('about');
+
+Route::get('/faqs', function () {
+    return Inertia::render('faqs');
+})->name('faqs');
+
+Route::get('/contact', function () {
+    return Inertia::render('contact');
+})->name('contact');
+
+Route::post('/contact', function (Request $request) {
+    $validated = $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|email|max:255',
+        'phone' => 'nullable|string|max:20',
+        'subject' => 'required|string|max:255',
+        'message' => 'required|string|max:5000',
+    ]);
+
+    // TODO: Send email notification or save to database
+    // For now, just return success
+    // You can implement email sending using Laravel Mail here
+
+    return back()->with('success', 'Thank you for your message! We will get back to you soon.');
+})->name('contact.submit');
+
+Route::get('/terms', function () {
+    return Inertia::render('terms');
+})->name('terms');
+
+Route::get('/privacy', function () {
+    return Inertia::render('privacy');
+})->name('privacy');
+
+Route::get('/refund', function () {
+    return Inertia::render('refund');
+})->name('refund');
+
 require __DIR__.'/settings.php';

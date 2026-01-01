@@ -88,7 +88,7 @@ export function CustomerTestimonialsSection() {
     };
 
     return (
-        <section className="py-16 md:py-24 bg-gray-50">
+        <section className="py-16 md:py-24">
             <div className="container mx-auto px-4">
                 {/* Header */}
                 <div className="text-center mb-12">
@@ -138,7 +138,7 @@ export function CustomerTestimonialsSection() {
                                 <p className="text-gray-700 leading-relaxed mb-6 min-h-[120px]">
                                     "{testimonial.text}"
                                 </p>
-                                
+
                                 <div className="flex items-center gap-4">
                                     <img
                                         src={testimonial.avatar}

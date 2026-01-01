@@ -117,7 +117,7 @@ export function PublicFooter() {
                             <ul className="space-y-2">
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/about"
                                         className="text-sm text-white/90 hover:text-white transition-colors"
                                     >
                                         About Us
@@ -164,7 +164,7 @@ export function PublicFooter() {
                             <ul className="space-y-2">
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/contact"
                                         className="text-sm text-white/90 hover:text-white transition-colors"
                                     >
                                         Contact Us
@@ -180,7 +180,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/refund"
                                         className="text-sm text-white/90 hover:text-white transition-colors"
                                     >
                                         Returns & Refunds
@@ -188,7 +188,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/faqs"
                                         className="text-sm text-white/90 hover:text-white transition-colors"
                                     >
                                         FAQs
@@ -226,8 +226,18 @@ export function PublicFooter() {
                                 </div>
                             </div>
                         </div>
-                        <div className="text-sm text-white/90">
-                            © 2024 California Wines by Rose. All rights reserved.
+                        <div className="flex flex-col md:flex-row items-center gap-4 text-sm text-white/90">
+                            <div>
+                                © 2024 California Wines by Rose. All rights reserved.
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <Link href="/terms" className="hover:text-white transition-colors">
+                                    Terms & Conditions
+                                </Link>
+                                <Link href="/privacy" className="hover:text-white transition-colors">
+                                    Privacy Policy
+                                </Link>
+                            </div>
                         </div>
                     </div>
 
