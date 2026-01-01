@@ -47,7 +47,7 @@ export default function UserDashboard({ stats, recent_orders }: UserDashboardPro
         <UserLayout>
             <Head title="My Dashboard" />
 
-            <div className="space-y-6 p-6">
+                    <div className="space-y-6">
                 <div className="mb-8">
                     <h1 className="text-3xl font-bold text-gray-900">My Dashboard</h1>
                     <p className="mt-2 text-gray-600">Welcome back! Here's an overview of your account.</p>

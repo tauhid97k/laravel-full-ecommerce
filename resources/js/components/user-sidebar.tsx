@@ -8,9 +8,19 @@ import {
     MapPin,
     CreditCard,
     Bell,
-    HelpCircle
+    HelpCircle,
+    Menu
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
 
 const menuItems = [
     { href: '/user/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,10 +36,12 @@ const menuItems = [
 export function UserSidebar() {
     const page = usePage<SharedData>();
     const currentUrl = page.url;
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-    return (
-        <aside className="w-64 border-r bg-white min-h-[calc(100vh-4rem)]">
-            <nav className="p-4 space-y-1">
+    const SidebarContent = () => (
+        <>
+            <h2 className="text-lg font-bold text-gray-900 mb-4 px-2">My Account</h2>
+            <nav className="space-y-1">
                 {menuItems.map((item) => {
                     const Icon = item.icon;
                     const isActive = currentUrl === item.href || currentUrl.startsWith(item.href + '/');
@@ -38,10 +50,11 @@ export function UserSidebar() {
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={() => setIsMobileMenuOpen(false)}
                             className={cn(
-                                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                                 isActive
-                                    ? 'bg-primary text-white'
+                                    ? 'bg-[#6D182F] text-white'
                                     : 'text-gray-700 hover:bg-gray-100'
                             )}
                         >
@@ -51,7 +64,38 @@ export function UserSidebar() {
                     );
                 })}
             </nav>
-        </aside>
+        </>
+    );
+
+    return (
+        <>
+            {/* Desktop Sidebar */}
+            <aside className="hidden md:block w-64 flex-shrink-0">
+                <div className="bg-white rounded-lg border shadow-sm p-4 sticky top-8">
+                    <SidebarContent />
+                </div>
+            </aside>
+
+            {/* Mobile Sidebar - Sheet/Drawer */}
+            <div className="md:hidden mb-4">
+                <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+                    <SheetTrigger asChild>
+                        <Button variant="outline" className="w-full justify-start">
+                            <Menu className="mr-2 h-4 w-4" />
+                            Menu
+                        </Button>
+                    </SheetTrigger>
+                    <SheetContent side="left" className="w-64">
+                        <SheetHeader>
+                            <SheetTitle>My Account</SheetTitle>
+                        </SheetHeader>
+                        <div className="mt-6">
+                            <SidebarContent />
+                        </div>
+                    </SheetContent>
+                </Sheet>
+            </div>
+        </>
     );
 }
 

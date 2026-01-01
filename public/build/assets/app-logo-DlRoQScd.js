@@ -1,1 +1,0 @@
-import{c,e as m,j as a}from"./app-BNZ4oGhL.js";function r(){const e=c.c(3),{appearance:p}=m(),o=p==="system"?"light":p,t=o==="dark"?"/images/white-logo.png":"/images/logo.png";let s;return e[0]!==o||e[1]!==t?(s=a.jsx("img",{src:t,alt:"simple-ecommerce"},o),e[0]=o,e[1]=t,e[2]=s):s=e[2],s}export{r as A};
