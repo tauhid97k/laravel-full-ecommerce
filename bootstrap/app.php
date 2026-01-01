@@ -24,6 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             CheckBanned::class,
         ]);
+
+        // Register middleware aliases for role-based access control
+        $middleware->alias([
+            'role.user' => \App\Http\Middleware\EnsureUserRole::class,
+            'role.management' => \App\Http\Middleware\EnsureManagementRole::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

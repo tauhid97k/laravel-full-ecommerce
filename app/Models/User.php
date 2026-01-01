@@ -114,11 +114,12 @@ class User extends Authenticatable implements HasMedia
     }
 
     /**
-     * Get roles
+     * Get role names as array (helper method)
+     * Note: Don't use getRolesAttribute() as it conflicts with Spatie Permission's roles relationship
      */
-    public function getRolesAttribute()
+    public function getRoleNames(): array
     {
-        return $this->roles()->pluck('name');
+        return $this->roles->pluck('name')->toArray();
     }
 
     /**

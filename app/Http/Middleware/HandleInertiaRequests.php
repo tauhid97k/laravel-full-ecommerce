@@ -38,12 +38,30 @@ class HandleInertiaRequests extends Middleware
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
+        $user = $request->user();
+        
+        // Load roles if user is authenticated
+        if ($user) {
+            $user->load('roles');
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'avatar' => $user->getFirstMediaUrl('avatar'),
+                    'email_verified_at' => $user->email_verified_at?->toISOString(),
+                    'two_factor_enabled' => $user->two_factor_enabled ?? false,
+                    'created_at' => $user->created_at->toISOString(),
+                    'updated_at' => $user->updated_at->toISOString(),
+                    'roles' => $user->roles->pluck('name')->toArray(),
+                    'is_admin' => $user->hasAnyRole(['SUPER', 'ADMIN']),
+                ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'headerNotifications' => fn () => $this->getNotifications($request),

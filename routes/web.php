@@ -374,10 +374,14 @@ Route::get('/products/{product:slug}', function (Request $request, \App\Models\P
     ]);
 })->name('products.show');
 
-Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () {
-    Route::get('/', function () {
+// Management Login Route (public - no auth required)
+Route::get('/management/login', [App\Http\Controllers\Auth\ManagementLoginController::class, 'showLoginForm'])->name('management.login');
+
+// Management Dashboard Routes (for admin, manager, vendor, support, staff, etc.)
+Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')->group(function () {
+    Route::get('/dashboard', function () {
         return Inertia::render('dashboard/index');
-    })->name('dashboard');
+    })->name('management.dashboard');
 
     // Categories (Product Categories)
     Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
@@ -465,6 +469,141 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function () 
     Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
     Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
     Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
+});
+
+// Legacy admin dashboard route - redirect to management dashboard for backward compatibility
+Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')->group(function () {
+    Route::get('/', function () {
+        return redirect()->route('management.dashboard');
+    })->name('dashboard');
+
+    // Keep existing dashboard routes for backward compatibility
+    // Categories (Product Categories)
+    Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+    Route::get('categories/create', [CategoryController::class, 'create'])->name('categories.create');
+    Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
+    Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+    // Editor Media Upload
+    Route::post('editor/upload', [EditorMediaController::class, 'upload'])->name('editor.upload');
+    Route::delete('editor/image', [EditorMediaController::class, 'destroy'])->name('editor.destroy');
+
+    // Activities
+    Route::get('activities', [ActivityController::class, 'index'])->name('activities.index');
+    Route::get('activities/{activity}', [ActivityController::class, 'show'])->name('activities.show');
+
+    // Notifications
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::delete('notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
+
+    // Moderation (Products)
+    Route::get('moderation', [ModerationController::class, 'index'])->name('moderation.index');
+    Route::post('moderation/products/{product}/approve', [ModerationController::class, 'approveProduct'])->name('moderation.products.approve');
+    Route::post('moderation/products/{product}/reject', [ModerationController::class, 'rejectProduct'])->name('moderation.products.reject');
+    Route::post('moderation/settings', [ModerationController::class, 'updateSettings'])->name('moderation.settings.update');
+
+    // Users
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::post('users', [UserController::class, 'store'])->name('users.store');
+    Route::get('users/{user:id}', [UserController::class, 'show'])->name('users.show');
+    Route::put('users/{user:id}', [UserController::class, 'update'])->name('users.update');
+    Route::delete('users/{user:id}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::post('users/{user:id}/ban', [UserController::class, 'ban'])->name('users.ban');
+    Route::post('users/{user:id}/unban', [UserController::class, 'unban'])->name('users.unban');
+
+    // Roles
+    Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::get('roles/create', [RoleController::class, 'create'])->name('roles.create');
+    Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+    Route::get('roles/{role}', [RoleController::class, 'show'])->name('roles.show');
+    Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+    Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+    Route::get('roles/{role}/permissions', [RoleController::class, 'permissions'])->name('roles.permissions');
+    Route::put('roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions.update');
+
+    // Products (Seller)
+    Route::get('products', [ProductController::class, 'index'])->name('products.index');
+    Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+    Route::post('products', [ProductController::class, 'store'])->name('products.store');
+    Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
+    Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+    Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+    Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+
+    // Product Reviews (Admin)
+    Route::get('product-reviews', [ProductReviewController::class, 'index'])->name('product-reviews.index');
+    Route::delete('product-reviews/{product_review}', [ProductReviewController::class, 'destroy'])->name('product-reviews.destroy');
+
+    // Seller Orders
+    Route::get('orders', [OrderController::class, 'sellerIndex'])->name('seller.orders.index');
+    Route::get('orders/{order}', [OrderController::class, 'show'])->name('seller.orders.show');
+    Route::post('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('seller.orders.status');
+    Route::post('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('seller.orders.paid');
+
+    // Seller Transactions
+    Route::get('transactions', [TransactionController::class, 'index'])->name('seller.transactions.index');
+    Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('seller.transactions.show');
+    Route::post('transactions/{transaction}/paid', [TransactionController::class, 'markPaid'])->name('seller.transactions.paid');
+    Route::post('transactions/{transaction}/refund', [TransactionController::class, 'refund'])->name('seller.transactions.refund');
+
+    // Payment Methods (Admin)
+    Route::get('payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
+    Route::post('payment-methods', [PaymentMethodController::class, 'store'])->name('payment-methods.store');
+    Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
+    Route::delete('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
+
+    // Blogs
+    Route::get('blogs', [BlogController::class, 'dashboardIndex'])->name('dashboard.blogs.index');
+    Route::get('blogs/create', [BlogController::class, 'create'])->name('dashboard.blogs.create');
+    Route::post('blogs', [BlogController::class, 'store'])->name('dashboard.blogs.store');
+    Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
+    Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
+    Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
+});
+
+// User Dashboard Routes (for 'user' role only)
+Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
+    // Dashboard
+    Route::get('/dashboard', [App\Http\Controllers\User\UserDashboardController::class, 'index'])->name('user.dashboard');
+
+    // Profile
+    Route::get('/profile', [App\Http\Controllers\User\UserProfileController::class, 'show'])->name('user.profile');
+    Route::put('/profile', [App\Http\Controllers\User\UserProfileController::class, 'update'])->name('user.profile.update');
+
+    // Orders
+    Route::get('/orders', [App\Http\Controllers\User\UserOrderController::class, 'index'])->name('user.orders.index');
+    Route::get('/orders/{order}', [App\Http\Controllers\User\UserOrderController::class, 'show'])->name('user.orders.show');
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('user.orders.cancel');
+
+    // Wishlist (placeholder)
+    Route::get('/wishlist', function () {
+        return Inertia::render('user/wishlist/index');
+    })->name('user.wishlist');
+
+    // Addresses (placeholder)
+    Route::get('/addresses', function () {
+        return Inertia::render('user/addresses/index');
+    })->name('user.addresses');
+
+    // Payments (placeholder)
+    Route::get('/payments', function () {
+        return Inertia::render('user/payments/index');
+    })->name('user.payments');
+
+    // Notifications (placeholder)
+    Route::get('/notifications', function () {
+        return Inertia::render('user/notifications/index');
+    })->name('user.notifications');
+
+    // Support/Tickets (placeholder)
+    Route::get('/support', function () {
+        return Inertia::render('user/support/index');
+    })->name('user.support');
 });
 
 // Cart Routes (public - supports guests via session)
