@@ -17,9 +17,9 @@ export function ProductGridSection({ products, categories = [] }: ProductGridSec
     // Filter products based on active filter
     const filteredProducts = products.filter((product) => {
         if (activeFilter === 'all') return true;
-        
+
         const categoryNames = product.categories?.map(cat => cat.name.toLowerCase()) || [];
-        
+
         switch (activeFilter) {
             case 'reds':
                 return categoryNames.some(name => name.includes('red'));
@@ -33,9 +33,9 @@ export function ProductGridSection({ products, categories = [] }: ProductGridSec
                 return categoryNames.some(name => name.includes('sparkling'));
             case 'by-region':
                 // Filter by region categories (you may need to adjust this based on your category structure)
-                return categoryNames.some(name => 
-                    name.includes('california') || 
-                    name.includes('washington') || 
+                return categoryNames.some(name =>
+                    name.includes('california') ||
+                    name.includes('washington') ||
                     name.includes('region')
                 );
             default:
@@ -54,7 +54,7 @@ export function ProductGridSection({ products, categories = [] }: ProductGridSec
     ];
 
     return (
-        <section className="bg-[#FDFDFC] py-16 lg:py-24">
+        <section className=" py-16 lg:py-24">
             <div className="container mx-auto px-4">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">

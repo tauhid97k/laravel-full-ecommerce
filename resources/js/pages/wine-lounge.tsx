@@ -57,7 +57,7 @@ export default function WineLounge() {
             </section>
 
             {/* Main Content */}
-            <section className="bg-[#FDFDFC] py-16 lg:py-24 relative overflow-hidden">
+            <section className=" py-16 lg:py-24 relative overflow-hidden">
                 {/* Decorative Grape Leaf */}
                 <div className="absolute top-0 right-0 w-64 h-64 opacity-5 pointer-events-none">
                     <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">

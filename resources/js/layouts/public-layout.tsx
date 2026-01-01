@@ -2,7 +2,6 @@ import { PublicHeader } from '@/components/public-header';
 import { PublicFooter } from '@/components/public-footer';
 import { CartDrawer } from '@/components/cart-drawer';
 import { type PropsWithChildren, useState, useEffect } from 'react';
-import { router } from '@inertiajs/react';
 
 interface CartData {
     items: Array<{
@@ -30,46 +29,83 @@ export default function PublicLayout({ children }: PropsWithChildren) {
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [cartData, setCartData] = useState<CartData | null>(null);
 
-    const fetchCartData = async () => {
-        try {
-            const response = await fetch('/cart', {
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json',
-                },
-            });
-            
-            if (response.ok) {
-                const data = await response.json();
-                if (data.cart) {
-                    setCartData({
-                        items: data.cart.items || [],
-                        formatted_subtotal: data.cart.formatted_subtotal || 'KShs 0.00',
-                        formatted_total: data.cart.formatted_total || 'KShs 0.00',
-                    });
+    useEffect(() => {
+        if (!isCartOpen) {
+            return;
+        }
+
+        let isMounted = true;
+
+        const fetchCartData = async () => {
+            try {
+                const response = await fetch('/cart', {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                    },
+                });
+
+                if (response.ok && isMounted) {
+                    const data = await response.json();
+                    if (data.cart) {
+                        setCartData({
+                            items: data.cart.items || [],
+                            formatted_subtotal: data.cart.formatted_subtotal || 'KShs 0.00',
+                            formatted_total: data.cart.formatted_total || 'KShs 0.00',
+                        });
+                    }
+                }
+            } catch (error) {
+                if (isMounted) {
+                    console.error('Failed to fetch cart data:', error);
                 }
             }
-        } catch (error) {
-            console.error('Failed to fetch cart data:', error);
-        }
-    };
+        };
 
-    useEffect(() => {
-        if (isCartOpen) {
-            fetchCartData();
-        }
+        fetchCartData();
+
+        return () => {
+            isMounted = false;
+        };
     }, [isCartOpen]);
 
     // Listen for cart updates
     useEffect(() => {
-        const handleCartUpdate = () => {
-            if (isCartOpen) {
-                fetchCartData();
+        if (!isCartOpen) {
+            return;
+        }
+
+        let isMounted = true;
+
+        const handleCartUpdate = async () => {
+            try {
+                const response = await fetch('/cart', {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                    },
+                });
+
+                if (response.ok && isMounted) {
+                    const data = await response.json();
+                    if (data.cart) {
+                        setCartData({
+                            items: data.cart.items || [],
+                            formatted_subtotal: data.cart.formatted_subtotal || 'KShs 0.00',
+                            formatted_total: data.cart.formatted_total || 'KShs 0.00',
+                        });
+                    }
+                }
+            } catch (error) {
+                if (isMounted) {
+                    console.error('Failed to fetch cart data:', error);
+                }
             }
         };
 
         window.addEventListener('cart-updated', handleCartUpdate);
         return () => {
+            isMounted = false;
             window.removeEventListener('cart-updated', handleCartUpdate);
         };
     }, [isCartOpen]);
@@ -86,7 +122,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
     }, []);
 
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-screen flex flex-col bg-[#FCF9F4]">
             <PublicHeader onCartClick={() => setIsCartOpen(true)} />
             {isHeaderSticky && <div className="h-[120px] md:h-[140px]" />}
             <main className="flex-1">{children}</main>

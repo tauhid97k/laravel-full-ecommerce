@@ -34,17 +34,17 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     // Filter products based on active filter
     const filteredProducts = products.filter((product) => {
         if (activeFilter === 'all') return true;
-        
+
         const categoryNames = product.categories?.map(cat => cat.name.toLowerCase()) || [];
         const productName = product.name.toLowerCase();
-        
+
         switch (activeFilter) {
             case 'reds':
                 return categoryNames.some(name => name.includes('red')) || productName.includes('red');
             case 'whites':
                 return categoryNames.some(name => name.includes('white')) || productName.includes('white');
             case 'rose':
-                return categoryNames.some(name => name.includes('rosé') || name.includes('rose')) || 
+                return categoryNames.some(name => name.includes('rosé') || name.includes('rose')) ||
                        productName.includes('rosé') || productName.includes('rose');
             case 'sweet':
                 return categoryNames.some(name => name.includes('sweet')) || productName.includes('sweet');
@@ -73,7 +73,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     }
 
     return (
-        <section className="bg-[#FDFDFC] py-16 lg:py-24">
+        <section className=" py-16 lg:py-24">
             <div className="container mx-auto px-4">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">

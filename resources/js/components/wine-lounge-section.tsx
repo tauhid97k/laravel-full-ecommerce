@@ -27,7 +27,7 @@ export function WineLoungeSection() {
     ];
 
     return (
-        <section className="bg-[#FDFDFC] py-16 lg:py-24 relative overflow-hidden">
+        <section className="py-16 lg:py-24 relative overflow-hidden">
             {/* Decorative Grape Leaf */}
             <div className="absolute top-0 right-0 w-64 h-64 opacity-5 pointer-events-none">
                 <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -40,7 +40,7 @@ export function WineLoungeSection() {
                 </svg>
             </div>
 
-            <div className="container mx-auto px-4">
+            <div className="bg-white container mx-auto p-12 rounded-lg">
                 {/* Section Header */}
                 <div className="text-center mb-12">
                     <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3">

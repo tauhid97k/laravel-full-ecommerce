@@ -38,7 +38,7 @@ export function ProductCarousel({
     }
 
     return (
-        <section className="bg-[#FDFDFC] py-16 lg:py-24">
+        <section className="py-16 lg:py-24">
             <div className="container mx-auto px-4">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">
