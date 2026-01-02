@@ -40,16 +40,12 @@ export function ProductCarousel({
                 </div>
 
                 {/* Swiper Carousel Container */}
-                <div className="relative">
+                <div className="relative overflow-hidden">
                     <Swiper
                         onSwiper={(swiper) => {
                             swiperRef.current = swiper;
                         }}
                         modules={[Navigation]}
-                        navigation={{
-                            nextEl: '.swiper-button-next-carousel',
-                            prevEl: '.swiper-button-prev-carousel',
-                        }}
                         spaceBetween={24}
                         slidesPerView={1}
                         breakpoints={{
@@ -64,15 +60,17 @@ export function ProductCarousel({
                             },
                         }}
                         className="!pb-12"
+                        updateOnWindowResize={true}
+                        observer={true}
+                        observeParents={true}
+                        watchSlidesProgress={true}
                     >
                         {products.map((product, index) => (
                             <SwiperSlide key={product.id}>
-                                <div className="w-full">
-                                    <ProductCard
-                                        product={product}
-                                        highlighted={index === 3} // Highlight 4th card (index 3)
-                                    />
-                                </div>
+                                <ProductCard
+                                    product={product}
+                                    highlighted={index === 3} // Highlight 4th card (index 3)
+                                />
                             </SwiperSlide>
                         ))}
                     </Swiper>

@@ -48,12 +48,19 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
         }
     });
 
-    // Reset swiper to first slide when filter changes
+    // Reset swiper to first slide when filter changes and update
     useEffect(() => {
         if (swiperRef.current) {
-            swiperRef.current.slideTo(0, 0);
+            // Wait for DOM to update, then reset and update Swiper
+            setTimeout(() => {
+                if (swiperRef.current) {
+                    swiperRef.current.slideTo(0, 0);
+                    swiperRef.current.update();
+                    swiperRef.current.updateSlides();
+                }
+            }, 50);
         }
-    }, [activeFilter]);
+    }, [activeFilter, filteredProducts.length]);
 
     const filters: Array<{ key: FilterType; label: string }> = [
         { key: 'all', label: 'All Wines' },
@@ -98,16 +105,12 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
                 {/* Swiper Carousel Container */}
                 {filteredProducts.length > 0 ? (
-                    <div className="relative mb-8">
+                    <div className="relative mb-8 overflow-hidden">
                         <Swiper
                             onSwiper={(swiper) => {
                                 swiperRef.current = swiper;
                             }}
                             modules={[Navigation]}
-                            navigation={{
-                                nextEl: '.swiper-button-next-explore',
-                                prevEl: '.swiper-button-prev-explore',
-                            }}
                             spaceBetween={24}
                             slidesPerView={1}
                             breakpoints={{
@@ -122,12 +125,14 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                                 },
                             }}
                             className="!pb-12"
+                            updateOnWindowResize={true}
+                            observer={true}
+                            observeParents={true}
+                            watchSlidesProgress={true}
                         >
                             {filteredProducts.map((product) => (
                                 <SwiperSlide key={product.id}>
-                                    <div className="w-full">
-                                        <ProductCard product={product} />
-                                    </div>
+                                    <ProductCard product={product} />
                                 </SwiperSlide>
                             ))}
                         </Swiper>
