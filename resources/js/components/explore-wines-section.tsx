@@ -70,7 +70,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     }
 
     return (
-        <section className="py-12 lg:py-16">
+        <section className="pb-12 lg:pb-16">
             <div className="container mx-auto px-4">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">
