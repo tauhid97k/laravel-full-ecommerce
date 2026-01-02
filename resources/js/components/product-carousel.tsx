@@ -1,6 +1,6 @@
 import { ProductCard } from '@/components/product-card';
 import { type Product } from '@/types/models';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
@@ -22,6 +22,19 @@ export function ProductCarousel({
 }: ProductCarouselProps) {
     const swiperRef = useRef<SwiperType | null>(null);
 
+    // Update Swiper after it's initialized
+    useEffect(() => {
+        if (swiperRef.current) {
+            const timer = setTimeout(() => {
+                if (swiperRef.current) {
+                    swiperRef.current.update();
+                    swiperRef.current.updateSlides();
+                }
+            }, 100);
+            return () => clearTimeout(timer);
+        }
+    }, [products.length]);
+
     if (!products || products.length === 0) {
         return null;
     }
@@ -40,80 +53,94 @@ export function ProductCarousel({
                 </div>
 
                 {/* Swiper Carousel Container */}
-                <div className="relative overflow-hidden">
-                    <Swiper
-                        onSwiper={(swiper) => {
-                            swiperRef.current = swiper;
-                        }}
-                        modules={[Navigation]}
-                        spaceBetween={24}
-                        slidesPerView={1}
-                        breakpoints={{
-                            640: {
-                                slidesPerView: 2,
-                            },
-                            1024: {
-                                slidesPerView: 3,
-                            },
-                            1280: {
-                                slidesPerView: 4,
-                            },
-                        }}
-                        className="!pb-12"
-                        updateOnWindowResize={true}
-                        observer={true}
-                        observeParents={true}
-                        watchSlidesProgress={true}
-                    >
-                        {products.map((product, index) => (
-                            <SwiperSlide key={product.id}>
-                                <ProductCard
-                                    product={product}
-                                    highlighted={index === 3} // Highlight 4th card (index 3)
-                                />
-                            </SwiperSlide>
-                        ))}
-                    </Swiper>
+                <div className="relative">
+                    <div className="w-full">
+                        <Swiper
+                            onSwiper={(swiper) => {
+                                swiperRef.current = swiper;
+                            }}
+                            modules={[Navigation]}
+                            spaceBetween={24}
+                            slidesPerView={1}
+                            breakpoints={{
+                                640: {
+                                    slidesPerView: 2,
+                                    spaceBetween: 24,
+                                },
+                                1024: {
+                                    slidesPerView: 3,
+                                    spaceBetween: 24,
+                                },
+                                1280: {
+                                    slidesPerView: 4,
+                                    spaceBetween: 24,
+                                },
+                            }}
+                            className="!pb-12"
+                            updateOnWindowResize={true}
+                            observer={true}
+                            observeParents={true}
+                            watchSlidesProgress={true}
+                            loop={false}
+                        >
+                            {products.map((product, index) => (
+                                <SwiperSlide key={product.id} style={{ height: 'auto' }}>
+                                    <div className="h-full">
+                                        <ProductCard
+                                            product={product}
+                                            highlighted={index === 3} // Highlight 4th card (index 3)
+                                        />
+                                    </div>
+                                </SwiperSlide>
+                            ))}
+                        </Swiper>
+                    </div>
 
                     {/* Custom Navigation Buttons */}
-                    <button
-                        onClick={() => swiperRef.current?.slidePrev()}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
-                        aria-label="Previous"
-                    >
-                        <svg
-                            className="h-6 w-6 text-gray-400"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M15 19l-7-7 7-7"
-                            />
-                        </svg>
-                    </button>
-                    <button
-                        onClick={() => swiperRef.current?.slideNext()}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
-                        aria-label="Next"
-                    >
-                        <svg
-                            className="h-6 w-6 text-[#6D182F]"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M9 5l7 7-7 7"
-                            />
-                        </svg>
-                    </button>
+                    {products.length > 1 && (
+                        <>
+                            <button
+                                onClick={() => swiperRef.current?.slidePrev()}
+                                className="swiper-button-prev-carousel absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                aria-label="Previous"
+                                type="button"
+                            >
+                                <svg
+                                    className="h-6 w-6 text-gray-400"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M15 19l-7-7 7-7"
+                                    />
+                                </svg>
+                            </button>
+                            <button
+                                onClick={() => swiperRef.current?.slideNext()}
+                                className="swiper-button-next-carousel absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                aria-label="Next"
+                                type="button"
+                            >
+                                <svg
+                                    className="h-6 w-6 text-[#6D182F]"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M9 5l7 7-7 7"
+                                    />
+                                </svg>
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
         </section>

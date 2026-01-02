@@ -150,19 +150,25 @@
 }
 
 /* Swiper Custom Styles */
-.swiper-button-next-explore,
-.swiper-button-prev-explore,
-.swiper-button-next-carousel,
-.swiper-button-prev-carousel,
-.swiper-button-next-testimonial,
-.swiper-button-prev-testimonial,
-.swiper-button-next-events,
-.swiper-button-prev-events {
-    display: none !important;
-}
-
 .swiper {
     overflow: visible;
+    width: 100%;
+}
+
+.swiper-wrapper {
+    display: flex;
+    align-items: stretch;
+}
+
+.swiper-slide {
+    height: auto;
+    display: flex;
+}
+
+.swiper-slide > div {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
 /* Swiper Pagination Custom Styles */

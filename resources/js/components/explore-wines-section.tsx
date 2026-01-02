@@ -48,17 +48,17 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
         }
     });
 
-    // Reset swiper to first slide when filter changes and update
+    // Update Swiper when filter or products change
     useEffect(() => {
         if (swiperRef.current) {
-            // Wait for DOM to update, then reset and update Swiper
-            setTimeout(() => {
+            const timer = setTimeout(() => {
                 if (swiperRef.current) {
                     swiperRef.current.slideTo(0, 0);
                     swiperRef.current.update();
                     swiperRef.current.updateSlides();
                 }
-            }, 50);
+            }, 150);
+            return () => clearTimeout(timer);
         }
     }, [activeFilter, filteredProducts.length]);
 
@@ -91,10 +91,10 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                             <button
                                 key={filter.key}
                                 onClick={() => setActiveFilter(filter.key)}
-                                className={`px-4 py-2 text-sm md:text-base font-semibold transition-colors whitespace-nowrap ${
+                                className={`px-4 py-2 text-sm md:text-base font-semibold transition-colors whitespace-nowrap rounded-md ${
                                     activeFilter === filter.key
-                                        ? '!bg-[#6D182F] text-white rounded-md'
-                                        : 'text-gray-700 hover:text-[#6D182F]'
+                                        ? 'bg-[#6D182F] text-white'
+                                        : 'text-gray-700 hover:text-[#6D182F] hover:bg-gray-100'
                                 }`}
                             >
                                 {filter.label}
@@ -105,77 +105,92 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
                 {/* Swiper Carousel Container */}
                 {filteredProducts.length > 0 ? (
-                    <div className="relative mb-8 overflow-hidden">
-                        <Swiper
-                            onSwiper={(swiper) => {
-                                swiperRef.current = swiper;
-                            }}
-                            modules={[Navigation]}
-                            spaceBetween={24}
-                            slidesPerView={1}
-                            breakpoints={{
-                                640: {
-                                    slidesPerView: 2,
-                                },
-                                1024: {
-                                    slidesPerView: 3,
-                                },
-                                1280: {
-                                    slidesPerView: 4,
-                                },
-                            }}
-                            className="!pb-12"
-                            updateOnWindowResize={true}
-                            observer={true}
-                            observeParents={true}
-                            watchSlidesProgress={true}
-                        >
-                            {filteredProducts.map((product) => (
-                                <SwiperSlide key={product.id}>
-                                    <ProductCard product={product} />
-                                </SwiperSlide>
-                            ))}
-                        </Swiper>
+                    <div className="relative mb-8">
+                        <div className="w-full">
+                            <Swiper
+                                key={`swiper-${activeFilter}-${filteredProducts.length}`}
+                                onSwiper={(swiper) => {
+                                    swiperRef.current = swiper;
+                                }}
+                                modules={[Navigation]}
+                                spaceBetween={24}
+                                slidesPerView={1}
+                                breakpoints={{
+                                    640: {
+                                        slidesPerView: 2,
+                                        spaceBetween: 24,
+                                    },
+                                    1024: {
+                                        slidesPerView: 3,
+                                        spaceBetween: 24,
+                                    },
+                                    1280: {
+                                        slidesPerView: 4,
+                                        spaceBetween: 24,
+                                    },
+                                }}
+                                className="!pb-12"
+                                updateOnWindowResize={true}
+                                observer={true}
+                                observeParents={true}
+                                watchSlidesProgress={true}
+                                loop={false}
+                            >
+                                {filteredProducts.map((product) => (
+                                    <SwiperSlide key={product.id} style={{ height: 'auto' }}>
+                                        <div className="h-full">
+                                            <ProductCard product={product} />
+                                        </div>
+                                    </SwiperSlide>
+                                ))}
+                            </Swiper>
+                        </div>
 
                         {/* Custom Navigation Buttons */}
-                        <button
-                            onClick={() => swiperRef.current?.slidePrev()}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
-                            aria-label="Previous"
-                        >
-                            <svg
-                                className="h-6 w-6 text-gray-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M15 19l-7-7 7-7"
-                                />
-                            </svg>
-                        </button>
-                        <button
-                            onClick={() => swiperRef.current?.slideNext()}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
-                            aria-label="Next"
-                        >
-                            <svg
-                                className="h-6 w-6 text-[#6D182F]"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M9 5l7 7-7 7"
-                                />
-                            </svg>
-                        </button>
+                        {filteredProducts.length > 1 && (
+                            <>
+                                <button
+                                    onClick={() => swiperRef.current?.slidePrev()}
+                                    className="swiper-button-prev-explore absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                    aria-label="Previous"
+                                    type="button"
+                                >
+                                    <svg
+                                        className="h-6 w-6 text-gray-400"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M15 19l-7-7 7-7"
+                                        />
+                                    </svg>
+                                </button>
+                                <button
+                                    onClick={() => swiperRef.current?.slideNext()}
+                                    className="swiper-button-next-explore absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                    aria-label="Next"
+                                    type="button"
+                                >
+                                    <svg
+                                        className="h-6 w-6 text-[#6D182F]"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M9 5l7 7-7 7"
+                                        />
+                                    </svg>
+                                </button>
+                            </>
+                        )}
                     </div>
                 ) : (
                     <div className="w-full text-center py-12 mb-8">
