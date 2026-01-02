@@ -56,21 +56,16 @@ export function WineLoungeSection() {
                     {/* Left Column - Image */}
                     <div className="relative h-[400px] lg:h-[500px] rounded-lg overflow-hidden shadow-lg">
                         <img
-                            src="/images/wine-lounge.jpg"
+                            src="/images/wine-lounge.png"
                             alt="Wine Lounge"
                             className="w-full h-full object-cover"
-                            onError={(e) => {
-                                // Fallback to a placeholder if image doesn't exist
-                                const target = e.target as HTMLImageElement;
-                                target.src = 'https://images.unsplash.com/photo-1556911220-bff31c812dba?w=800&h=600&fit=crop';
-                            }}
                         />
                     </div>
 
                     {/* Right Column - Content */}
                     <div className="space-y-6">
                         {/* Heading */}
-                        <h3 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">
+                        <h3 className="text-2xl md:text-3xl lg:text-5xl font-bold text-gray-900">
                             Experience the Essence of Wine Culture
                         </h3>
 
@@ -105,7 +100,7 @@ export function WineLoungeSection() {
                         <div className="pt-4">
                             <Button
                                 asChild
-                                className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold rounded-md"
+                                className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold rounded-full"
                             >
                                 <Link href="/wine-lounge">
                                     Book a Table Now!
