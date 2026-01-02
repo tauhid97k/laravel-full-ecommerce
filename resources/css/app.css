@@ -133,6 +133,10 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    a, button {
+        @apply transition-all duration-300 cursor-pointer;
+    }
 }
 
 @layer utilities {
@@ -143,6 +147,40 @@
     .scrollbar-hide::-webkit-scrollbar {
         display: none;
     }
+}
+
+/* Swiper Custom Styles */
+.swiper-button-next-explore,
+.swiper-button-prev-explore,
+.swiper-button-next-carousel,
+.swiper-button-prev-carousel,
+.swiper-button-next-testimonial,
+.swiper-button-prev-testimonial {
+    display: none !important;
+}
+
+.swiper {
+    overflow: visible;
+}
+
+/* Swiper Pagination Custom Styles */
+.swiper-pagination-testimonial {
+    position: static !important;
+    margin-top: 1.5rem;
+}
+
+.swiper-pagination-testimonial .swiper-pagination-bullet {
+    width: 8px;
+    height: 8px;
+    background: #d1d5db;
+    opacity: 1;
+    margin: 0 4px;
+}
+
+.swiper-pagination-testimonial .swiper-pagination-bullet-active {
+    background: #6D182F;
+    width: 32px;
+    border-radius: 4px;
 }
 
 .icon {

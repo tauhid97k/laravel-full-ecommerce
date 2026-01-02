@@ -17,6 +17,7 @@ use App\Http\Controllers\TableReservationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventBookingController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\TestimonialController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -158,12 +159,35 @@ Route::get('/', function () {
         $events = collect([]);
     }
 
+    // Get published testimonials
+    $testimonials = collect([]);
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('testimonials')) {
+            $testimonials = \App\Models\Testimonial::published()
+                ->ordered()
+                ->get()
+                ->map(function ($testimonial) {
+                    return [
+                        'id' => $testimonial->id,
+                        'name' => $testimonial->name,
+                        'text' => $testimonial->text,
+                        'location' => $testimonial->location,
+                        'avatar' => $testimonial->avatar,
+                        'rating' => $testimonial->rating,
+                    ];
+                });
+        }
+    } catch (\Exception $e) {
+        // Table doesn't exist yet, use empty collection
+    }
+
     return Inertia::render('home', [
         'canRegister' => Features::enabled(Features::registration()),
         'bestSellers' => $bestSellers,
         'products' => $products,
         'categories' => $categories,
         'events' => $events,
+        'testimonials' => $testimonials,
     ]);
 })->name('home');
 
@@ -684,5 +708,8 @@ Route::get('/privacy', function () {
 Route::get('/refund', function () {
     return Inertia::render('refund');
 })->name('refund');
+
+// Public API: Get testimonials
+Route::get('/api/testimonials', [TestimonialController::class, 'index'])->name('api.testimonials');
 
 require __DIR__.'/settings.php';

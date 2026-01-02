@@ -2,8 +2,14 @@ import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
 import { type Product } from '@/types/models';
 import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Navigation } from 'swiper/modules';
+import type { Swiper as SwiperType } from 'swiper';
+
+// Import Swiper styles
+import 'swiper/css';
+import 'swiper/css/navigation';
 
 interface ExploreWinesSectionProps {
     products: Product[];
@@ -13,34 +19,7 @@ type FilterType = 'all' | 'by-region' | 'reds' | 'whites' | 'rose' | 'sweet' | '
 
 export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     const [activeFilter, setActiveFilter] = useState<FilterType>('all');
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-    const scroll = (direction: 'left' | 'right') => {
-        if (!scrollContainerRef.current) return;
-
-        const scrollAmount = 400;
-        const currentScroll = scrollContainerRef.current.scrollLeft;
-        const newScroll =
-            direction === 'left'
-                ? currentScroll - scrollAmount
-                : currentScroll + scrollAmount;
-
-        scrollContainerRef.current.scrollTo({
-            left: newScroll,
-            behavior: 'smooth',
-        });
-    };
-
-    // Reset scroll position when filter changes
-    const handleFilterChange = (filter: FilterType) => {
-        setActiveFilter(filter);
-        if (scrollContainerRef.current) {
-            scrollContainerRef.current.scrollTo({
-                left: 0,
-                behavior: 'smooth',
-            });
-        }
-    };
+    const swiperRef = useRef<SwiperType | null>(null);
 
     // Filter products based on active filter
     const filteredProducts = products.filter((product) => {
@@ -69,6 +48,13 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
         }
     });
 
+    // Reset swiper to first slide when filter changes
+    useEffect(() => {
+        if (swiperRef.current) {
+            swiperRef.current.slideTo(0, 0);
+        }
+    }, [activeFilter]);
+
     const filters: Array<{ key: FilterType; label: string }> = [
         { key: 'all', label: 'All Wines' },
         { key: 'by-region', label: 'By Region' },
@@ -84,7 +70,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     }
 
     return (
-        <section className=" py-16 lg:py-24">
+        <section className="py-12 lg:py-16">
             <div className="container mx-auto px-4">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">
@@ -97,10 +83,10 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                         {filters.map((filter) => (
                             <button
                                 key={filter.key}
-                                onClick={() => handleFilterChange(filter.key)}
+                                onClick={() => setActiveFilter(filter.key)}
                                 className={`px-4 py-2 text-sm md:text-base font-semibold transition-colors whitespace-nowrap ${
                                     activeFilter === filter.key
-                                        ? 'bg-[#6D182F] text-white rounded-md'
+                                        ? '!bg-[#6D182F] text-white rounded-md'
                                         : 'text-gray-700 hover:text-[#6D182F]'
                                 }`}
                             >
@@ -110,54 +96,87 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                     </div>
                 </div>
 
-                {/* Carousel Container */}
-                <div className="relative mb-8">
-                    {/* Left Arrow */}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => scroll('left')}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex"
-                    >
-                        <ChevronLeft className="h-6 w-6 text-gray-400" />
-                    </Button>
+                {/* Swiper Carousel Container */}
+                {filteredProducts.length > 0 ? (
+                    <div className="relative mb-8">
+                        <Swiper
+                            onSwiper={(swiper) => {
+                                swiperRef.current = swiper;
+                            }}
+                            modules={[Navigation]}
+                            navigation={{
+                                nextEl: '.swiper-button-next-explore',
+                                prevEl: '.swiper-button-prev-explore',
+                            }}
+                            spaceBetween={24}
+                            slidesPerView={1}
+                            breakpoints={{
+                                640: {
+                                    slidesPerView: 2,
+                                },
+                                1024: {
+                                    slidesPerView: 3,
+                                },
+                                1280: {
+                                    slidesPerView: 4,
+                                },
+                            }}
+                            className="!pb-12"
+                        >
+                            {filteredProducts.map((product) => (
+                                <SwiperSlide key={product.id}>
+                                    <div className="w-full">
+                                        <ProductCard product={product} />
+                                    </div>
+                                </SwiperSlide>
+                            ))}
+                        </Swiper>
 
-                    {/* Scrollable Product Cards */}
-                    <div
-                        ref={scrollContainerRef}
-                        className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth pb-4"
-                        style={{
-                            scrollbarWidth: 'none',
-                            msOverflowStyle: 'none',
-                            WebkitOverflowScrolling: 'touch',
-                        }}
-                    >
-                        {filteredProducts.length > 0 ? (
-                            filteredProducts.map((product) => (
-                                <div
-                                    key={product.id}
-                                    className="flex-shrink-0 w-[280px] md:w-[320px]"
-                                >
-                                    <ProductCard product={product} />
-                                </div>
-                            ))
-                        ) : (
-                            <div className="w-full text-center py-12">
-                                <p className="text-gray-600 text-lg">No wines found for this category.</p>
-                            </div>
-                        )}
+                        {/* Custom Navigation Buttons */}
+                        <button
+                            onClick={() => swiperRef.current?.slidePrev()}
+                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
+                            aria-label="Previous"
+                        >
+                            <svg
+                                className="h-6 w-6 text-gray-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M15 19l-7-7 7-7"
+                                />
+                            </svg>
+                        </button>
+                        <button
+                            onClick={() => swiperRef.current?.slideNext()}
+                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
+                            aria-label="Next"
+                        >
+                            <svg
+                                className="h-6 w-6 text-[#6D182F]"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M9 5l7 7-7 7"
+                                />
+                            </svg>
+                        </button>
                     </div>
-
-                    {/* Right Arrow */}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => scroll('right')}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex"
-                    >
-                        <ChevronRight className="h-6 w-6 text-[#6D182F]" />
-                    </Button>
-                </div>
+                ) : (
+                    <div className="w-full text-center py-12 mb-8">
+                        <p className="text-gray-600 text-lg">No wines found for this category.</p>
+                    </div>
+                )}
 
                 {/* View All Wines Button */}
                 <div className="text-center">
@@ -172,4 +191,3 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
         </section>
     );
 }
-

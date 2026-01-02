@@ -52,14 +52,14 @@ export default function Shop({ products, categories, regions, priceRange, filter
 
     const applyFilters = useCallback(() => {
         const params: Record<string, string> = {};
-        
+
         if (selectedCategory) params.category = selectedCategory;
         if (selectedRegion) params.region = selectedRegion;
         if (priceRangeState.min > priceRange.min) params.min_price = priceRangeState.min.toString();
         if (priceRangeState.max < priceRange.max) params.max_price = priceRangeState.max.toString();
         if (selectedRating) params.min_rating = selectedRating;
         if (sortBy !== 'best_selling') params.sort = sortBy;
-        
+
         router.get('/shop', params, {
             preserveState: false,
             preserveScroll: true,
@@ -94,9 +94,9 @@ export default function Shop({ products, categories, regions, priceRange, filter
     return (
         <PublicLayout>
             <Head title="Shop - Browse Our Wine Collection" />
-            
+
             {/* Banner Section */}
-            <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-16 lg:py-24 overflow-hidden">
+            <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-12 lg:py-16 overflow-hidden">
                 <div className="container mx-auto px-4 relative z-10">
                     <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
                         <div className="text-center lg:text-left text-white">
@@ -286,7 +286,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                     Showing {products.from} to {products.to} of {products.total} items
                                 </p>
                             </div>
-                            
+
                             {/* Mobile Filter Toggle */}
                             <Button
                                 variant="outline"

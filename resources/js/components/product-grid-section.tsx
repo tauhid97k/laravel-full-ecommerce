@@ -11,7 +11,7 @@ interface ProductGridSectionProps {
 
 type FilterType = 'all' | 'by-region' | 'reds' | 'whites' | 'rosé' | 'sweet' | 'sparkling';
 
-export function ProductGridSection({ products, categories = [] }: ProductGridSectionProps) {
+export function ProductGridSection({ products = [] as Product[] }: ProductGridSectionProps) {
     const [activeFilter, setActiveFilter] = useState<FilterType>('all');
 
     // Filter products based on active filter
@@ -54,7 +54,7 @@ export function ProductGridSection({ products, categories = [] }: ProductGridSec
     ];
 
     return (
-        <section className=" py-16 lg:py-24">
+        <section className=" py-12 lg:py-16">
             <div className="container mx-auto px-4">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">
@@ -69,7 +69,7 @@ export function ProductGridSection({ products, categories = [] }: ProductGridSec
                         <button
                             key={filter.key}
                             onClick={() => setActiveFilter(filter.key)}
-                            className={`text-sm md:text-base font-semibold pb-2 transition-colors relative ${
+                            className={`text-sm md:text-base font-semibold pb-2 transition-colors cursor-pointer relative ${
                                 activeFilter === filter.key
                                     ? 'text-[#6D182F]'
                                     : 'text-gray-600 hover:text-[#6D182F]'

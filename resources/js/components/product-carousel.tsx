@@ -1,8 +1,13 @@
 import { ProductCard } from '@/components/product-card';
-import { Button } from '@/components/ui/button';
 import { type Product } from '@/types/models';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef } from 'react';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Navigation } from 'swiper/modules';
+import type { Swiper as SwiperType } from 'swiper';
+
+// Import Swiper styles
+import 'swiper/css';
+import 'swiper/css/navigation';
 
 interface ProductCarouselProps {
     title?: string;
@@ -15,30 +20,14 @@ export function ProductCarousel({
     subtitle = 'Our most loved bottles, chosen by true wine enthusiasts.',
     products,
 }: ProductCarouselProps) {
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-    const scroll = (direction: 'left' | 'right') => {
-        if (!scrollContainerRef.current) return;
-
-        const scrollAmount = 400;
-        const currentScroll = scrollContainerRef.current.scrollLeft;
-        const newScroll =
-            direction === 'left'
-                ? currentScroll - scrollAmount
-                : currentScroll + scrollAmount;
-
-        scrollContainerRef.current.scrollTo({
-            left: newScroll,
-            behavior: 'smooth',
-        });
-    };
+    const swiperRef = useRef<SwiperType | null>(null);
 
     if (!products || products.length === 0) {
         return null;
     }
 
     return (
-        <section className="py-16 lg:py-24">
+        <section className="py-12 lg:py-16">
             <div className="container mx-auto px-4">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">
@@ -50,53 +39,85 @@ export function ProductCarousel({
                     </p>
                 </div>
 
-                {/* Carousel Container */}
+                {/* Swiper Carousel Container */}
                 <div className="relative">
-                    {/* Left Arrow */}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => scroll('left')}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex"
-                    >
-                        <ChevronLeft className="h-6 w-6 text-gray-400" />
-                    </Button>
-
-                    {/* Scrollable Product Cards */}
-                    <div
-                        ref={scrollContainerRef}
-                        className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth pb-4"
-                        style={{
-                            scrollbarWidth: 'none',
-                            msOverflowStyle: 'none',
-                            WebkitOverflowScrolling: 'touch',
+                    <Swiper
+                        onSwiper={(swiper) => {
+                            swiperRef.current = swiper;
                         }}
+                        modules={[Navigation]}
+                        navigation={{
+                            nextEl: '.swiper-button-next-carousel',
+                            prevEl: '.swiper-button-prev-carousel',
+                        }}
+                        spaceBetween={24}
+                        slidesPerView={1}
+                        breakpoints={{
+                            640: {
+                                slidesPerView: 2,
+                            },
+                            1024: {
+                                slidesPerView: 3,
+                            },
+                            1280: {
+                                slidesPerView: 4,
+                            },
+                        }}
+                        className="!pb-12"
                     >
                         {products.map((product, index) => (
-                            <div
-                                key={product.id}
-                                className="flex-shrink-0 w-[280px] md:w-[320px]"
-                            >
-                                <ProductCard
-                                    product={product}
-                                    highlighted={index === 3} // Highlight 4th card (index 3)
-                                />
-                            </div>
+                            <SwiperSlide key={product.id}>
+                                <div className="w-full">
+                                    <ProductCard
+                                        product={product}
+                                        highlighted={index === 3} // Highlight 4th card (index 3)
+                                    />
+                                </div>
+                            </SwiperSlide>
                         ))}
-                    </div>
+                    </Swiper>
 
-                    {/* Right Arrow */}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => scroll('right')}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex"
+                    {/* Custom Navigation Buttons */}
+                    <button
+                        onClick={() => swiperRef.current?.slidePrev()}
+                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
+                        aria-label="Previous"
                     >
-                        <ChevronRight className="h-6 w-6 text-[#6D182F]" />
-                    </Button>
+                        <svg
+                            className="h-6 w-6 text-gray-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 19l-7-7 7-7"
+                            />
+                        </svg>
+                    </button>
+                    <button
+                        onClick={() => swiperRef.current?.slideNext()}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
+                        aria-label="Next"
+                    >
+                        <svg
+                            className="h-6 w-6 text-[#6D182F]"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 5l7 7-7 7"
+                            />
+                        </svg>
+                    </button>
                 </div>
             </div>
         </section>
     );
 }
-

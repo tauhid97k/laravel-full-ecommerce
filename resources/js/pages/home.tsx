@@ -30,14 +30,24 @@ interface Event {
     is_available: boolean;
 }
 
+interface Testimonial {
+    id: number;
+    name: string;
+    text: string;
+    location?: string;
+    avatar?: string;
+    rating: number;
+}
+
 interface HomeProps {
     bestSellers?: Product[];
     products?: Product[];
     categories?: Array<{ id: number; name: string; slug: string }>;
     events?: Event[];
+    testimonials?: Testimonial[];
 }
 
-export default function Home({ bestSellers = [], products = [], categories = [], events = [] }: HomeProps) {
+export default function Home({ bestSellers = [], products = [], categories = [], events = [], testimonials = [] }: HomeProps) {
     return (
         <PublicLayout>
             <Head title="Home">
@@ -61,7 +71,7 @@ export default function Home({ bestSellers = [], products = [], categories = [],
             )}
             <UpcomingEventsSection events={events} />
             <OurStorySection />
-            <CustomerTestimonialsSection />
+            <CustomerTestimonialsSection testimonials={testimonials} />
             <VisitOurShopsSection />
         </PublicLayout>
     );

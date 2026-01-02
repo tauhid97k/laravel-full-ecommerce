@@ -60,9 +60,9 @@ export default function BlogsIndex({ blogs, filters }: BlogsIndexProps) {
     return (
         <PublicLayout>
             <Head title="Blog - Wine Stories & Insights" />
-            
+
             {/* Hero Section */}
-            <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-16 lg:py-24 overflow-hidden">
+            <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-12 lg:py-16 overflow-hidden">
                 <div className="container mx-auto px-4 relative z-10">
                     <div className="max-w-3xl mx-auto text-center">
                         <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-2 mb-6">

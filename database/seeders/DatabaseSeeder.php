@@ -21,6 +21,9 @@ class DatabaseSeeder extends Seeder
             OrderSeeder::class,
             ProductReviewSeeder::class,
             TransactionSeeder::class,
+            EventSeeder::class,
+            BlogSeeder::class,
+            TestimonialSeeder::class,
         ]);
     }
 }

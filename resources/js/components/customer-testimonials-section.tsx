@@ -1,6 +1,13 @@
-import { useState, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useRef } from 'react';
+import { Star } from 'lucide-react';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Navigation, Pagination } from 'swiper/modules';
+import type { Swiper as SwiperType } from 'swiper';
+
+// Import Swiper styles
+import 'swiper/css';
+import 'swiper/css/navigation';
+import 'swiper/css/pagination';
 
 interface Testimonial {
     id: number;
@@ -11,40 +18,9 @@ interface Testimonial {
     rating: number;
 }
 
-const testimonials: Testimonial[] = [
-    {
-        id: 1,
-        text: "I've never experienced such a smooth and personalized service before. The wine lounge ambience, the staff, and the selection — everything felt world-class. Definitely my go-to for fine wines in Kenya.",
-        name: 'Sarah',
-        location: 'Nairobi, Kenya',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face',
-        rating: 5,
-    },
-    {
-        id: 2,
-        text: 'The wines are truly premium and perfectly curated. Delivery was fast, and the packaging looked so elegant — it felt like unboxing a gift. Highly recommended!',
-        name: 'David',
-        location: 'Nairobi, Kenya',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
-        rating: 5,
-    },
-    {
-        id: 3,
-        text: 'Outstanding selection of wines from California. The team helped me find the perfect bottle for a special occasion. The wine lounge experience is unmatched in Nairobi.',
-        name: 'James',
-        location: 'Nairobi, Kenya',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face',
-        rating: 5,
-    },
-    {
-        id: 4,
-        text: 'As a wine enthusiast, I appreciate the quality and variety. The online ordering process is seamless, and the delivery service is prompt. California Wines by Rose has become my trusted wine supplier.',
-        name: 'Mary',
-        location: 'Nairobi, Kenya',
-        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face',
-        rating: 5,
-    },
-];
+interface CustomerTestimonialsSectionProps {
+    testimonials?: Testimonial[];
+}
 
 function StarRating({ rating }: { rating: number }) {
     return (
@@ -63,29 +39,12 @@ function StarRating({ rating }: { rating: number }) {
     );
 }
 
-export function CustomerTestimonialsSection() {
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const scrollRef = useRef<HTMLDivElement>(null);
+export function CustomerTestimonialsSection({ testimonials = [] }: CustomerTestimonialsSectionProps) {
+    const swiperRef = useRef<SwiperType | null>(null);
 
-    const scrollTo = (index: number) => {
-        if (!scrollRef.current) return;
-        const cardWidth = scrollRef.current.offsetWidth;
-        scrollRef.current.scrollTo({
-            left: index * cardWidth,
-            behavior: 'smooth',
-        });
-        setCurrentIndex(index);
-    };
-
-    const scrollNext = () => {
-        const nextIndex = (currentIndex + 1) % testimonials.length;
-        scrollTo(nextIndex);
-    };
-
-    const scrollPrev = () => {
-        const prevIndex = (currentIndex - 1 + testimonials.length) % testimonials.length;
-        scrollTo(prevIndex);
-    };
+    if (!testimonials || testimonials.length === 0) {
+        return null;
+    }
 
     return (
         <section className="py-16 md:py-24">
@@ -100,85 +59,108 @@ export function CustomerTestimonialsSection() {
                     </p>
                 </div>
 
-                {/* Testimonials Carousel */}
+                {/* Swiper Carousel */}
                 <div className="relative">
-                    {/* Navigation Buttons */}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={scrollPrev}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden md:flex"
-                    >
-                        <ChevronLeft className="h-6 w-6 text-gray-600" />
-                    </Button>
-
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={scrollNext}
-                        className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden md:flex"
-                    >
-                        <ChevronRight className="h-6 w-6 text-[#6D182F]" />
-                    </Button>
-
-                    {/* Testimonials Container */}
-                    <div
-                        ref={scrollRef}
-                        className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth pb-4"
-                        style={{
-                            scrollbarWidth: 'none',
-                            msOverflowStyle: 'none',
+                    <Swiper
+                        onSwiper={(swiper) => {
+                            swiperRef.current = swiper;
                         }}
+                        modules={[Navigation, Pagination]}
+                        navigation={{
+                            nextEl: '.swiper-button-next-testimonial',
+                            prevEl: '.swiper-button-prev-testimonial',
+                        }}
+                        pagination={{
+                            clickable: true,
+                            el: '.swiper-pagination-testimonial',
+                        }}
+                        spaceBetween={24}
+                        slidesPerView={1}
+                        breakpoints={{
+                            768: {
+                                slidesPerView: 2,
+                            },
+                            1024: {
+                                slidesPerView: 3,
+                            },
+                        }}
+                        className="!pb-12"
                     >
                         {testimonials.map((testimonial) => (
-                            <div
-                                key={testimonial.id}
-                                className="flex-shrink-0 w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] bg-white rounded-lg p-8 shadow-md"
-                            >
-                                <p className="text-gray-700 leading-relaxed mb-6 min-h-[120px]">
-                                    "{testimonial.text}"
-                                </p>
+                            <SwiperSlide key={testimonial.id}>
+                                <div className="bg-white rounded-lg p-8 shadow-md h-full">
+                                    <p className="text-gray-700 leading-relaxed mb-6 min-h-[120px]">
+                                        "{testimonial.text}"
+                                    </p>
 
-                                <div className="flex items-center gap-4">
-                                    <img
-                                        src={testimonial.avatar}
-                                        alt={testimonial.name}
-                                        className="w-12 h-12 rounded-full object-cover"
-                                        onError={(e) => {
-                                            (e.target as HTMLImageElement).src = 'https://ui-avatars.com/api/?name=' + testimonial.name + '&background=6D182F&color=fff';
-                                        }}
-                                    />
-                                    <div className="flex-1">
-                                        <p className="font-semibold text-gray-900">
-                                            {testimonial.name}
-                                        </p>
-                                        <p className="text-sm text-gray-600">
-                                            {testimonial.location}
-                                        </p>
+                                    <div className="flex items-center gap-4">
+                                        <img
+                                            src={testimonial.avatar}
+                                            alt={testimonial.name}
+                                            className="w-12 h-12 rounded-full object-cover"
+                                            onError={(e) => {
+                                                (e.target as HTMLImageElement).src = 'https://ui-avatars.com/api/?name=' + testimonial.name + '&background=6D182F&color=fff';
+                                            }}
+                                        />
+                                        <div className="flex-1">
+                                            <p className="font-semibold text-gray-900">
+                                                {testimonial.name}
+                                            </p>
+                                            <p className="text-sm text-gray-600">
+                                                {testimonial.location}
+                                            </p>
+                                        </div>
+                                        <StarRating rating={testimonial.rating} />
                                     </div>
-                                    <StarRating rating={testimonial.rating} />
                                 </div>
-                            </div>
+                            </SwiperSlide>
                         ))}
-                    </div>
+                    </Swiper>
 
-                    {/* Mobile Navigation Dots */}
-                    <div className="flex justify-center gap-2 mt-6 md:hidden">
-                        {testimonials.map((_, index) => (
-                            <button
-                                key={index}
-                                onClick={() => scrollTo(index)}
-                                className={`h-2 rounded-full transition-all ${
-                                    index === currentIndex
-                                        ? 'w-8 bg-[#6D182F]'
-                                        : 'w-2 bg-gray-300'
-                                }`}
+                    {/* Custom Navigation Buttons */}
+                    <button
+                        onClick={() => swiperRef.current?.slidePrev()}
+                        className="swiper-button-prev-testimonial absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden md:flex items-center justify-center cursor-pointer"
+                        aria-label="Previous"
+                    >
+                        <svg
+                            className="h-6 w-6 text-gray-600"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 19l-7-7 7-7"
                             />
-                        ))}
-                    </div>
+                        </svg>
+                    </button>
+                    <button
+                        onClick={() => swiperRef.current?.slideNext()}
+                        className="swiper-button-next-testimonial absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden md:flex items-center justify-center cursor-pointer"
+                        aria-label="Next"
+                    >
+                        <svg
+                            className="h-6 w-6 text-[#6D182F]"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 5l7 7-7 7"
+                            />
+                        </svg>
+                    </button>
+
+                    {/* Pagination Dots */}
+                    <div className="swiper-pagination-testimonial flex justify-center gap-2 mt-6 md:hidden"></div>
                 </div>
             </div>
         </section>
     );
 }
-
