@@ -1,4 +1,3 @@
-import { MapPin } from 'lucide-react';
 
 export function VisitOurShopsSection() {
     return (
