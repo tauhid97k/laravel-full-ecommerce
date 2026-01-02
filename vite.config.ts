@@ -24,13 +24,4 @@ export default defineConfig({
     esbuild: {
         jsx: 'automatic',
     },
-    build: {
-        rollupOptions: {
-            output: {
-                manualChunks: {
-                    'swiper': ['swiper', 'swiper/react', 'swiper/modules'],
-                },
-            },
-        },
-    },
 });
