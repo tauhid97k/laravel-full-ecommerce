@@ -6,6 +6,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ProductSeeder extends Seeder
@@ -275,6 +277,35 @@ class ProductSeeder extends Seeder
                 'sales_count' => rand(0, 150),
                 'views_count' => rand(100, 800),
             ]);
+
+            // Add product image from public/images/products/
+            // Images start from product-02.png (no product-01.png exists)
+            // Map product index to image number: index 0 -> product-02.png, index 1 -> product-03.png, etc.
+            $imageNumber = str_pad($index + 2, 2, '0', STR_PAD_LEFT);
+            $imagePath = public_path("images/products/product-{$imageNumber}.png");
+            
+            if (file_exists($imagePath)) {
+                // Copy the file to temporary locations first to avoid moving/deleting the original
+                // We need separate copies because addMedia() may move/consume the file
+                $tempDir = storage_path('app/temp');
+                if (!is_dir($tempDir)) {
+                    mkdir($tempDir, 0755, true);
+                }
+                
+                $tempPath1 = $tempDir . '/product-' . uniqid() . '-1.png';
+                $tempPath2 = $tempDir . '/product-' . uniqid() . '-2.png';
+                
+                copy($imagePath, $tempPath1);
+                copy($imagePath, $tempPath2);
+                
+                // Add as featured image (first image)
+                $product->addMedia(new File($tempPath1))
+                    ->toMediaCollection('featured');
+                
+                // Also add to images collection for gallery
+                $product->addMedia(new File($tempPath2))
+                    ->toMediaCollection('images');
+            }
 
             // Attach to categories
             $productCategories = $productData['categories'] ?? [];

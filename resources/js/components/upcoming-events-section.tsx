@@ -116,7 +116,7 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                                 {/* Event Image */}
                                 <div className="relative h-48 overflow-hidden">
                                     <img
-                                        src={`/images/events/${event.slug}.jpg`}
+                                        src={`/images/events/${event.slug}.png`}
                                         alt={event.title}
                                         className="w-full h-full object-cover"
                                         onError={(e) => {

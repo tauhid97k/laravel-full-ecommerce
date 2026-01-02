@@ -61,13 +61,26 @@ class EventSeeder extends Seeder
             ],
         ];
 
-        foreach ($events as $eventData) {
+        foreach ($events as $index => $eventData) {
             $eventData['slug'] = Str::slug($eventData['title']);
             
             // Check if event already exists
             $existingEvent = Event::where('slug', $eventData['slug'])->first();
             if (!$existingEvent) {
-                Event::create($eventData);
+                $event = Event::create($eventData);
+                
+                // Copy event image from public/images/events/ to match the slug pattern
+                // Frontend expects /images/events/{slug}.png
+                $imageNumber = str_pad($index + 1, 2, '0', STR_PAD_LEFT);
+                $sourceImagePath = public_path("images/events/event-{$imageNumber}.png");
+                
+                if (file_exists($sourceImagePath)) {
+                    // Copy the PNG file to match the event slug
+                    $targetImagePath = public_path("images/events/{$event->slug}.png");
+                    if (!file_exists($targetImagePath)) {
+                        copy($sourceImagePath, $targetImagePath);
+                    }
+                }
             }
         }
     }
