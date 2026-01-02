@@ -1,6 +1,6 @@
 import { ProductCard } from '@/components/product-card';
 import { type Product } from '@/types/models';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
@@ -17,35 +17,47 @@ export function ProductCarousel({
     products,
 }: ProductCarouselProps) {
     const swiperRef = useRef<SwiperType | null>(null);
-    const containerRef = useRef<HTMLDivElement>(null);
+    // Initialize as true if window exists (client-side), false for SSR
+    const [isClient] = useState(() => typeof window !== 'undefined');
 
     // Update Swiper after it's initialized
     useEffect(() => {
-        if (swiperRef.current && containerRef.current) {
+        if (isClient && swiperRef.current) {
             const timer = setTimeout(() => {
                 if (swiperRef.current) {
-                    swiperRef.current.update();
-                    swiperRef.current.updateSlides();
-                    swiperRef.current.updateSize();
+                    try {
+                        swiperRef.current.update();
+                        swiperRef.current.updateSlides();
+                        swiperRef.current.updateSize();
+                    } catch (error) {
+                        console.error('Swiper update error:', error);
+                    }
                 }
-            }, 100);
+            }, 200);
             return () => clearTimeout(timer);
         }
-    }, [products.length]);
+    }, [products.length, isClient]);
 
     // Handle window resize
     useEffect(() => {
+        if (!isClient) return;
+
         const handleResize = () => {
             if (swiperRef.current) {
-                setTimeout(() => {
-                    swiperRef.current?.update();
-                    swiperRef.current?.updateSize();
-                }, 100);
+                try {
+                    setTimeout(() => {
+                        swiperRef.current?.update();
+                        swiperRef.current?.updateSize();
+                    }, 150);
+                } catch (error) {
+                    console.error('Swiper resize error:', error);
+                }
             }
         };
+
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
-    }, []);
+    }, [isClient]);
 
     if (!products || products.length === 0) {
         return null;
@@ -65,56 +77,78 @@ export function ProductCarousel({
                 </div>
 
                 {/* Swiper Carousel Container */}
-                <div ref={containerRef} className="relative w-full">
-                    <Swiper
-                        onSwiper={(swiper) => {
-                            swiperRef.current = swiper;
-                            // Force initial update
-                            setTimeout(() => {
-                                swiper.update();
-                                swiper.updateSize();
-                            }, 100);
-                        }}
-                        modules={[Navigation]}
-                        spaceBetween={24}
-                        slidesPerView={1}
-                        breakpoints={{
-                            640: {
-                                slidesPerView: 2,
-                                spaceBetween: 24,
-                            },
-                            1024: {
-                                slidesPerView: 3,
-                                spaceBetween: 24,
-                            },
-                            1280: {
-                                slidesPerView: 4,
-                                spaceBetween: 24,
-                            },
-                        }}
-                        className="product-carousel-swiper"
-                        updateOnWindowResize={true}
-                        observer={true}
-                        observeParents={true}
-                        watchSlidesProgress={true}
-                        loop={false}
-                        width={null}
-                    >
-                        {products.map((product, index) => (
-                            <SwiperSlide key={product.id}>
+                <div className="relative w-full">
+                    {isClient ? (
+                        <Swiper
+                            onSwiper={(swiper) => {
+                                swiperRef.current = swiper;
+                                // Force initial update after mount
+                                setTimeout(() => {
+                                    try {
+                                        swiper.update();
+                                        swiper.updateSize();
+                                    } catch (error) {
+                                        console.error('Swiper init error:', error);
+                                    }
+                                }, 200);
+                            }}
+                            modules={[Navigation]}
+                            spaceBetween={24}
+                            slidesPerView={1}
+                            breakpoints={{
+                                640: {
+                                    slidesPerView: 2,
+                                    spaceBetween: 24,
+                                },
+                                1024: {
+                                    slidesPerView: 3,
+                                    spaceBetween: 24,
+                                },
+                                1280: {
+                                    slidesPerView: 4,
+                                    spaceBetween: 24,
+                                },
+                            }}
+                            className="product-carousel-swiper"
+                            updateOnWindowResize={true}
+                            observer={true}
+                            observeParents={true}
+                            watchSlidesProgress={true}
+                            loop={false}
+                        >
+                            {products.map((product, index) => (
+                                <SwiperSlide key={product.id}>
+                                    <ProductCard
+                                        product={product}
+                                        highlighted={index === 3}
+                                    />
+                                </SwiperSlide>
+                            ))}
+                        </Swiper>
+                    ) : (
+                        // Fallback grid while Swiper loads
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            {products.slice(0, 4).map((product, index) => (
                                 <ProductCard
+                                    key={product.id}
                                     product={product}
                                     highlighted={index === 3}
                                 />
-                            </SwiperSlide>
-                        ))}
-                    </Swiper>
+                            ))}
+                        </div>
+                    )}
 
                     {/* Custom Navigation Buttons */}
-                    {products.length > 1 && (
+                    {isClient && products.length > 1 && (
                         <>
                             <button
-                                onClick={() => swiperRef.current?.slidePrev()}
+                                onClick={() => {
+                                    try {
+                                        swiperRef.current?.slidePrev();
+                                    } catch (error) {
+                                        console.error('Swiper navigation error:', error);
+                                    }
+                                }}
                                 className="swiper-button-prev-carousel absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
                                 aria-label="Previous"
                                 type="button"
@@ -134,7 +168,13 @@ export function ProductCarousel({
                                 </svg>
                             </button>
                             <button
-                                onClick={() => swiperRef.current?.slideNext()}
+                                onClick={() => {
+                                    try {
+                                        swiperRef.current?.slideNext();
+                                    } catch (error) {
+                                        console.error('Swiper navigation error:', error);
+                                    }
+                                }}
                                 className="swiper-button-next-carousel absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
                                 aria-label="Next"
                                 type="button"
