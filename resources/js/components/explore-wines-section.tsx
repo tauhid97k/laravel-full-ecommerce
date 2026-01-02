@@ -7,10 +7,6 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
 
-// Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/navigation';
-
 interface ExploreWinesSectionProps {
     products: Product[];
 }
@@ -20,6 +16,7 @@ type FilterType = 'all' | 'by-region' | 'reds' | 'whites' | 'rose' | 'sweet' | '
 export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     const [activeFilter, setActiveFilter] = useState<FilterType>('all');
     const swiperRef = useRef<SwiperType | null>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
 
     // Filter products based on active filter
     const filteredProducts = products.filter((product) => {
@@ -41,7 +38,6 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
             case 'sparkling':
                 return categoryNames.some(name => name.includes('sparkling')) || productName.includes('sparkling');
             case 'by-region':
-                // For now, show all for by-region (can be enhanced later)
                 return true;
             default:
                 return true;
@@ -50,17 +46,32 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
     // Update Swiper when filter or products change
     useEffect(() => {
-        if (swiperRef.current) {
+        if (swiperRef.current && containerRef.current) {
             const timer = setTimeout(() => {
                 if (swiperRef.current) {
                     swiperRef.current.slideTo(0, 0);
                     swiperRef.current.update();
                     swiperRef.current.updateSlides();
+                    swiperRef.current.updateSize();
                 }
-            }, 150);
+            }, 200);
             return () => clearTimeout(timer);
         }
     }, [activeFilter, filteredProducts.length]);
+
+    // Handle window resize
+    useEffect(() => {
+        const handleResize = () => {
+            if (swiperRef.current) {
+                setTimeout(() => {
+                    swiperRef.current?.update();
+                    swiperRef.current?.updateSize();
+                }, 100);
+            }
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     const filters: Array<{ key: FilterType; label: string }> = [
         { key: 'all', label: 'All Wines' },
@@ -105,46 +116,48 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
                 {/* Swiper Carousel Container */}
                 {filteredProducts.length > 0 ? (
-                    <div className="relative mb-8">
-                        <div className="w-full">
-                            <Swiper
-                                key={`swiper-${activeFilter}-${filteredProducts.length}`}
-                                onSwiper={(swiper) => {
-                                    swiperRef.current = swiper;
-                                }}
-                                modules={[Navigation]}
-                                spaceBetween={24}
-                                slidesPerView={1}
-                                breakpoints={{
-                                    640: {
-                                        slidesPerView: 2,
-                                        spaceBetween: 24,
-                                    },
-                                    1024: {
-                                        slidesPerView: 3,
-                                        spaceBetween: 24,
-                                    },
-                                    1280: {
-                                        slidesPerView: 4,
-                                        spaceBetween: 24,
-                                    },
-                                }}
-                                className="!pb-12"
-                                updateOnWindowResize={true}
-                                observer={true}
-                                observeParents={true}
-                                watchSlidesProgress={true}
-                                loop={false}
-                            >
-                                {filteredProducts.map((product) => (
-                                    <SwiperSlide key={product.id} style={{ height: 'auto' }}>
-                                        <div className="h-full">
-                                            <ProductCard product={product} />
-                                        </div>
-                                    </SwiperSlide>
-                                ))}
-                            </Swiper>
-                        </div>
+                    <div ref={containerRef} className="relative mb-8 w-full">
+                        <Swiper
+                            key={`swiper-${activeFilter}-${filteredProducts.length}`}
+                            onSwiper={(swiper) => {
+                                swiperRef.current = swiper;
+                                // Force initial update
+                                setTimeout(() => {
+                                    swiper.update();
+                                    swiper.updateSize();
+                                }, 100);
+                            }}
+                            modules={[Navigation]}
+                            spaceBetween={24}
+                            slidesPerView={1}
+                            breakpoints={{
+                                640: {
+                                    slidesPerView: 2,
+                                    spaceBetween: 24,
+                                },
+                                1024: {
+                                    slidesPerView: 3,
+                                    spaceBetween: 24,
+                                },
+                                1280: {
+                                    slidesPerView: 4,
+                                    spaceBetween: 24,
+                                },
+                            }}
+                            className="explore-wines-swiper"
+                            updateOnWindowResize={true}
+                            observer={true}
+                            observeParents={true}
+                            watchSlidesProgress={true}
+                            loop={false}
+                            width={null}
+                        >
+                            {filteredProducts.map((product) => (
+                                <SwiperSlide key={product.id}>
+                                    <ProductCard product={product} />
+                                </SwiperSlide>
+                            ))}
+                        </Swiper>
 
                         {/* Custom Navigation Buttons */}
                         {filteredProducts.length > 1 && (

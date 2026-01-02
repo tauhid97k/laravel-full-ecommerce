@@ -5,10 +5,6 @@ import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
 
-// Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/navigation';
-
 interface ProductCarouselProps {
     title?: string;
     subtitle?: string;
@@ -21,19 +17,35 @@ export function ProductCarousel({
     products,
 }: ProductCarouselProps) {
     const swiperRef = useRef<SwiperType | null>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
 
     // Update Swiper after it's initialized
     useEffect(() => {
-        if (swiperRef.current) {
+        if (swiperRef.current && containerRef.current) {
             const timer = setTimeout(() => {
                 if (swiperRef.current) {
                     swiperRef.current.update();
                     swiperRef.current.updateSlides();
+                    swiperRef.current.updateSize();
                 }
             }, 100);
             return () => clearTimeout(timer);
         }
     }, [products.length]);
+
+    // Handle window resize
+    useEffect(() => {
+        const handleResize = () => {
+            if (swiperRef.current) {
+                setTimeout(() => {
+                    swiperRef.current?.update();
+                    swiperRef.current?.updateSize();
+                }, 100);
+            }
+        };
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     if (!products || products.length === 0) {
         return null;
@@ -53,48 +65,50 @@ export function ProductCarousel({
                 </div>
 
                 {/* Swiper Carousel Container */}
-                <div className="relative">
-                    <div className="w-full">
-                        <Swiper
-                            onSwiper={(swiper) => {
-                                swiperRef.current = swiper;
-                            }}
-                            modules={[Navigation]}
-                            spaceBetween={24}
-                            slidesPerView={1}
-                            breakpoints={{
-                                640: {
-                                    slidesPerView: 2,
-                                    spaceBetween: 24,
-                                },
-                                1024: {
-                                    slidesPerView: 3,
-                                    spaceBetween: 24,
-                                },
-                                1280: {
-                                    slidesPerView: 4,
-                                    spaceBetween: 24,
-                                },
-                            }}
-                            className="!pb-12"
-                            updateOnWindowResize={true}
-                            observer={true}
-                            observeParents={true}
-                            watchSlidesProgress={true}
-                            loop={false}
-                        >
-                            {products.map((product, index) => (
-                                <SwiperSlide key={product.id} style={{ height: 'auto' }}>
-                                    <div className="h-full">
-                                        <ProductCard
-                                            product={product}
-                                            highlighted={index === 3} // Highlight 4th card (index 3)
-                                        />
-                                    </div>
-                                </SwiperSlide>
-                            ))}
-                        </Swiper>
-                    </div>
+                <div ref={containerRef} className="relative w-full">
+                    <Swiper
+                        onSwiper={(swiper) => {
+                            swiperRef.current = swiper;
+                            // Force initial update
+                            setTimeout(() => {
+                                swiper.update();
+                                swiper.updateSize();
+                            }, 100);
+                        }}
+                        modules={[Navigation]}
+                        spaceBetween={24}
+                        slidesPerView={1}
+                        breakpoints={{
+                            640: {
+                                slidesPerView: 2,
+                                spaceBetween: 24,
+                            },
+                            1024: {
+                                slidesPerView: 3,
+                                spaceBetween: 24,
+                            },
+                            1280: {
+                                slidesPerView: 4,
+                                spaceBetween: 24,
+                            },
+                        }}
+                        className="product-carousel-swiper"
+                        updateOnWindowResize={true}
+                        observer={true}
+                        observeParents={true}
+                        watchSlidesProgress={true}
+                        loop={false}
+                        width={null}
+                    >
+                        {products.map((product, index) => (
+                            <SwiperSlide key={product.id}>
+                                <ProductCard
+                                    product={product}
+                                    highlighted={index === 3}
+                                />
+                            </SwiperSlide>
+                        ))}
+                    </Swiper>
 
                     {/* Custom Navigation Buttons */}
                     {products.length > 1 && (

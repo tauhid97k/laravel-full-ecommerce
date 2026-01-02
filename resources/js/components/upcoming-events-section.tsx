@@ -7,10 +7,6 @@ import { Navigation } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
 import { toast } from 'sonner';
 
-// Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/navigation';
-
 interface Event {
     id: number;
     title: string;
