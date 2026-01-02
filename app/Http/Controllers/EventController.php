@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -10,7 +11,7 @@ use Inertia\Response;
 class EventController extends Controller
 {
     /**
-     * Display a listing of upcoming events.
+     * Display a listing of upcoming events (public).
      */
     public function index(Request $request): Response
     {
@@ -21,16 +22,32 @@ class EventController extends Controller
                 'price_per_ticket', 'max_capacity', 'available_tickets',
                 'status', 'is_featured', 'views_count', 'bookings_count',
             ])
+            ->with(['media'])
             ->upcoming()
             ->orderBy('event_date', 'asc')
             ->orderBy('start_time', 'asc')
             ->limit($request->get('limit', 10))
             ->get()
             ->map(function ($event) {
-                $event->formatted_price_per_ticket = $event->formatted_price_per_ticket;
-                $event->price_per_ticket_in_ksh = $event->price_per_ticket_in_ksh;
-                $event->is_available = $event->isAvailableForBooking();
-                return $event;
+                return [
+                    'id' => $event->id,
+                    'title' => $event->title,
+                    'slug' => $event->slug,
+                    'short_description' => $event->short_description,
+                    'description' => $event->description,
+                    'event_date' => $event->event_date->format('Y-m-d'),
+                    'start_time' => $event->start_time,
+                    'end_time' => $event->end_time,
+                    'location' => $event->location,
+                    'venue' => $event->venue,
+                    'price_per_ticket' => $event->price_per_ticket,
+                    'price_per_ticket_in_ksh' => $event->price_per_ticket_in_ksh,
+                    'formatted_price_per_ticket' => $event->formatted_price_per_ticket,
+                    'max_capacity' => $event->max_capacity,
+                    'available_tickets' => $event->available_tickets,
+                    'is_available' => $event->isAvailableForBooking(),
+                    'featured_image_url' => $event->featured_image_url,
+                ];
             });
 
         return Inertia::render('events/index', [
@@ -39,18 +56,241 @@ class EventController extends Controller
     }
 
     /**
-     * Display the specified event.
+     * Display the specified event (public).
      */
     public function show(Event $event): Response
     {
-        $event->load(['bookings']);
-
-        $event->formatted_price_per_ticket = $event->formatted_price_per_ticket;
-        $event->price_per_ticket_in_ksh = $event->price_per_ticket_in_ksh;
-        $event->is_available = $event->isAvailableForBooking();
+        $event->load(['bookings', 'media']);
 
         return Inertia::render('events/show', [
-            'event' => $event,
+            'event' => [
+                'id' => $event->id,
+                'title' => $event->title,
+                'slug' => $event->slug,
+                'description' => $event->description,
+                'short_description' => $event->short_description,
+                'event_date' => $event->event_date->format('Y-m-d'),
+                'start_time' => $event->start_time,
+                'end_time' => $event->end_time,
+                'location' => $event->location,
+                'venue' => $event->venue,
+                'price_per_ticket' => $event->price_per_ticket,
+                'price_per_ticket_in_ksh' => $event->price_per_ticket_in_ksh,
+                'formatted_price_per_ticket' => $event->formatted_price_per_ticket,
+                'max_capacity' => $event->max_capacity,
+                'available_tickets' => $event->available_tickets,
+                'is_available' => $event->isAvailableForBooking(),
+                'featured_image_url' => $event->featured_image_url,
+            ],
         ]);
+    }
+
+    /**
+     * Display a listing of events for admin dashboard.
+     */
+    public function dashboard(Request $request): Response
+    {
+        $events = Event::query()
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->get('search');
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'like', "%{$search}%")
+                      ->orWhere('location', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->filled('status'), function ($query) use ($request) {
+                $query->where('status', $request->get('status'));
+            })
+            ->when($request->filled('featured'), function ($query) use ($request) {
+                $query->where('is_featured', $request->get('featured') === 'true');
+            })
+            ->with(['media'])
+            ->latest('created_at')
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn ($event) => [
+                'id' => $event->id,
+                'title' => $event->title,
+                'slug' => $event->slug,
+                'event_date' => $event->event_date->format('Y-m-d'),
+                'start_time' => $event->start_time,
+                'end_time' => $event->end_time,
+                'location' => $event->location,
+                'venue' => $event->venue,
+                'price_per_ticket' => $event->price_per_ticket,
+                'formatted_price_per_ticket' => $event->formatted_price_per_ticket,
+                'max_capacity' => $event->max_capacity,
+                'available_tickets' => $event->available_tickets,
+                'status' => $event->status,
+                'is_featured' => $event->is_featured,
+                'featured_image_url' => $event->featured_image_url,
+                'created_at' => $event->created_at,
+            ]);
+
+        return Inertia::render('dashboard/events/index', [
+            'events' => $events,
+            'filters' => [
+                'search' => $request->get('search'),
+                'status' => $request->get('status'),
+                'featured' => $request->get('featured'),
+            ],
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new event.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('dashboard/events/create');
+    }
+
+    /**
+     * Store a newly created event.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug'],
+            'description' => ['required', 'string'],
+            'short_description' => ['nullable', 'string', 'max:500'],
+            'event_date' => ['required', 'date'],
+            'start_time' => ['required', 'string'],
+            'end_time' => ['required', 'string'],
+            'location' => ['required', 'string', 'max:255'],
+            'venue' => ['nullable', 'string', 'max:255'],
+            'price_per_ticket' => ['required', 'integer', 'min:0'],
+            'max_capacity' => ['nullable', 'integer', 'min:1'],
+            'available_tickets' => ['nullable', 'integer', 'min:0'],
+            'status' => ['required', 'in:draft,published,cancelled,completed'],
+            'is_featured' => ['boolean'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        // Convert price to cents if provided in KShs
+        if ($validated['price_per_ticket'] < 10000) {
+            $validated['price_per_ticket'] = $validated['price_per_ticket'] * 100;
+        }
+
+        // Set available_tickets to max_capacity if not provided
+        if (!isset($validated['available_tickets']) && isset($validated['max_capacity'])) {
+            $validated['available_tickets'] = $validated['max_capacity'];
+        }
+
+        $event = Event::create($validated);
+
+        // Handle image upload
+        if ($request->hasFile('featured_image')) {
+            $event->addMediaFromRequest('featured_image')
+                ->toMediaCollection('featured');
+        }
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $image) {
+                $event->addMedia($image)
+                    ->toMediaCollection('images');
+            }
+        }
+
+        return redirect()
+            ->route('events.dashboard')
+            ->with('success', 'Event created successfully.');
+    }
+
+    /**
+     * Show the form for editing the specified event.
+     */
+    public function edit(Event $event): Response
+    {
+        $event->load(['media']);
+
+        return Inertia::render('dashboard/events/edit', [
+            'event' => [
+                'id' => $event->id,
+                'title' => $event->title,
+                'slug' => $event->slug,
+                'description' => $event->description,
+                'short_description' => $event->short_description,
+                'event_date' => $event->event_date->format('Y-m-d'),
+                'start_time' => $event->start_time,
+                'end_time' => $event->end_time,
+                'location' => $event->location,
+                'venue' => $event->venue,
+                'price_per_ticket' => $event->price_per_ticket,
+                'price_per_ticket_in_ksh' => $event->price_per_ticket_in_ksh,
+                'max_capacity' => $event->max_capacity,
+                'available_tickets' => $event->available_tickets,
+                'status' => $event->status,
+                'is_featured' => $event->is_featured,
+                'featured_image_url' => $event->featured_image_url,
+                'image_urls' => $event->getMedia('images')->map(fn($media) => $media->getUrl())->toArray(),
+                'meta_title' => $event->meta_title,
+                'meta_description' => $event->meta_description,
+            ],
+        ]);
+    }
+
+    /**
+     * Update the specified event.
+     */
+    public function update(Request $request, Event $event): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug,' . $event->id],
+            'description' => ['required', 'string'],
+            'short_description' => ['nullable', 'string', 'max:500'],
+            'event_date' => ['required', 'date'],
+            'start_time' => ['required', 'string'],
+            'end_time' => ['required', 'string'],
+            'location' => ['required', 'string', 'max:255'],
+            'venue' => ['nullable', 'string', 'max:255'],
+            'price_per_ticket' => ['required', 'integer', 'min:0'],
+            'max_capacity' => ['nullable', 'integer', 'min:1'],
+            'available_tickets' => ['nullable', 'integer', 'min:0'],
+            'status' => ['required', 'in:draft,published,cancelled,completed'],
+            'is_featured' => ['boolean'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        // Convert price to cents if provided in KShs
+        if ($validated['price_per_ticket'] < 10000) {
+            $validated['price_per_ticket'] = $validated['price_per_ticket'] * 100;
+        }
+
+        $event->update($validated);
+
+        // Handle image upload
+        if ($request->hasFile('featured_image')) {
+            $event->clearMediaCollection('featured');
+            $event->addMediaFromRequest('featured_image')
+                ->toMediaCollection('featured');
+        }
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $image) {
+                $event->addMedia($image)
+                    ->toMediaCollection('images');
+            }
+        }
+
+        return redirect()
+            ->route('events.dashboard')
+            ->with('success', 'Event updated successfully.');
+    }
+
+    /**
+     * Remove the specified event.
+     */
+    public function destroy(Event $event): RedirectResponse
+    {
+        $event->delete();
+
+        return redirect()
+            ->route('events.dashboard')
+            ->with('success', 'Event deleted successfully.');
     }
 }

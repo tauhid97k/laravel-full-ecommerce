@@ -155,7 +155,9 @@
 .swiper-button-next-carousel,
 .swiper-button-prev-carousel,
 .swiper-button-next-testimonial,
-.swiper-button-prev-testimonial {
+.swiper-button-prev-testimonial,
+.swiper-button-next-events,
+.swiper-button-prev-events {
     display: none !important;
 }
 

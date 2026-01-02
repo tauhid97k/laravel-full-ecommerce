@@ -7,10 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
-class Event extends Model
+class Event extends Model implements HasMedia
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, InteractsWithMedia;
 
     protected $fillable = [
         'title',
@@ -133,5 +136,61 @@ class Event extends Model
     public function scopeFeatured($query)
     {
         return $query->where('is_featured', true);
+    }
+
+    /**
+     * Register media collections
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('images')
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+
+        $this->addMediaCollection('featured')
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+    }
+
+    /**
+     * Register media conversions
+     */
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('thumb')
+            ->width(300)
+            ->height(300)
+            ->sharpen(10);
+
+        $this->addMediaConversion('medium')
+            ->width(600)
+            ->height(600);
+
+        $this->addMediaConversion('large')
+            ->width(1200)
+            ->height(1200);
+    }
+
+    /**
+     * Get featured image URL
+     */
+    public function getFeaturedImageUrlAttribute(): ?string
+    {
+        $featured = $this->getFirstMedia('featured');
+        if ($featured) {
+            return $featured->getUrl();
+        }
+        
+        $firstImage = $this->getFirstMedia('images');
+        if ($firstImage) {
+            return $firstImage->getUrl();
+        }
+        
+        // Fallback to slug-based image in public folder
+        $imagePath = public_path("images/events/{$this->slug}.png");
+        if (file_exists($imagePath)) {
+            return "/images/events/{$this->slug}.png";
+        }
+        
+        return null;
     }
 }

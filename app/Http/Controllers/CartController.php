@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Cart\AddToCartRequest;
+use App\Http\Requests\Cart\AddEventToCartRequest;
 use App\Http\Requests\Cart\UpdateCartItemRequest;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Models\Event;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +29,10 @@ class CartController extends Controller
             'items.product' => function ($query) {
                 $query->select('id', 'user_id', 'name', 'slug', 'price', 'stock_count', 'status', 'moderation_status')
                     ->with(['media', 'user:id,name']);
+            },
+            'items.event' => function ($query) {
+                $query->select('id', 'title', 'slug', 'price_per_ticket', 'event_date', 'start_time', 'end_time', 'location', 'venue', 'available_tickets', 'max_capacity', 'status')
+                    ->with(['media']);
             }
         ]);
 
@@ -35,9 +41,10 @@ class CartController extends Controller
             $unitPriceInKsh = $item->unit_price / 100;
             $totalInKsh = $item->total / 100;
             
-            return [
+            $data = [
                 'id' => $item->id,
                 'product_id' => $item->product_id,
+                'event_id' => $item->event_id,
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
                 'unit_price_in_ksh' => $unitPriceInKsh,
@@ -45,7 +52,11 @@ class CartController extends Controller
                 'total' => $item->total,
                 'total_in_ksh' => $totalInKsh,
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
-                'product' => $item->product ? [
+                'type' => $item->isProduct() ? 'product' : 'event',
+            ];
+
+            if ($item->isProduct() && $item->product) {
+                $data['product'] = [
                     'id' => $item->product->id,
                     'name' => $item->product->name,
                     'slug' => $item->product->slug,
@@ -55,8 +66,31 @@ class CartController extends Controller
                     'is_available' => $item->product->isVisible() && $item->product->isInStock(),
                     'featured_image_url' => $item->product->featured_image_url,
                     'categories' => $item->product->categories ?? [],
-                ] : null,
-            ];
+                ];
+                $data['event'] = null;
+            } elseif ($item->isEvent() && $item->event) {
+                $data['event'] = [
+                    'id' => $item->event->id,
+                    'title' => $item->event->title,
+                    'slug' => $item->event->slug,
+                    'price_per_ticket' => $item->event->price_per_ticket,
+                    'formatted_price_per_ticket' => $item->event->formatted_price_per_ticket,
+                    'event_date' => $item->event->event_date->format('Y-m-d'),
+                    'start_time' => $item->event->start_time,
+                    'end_time' => $item->event->end_time,
+                    'location' => $item->event->location,
+                    'venue' => $item->event->venue,
+                    'available_tickets' => $item->event->available_tickets,
+                    'is_available' => $item->event->isAvailableForBooking(),
+                    'featured_image_url' => $item->event->featured_image_url,
+                ];
+                $data['product'] = null;
+            } else {
+                $data['product'] = null;
+                $data['event'] = null;
+            }
+
+            return $data;
         });
 
         // Get top rated products for carousel
@@ -189,6 +223,56 @@ class CartController extends Controller
     }
 
     /**
+     * Add event to cart.
+     */
+    public function addEvent(AddEventToCartRequest $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validated();
+        $event = Event::findOrFail($validated['event_id']);
+
+        // Check if event is available
+        if (!$event->isAvailableForBooking()) {
+            return $this->errorResponse($request, 'This event is currently unavailable for booking.');
+        }
+
+        // Check available tickets
+        if ($event->max_capacity && $event->available_tickets < $validated['quantity']) {
+            return $this->errorResponse($request, "Only {$event->available_tickets} tickets available.");
+        }
+
+        $cart = $this->getCart($request);
+
+        // Check if event already in cart
+        $existingItem = $cart->items()->where('event_id', $event->id)->first();
+
+        if ($existingItem) {
+            $newQuantity = $existingItem->quantity + $validated['quantity'];
+
+            if ($event->max_capacity && $newQuantity > $event->available_tickets) {
+                return $this->errorResponse($request, "Only {$event->available_tickets} tickets available.");
+            }
+
+            $existingItem->update(['quantity' => $newQuantity]);
+        } else {
+            $cart->items()->create([
+                'event_id' => $event->id,
+                'quantity' => $validated['quantity'],
+                'unit_price' => $event->price_per_ticket, // Store current price in cents
+            ]);
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Event added to cart.',
+                'cart_count' => $cart->fresh()->total_items,
+            ]);
+        }
+
+        return back()->with('success', 'Event added to cart.');
+    }
+
+    /**
      * Update cart item quantity.
      */
     public function update(UpdateCartItemRequest $request, CartItem $cartItem): RedirectResponse|JsonResponse
@@ -201,11 +285,16 @@ class CartController extends Controller
         }
 
         $validated = $request->validated();
-        $product = $cartItem->product;
-
-        // Check stock
-        if ($product && $validated['quantity'] > $product->stock_count) {
-            return $this->errorResponse($request, "Only {$product->stock_count} items available in stock.");
+        
+        // Check stock/availability based on item type
+        if ($cartItem->isProduct() && $cartItem->product) {
+            if ($validated['quantity'] > $cartItem->product->stock_count) {
+                return $this->errorResponse($request, "Only {$cartItem->product->stock_count} items available in stock.");
+            }
+        } elseif ($cartItem->isEvent() && $cartItem->event) {
+            if ($cartItem->event->max_capacity && $validated['quantity'] > $cartItem->event->available_tickets) {
+                return $this->errorResponse($request, "Only {$cartItem->event->available_tickets} tickets available.");
+            }
         }
 
         $cartItem->update(['quantity' => $validated['quantity']]);

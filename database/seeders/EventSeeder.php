@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Event;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\File;
 use Illuminate\Support\Str;
 
 class EventSeeder extends Seeder
@@ -69,17 +70,29 @@ class EventSeeder extends Seeder
             if (!$existingEvent) {
                 $event = Event::create($eventData);
                 
-                // Copy event image from public/images/events/ to match the slug pattern
-                // Frontend expects /images/events/{slug}.png
+                // Add event image from public/images/events/ using media library
                 $imageNumber = str_pad($index + 1, 2, '0', STR_PAD_LEFT);
-                $sourceImagePath = public_path("images/events/event-{$imageNumber}.png");
+                $imagePath = public_path("images/events/event-{$imageNumber}.png");
                 
-                if (file_exists($sourceImagePath)) {
-                    // Copy the PNG file to match the event slug
-                    $targetImagePath = public_path("images/events/{$event->slug}.png");
-                    if (!file_exists($targetImagePath)) {
-                        copy($sourceImagePath, $targetImagePath);
+                if (file_exists($imagePath)) {
+                    // Copy the file to a temporary location first to avoid moving/deleting the original
+                    $tempDir = storage_path('app/temp');
+                    if (!is_dir($tempDir)) {
+                        mkdir($tempDir, 0755, true);
                     }
+                    
+                    $tempPath = $tempDir . '/event-' . uniqid() . '.png';
+                    copy($imagePath, $tempPath);
+                    
+                    // Add as featured image
+                    $event->addMedia(new File($tempPath))
+                        ->toMediaCollection('featured');
+                    
+                    // Also add to images collection
+                    $tempPath2 = $tempDir . '/event-' . uniqid() . '.png';
+                    copy($imagePath, $tempPath2);
+                    $event->addMedia(new File($tempPath2))
+                        ->toMediaCollection('images');
                 }
             }
         }

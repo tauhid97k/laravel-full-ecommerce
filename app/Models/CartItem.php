@@ -13,6 +13,7 @@ class CartItem extends Model
     protected $fillable = [
         'cart_id',
         'product_id',
+        'event_id',
         'quantity',
         'unit_price',
     ];
@@ -59,6 +60,30 @@ class CartItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * Get the event
+     */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    /**
+     * Check if item is a product
+     */
+    public function isProduct(): bool
+    {
+        return $this->product_id !== null;
+    }
+
+    /**
+     * Check if item is an event
+     */
+    public function isEvent(): bool
+    {
+        return $this->event_id !== null;
     }
 
     // ==================== HELPER METHODS ====================

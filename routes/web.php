@@ -102,6 +102,7 @@ Route::get('/', function () {
                     'price_per_ticket', 'max_capacity', 'available_tickets',
                     'status', 'is_featured',
                 ])
+                ->with(['media'])
                 ->upcoming()
                 ->orderBy('event_date', 'asc')
                 ->limit(3)
@@ -149,6 +150,7 @@ Route::get('/', function () {
                         'max_capacity' => $event->max_capacity,
                         'available_tickets' => $event->available_tickets,
                         'is_available' => $event->isAvailableForBooking(),
+                        'featured_image_url' => $event->featured_image_url,
                     ];
                 })
                 ->values()
@@ -632,6 +634,7 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
 
 // Cart Routes (public - supports guests via session)
 Route::post('cart', [CartController::class, 'store'])->name('cart.store');
+Route::post('cart/event', [CartController::class, 'addEvent'])->name('cart.add-event');
 Route::get('cart/count', [CartController::class, 'count'])->name('cart.count');
 Route::get('cart', [CartController::class, 'index'])->name('cart.index');
 Route::put('cart/{cartItem}', [CartController::class, 'update'])->name('cart.update');

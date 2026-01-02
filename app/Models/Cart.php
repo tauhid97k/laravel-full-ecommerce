@@ -58,13 +58,18 @@ class Cart extends Model
     public function mergeFrom(Cart $guestCart): void
     {
         foreach ($guestCart->items as $guestItem) {
-            $existingItem = $this->items()->where('product_id', $guestItem->product_id)->first();
+            if ($guestItem->isProduct()) {
+                $existingItem = $this->items()->where('product_id', $guestItem->product_id)->first();
+            } else {
+                $existingItem = $this->items()->where('event_id', $guestItem->event_id)->first();
+            }
 
             if ($existingItem) {
                 $existingItem->increment('quantity', $guestItem->quantity);
             } else {
                 $this->items()->create([
                     'product_id' => $guestItem->product_id,
+                    'event_id' => $guestItem->event_id,
                     'quantity' => $guestItem->quantity,
                     'unit_price' => $guestItem->unit_price,
                 ]);

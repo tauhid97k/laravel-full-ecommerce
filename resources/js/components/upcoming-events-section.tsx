@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import { useForm, router } from '@inertiajs/react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, MapPin, ShoppingCart } from 'lucide-react';
+import { Clock, MapPin, ShoppingCart } from 'lucide-react';
 import { Link } from '@inertiajs/react';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Navigation } from 'swiper/modules';
+import type { Swiper as SwiperType } from 'swiper';
+import { toast } from 'sonner';
+
+// Import Swiper styles
+import 'swiper/css';
+import 'swiper/css/navigation';
 
 interface Event {
     id: number;
@@ -20,6 +27,7 @@ interface Event {
     max_capacity?: number;
     available_tickets?: number;
     is_available: boolean;
+    featured_image_url?: string | null;
 }
 
 interface UpcomingEventsSectionProps {
@@ -27,44 +35,59 @@ interface UpcomingEventsSectionProps {
 }
 
 export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProps) {
-    const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-    const [showBookingForm, setShowBookingForm] = useState(false);
+    const swiperRef = useRef<SwiperType | null>(null);
+    const [addingEventId, setAddingEventId] = useState<number | null>(null);
 
-    // Debug: Log events to console
-    console.log('UpcomingEventsSection - Events received:', events, 'Count:', events?.length || 0);
+    const handleAddToCart = async (event: Event, quantity: number = 1) => {
+        if (!event.is_available) {
+            toast.error('This event is not available for booking');
+            return;
+        }
 
-    const { data, setData, post, processing, errors, reset } = useForm({
-        event_id: '',
-        first_name: '',
-        last_name: '',
-        email: '',
-        phone: '',
-        number_of_tickets: '1',
-        special_notes: '',
-    });
+        if (addingEventId === event.id) return;
 
-    const handleAddToCart = (event: Event) => {
-        setSelectedEvent(event);
-        setData({
-            event_id: event.id.toString(),
-            first_name: '',
-            last_name: '',
-            email: '',
-            phone: '',
-            number_of_tickets: '1',
-            special_notes: '',
-        });
-        setShowBookingForm(true);
-    };
+        setAddingEventId(event.id);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        post('/event-bookings', {
-            onSuccess: () => {
-                setShowBookingForm(false);
-                reset();
-            },
-        });
+        try {
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
+            const response = await fetch('/cart/event', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    event_id: event.id,
+                    quantity: quantity,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                toast.success(data.message || 'Event added to cart');
+                
+                // Refresh cart count in header
+                fetch('/cart/count')
+                    .then(res => res.json())
+                    .then(data => {
+                        // Dispatch custom event to update header
+                        window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: data.count } }));
+                    })
+                    .catch(() => {});
+            } else {
+                toast.error(data.message || 'Failed to add event to cart');
+            }
+        } catch (error) {
+            toast.error('Failed to add event to cart. Please try again.');
+        } finally {
+            setAddingEventId(null);
+        }
     };
 
     const formatDate = (dateString: string) => {
@@ -83,6 +106,10 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
         return `${displayHour}:${minutes} ${ampm}`;
     };
 
+    if (events.length === 0) {
+        return null;
+    }
+
     return (
         <section className="py-16 md:py-24">
             <div className="container mx-auto px-4">
@@ -96,234 +123,155 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                     </p>
                 </div>
 
-                {events.length === 0 ? (
-                    <div className="text-center py-12">
-                        <p className="text-gray-600 text-lg">
-                            No upcoming events at the moment. Check back soon!
-                        </p>
-                    </div>
-                ) : (
-                    <>
-                        {/* Events Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-8">
-                    {events.map((event) => {
-                        const { day, month, year } = formatDate(event.event_date);
-                        return (
-                            <div
-                                key={event.id}
-                                className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-lg hover:shadow-xl transition-shadow"
-                            >
-                                {/* Event Image */}
-                                <div className="relative h-48 overflow-hidden">
-                                    <img
-                                        src={`/images/events/${event.slug}.png`}
-                                        alt={event.title}
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => {
-                                            (e.target as HTMLImageElement).src =
-                                                'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=300&fit=crop';
-                                        }}
-                                    />
-                                    {/* Date Badge */}
-                                    <div className="absolute top-4 left-4 bg-white rounded-lg px-3 py-2 shadow-md">
-                                        <div className="text-2xl font-bold text-gray-900">{day}</div>
-                                        <div className="text-xs text-gray-600">{month} {year}</div>
-                                    </div>
-                                </div>
+                {/* Swiper Carousel */}
+                <div className="relative mb-8">
+                    <Swiper
+                        onSwiper={(swiper) => {
+                            swiperRef.current = swiper;
+                        }}
+                        modules={[Navigation]}
+                        navigation={{
+                            nextEl: '.swiper-button-next-events',
+                            prevEl: '.swiper-button-prev-events',
+                        }}
+                        spaceBetween={24}
+                        slidesPerView={1}
+                        breakpoints={{
+                            640: {
+                                slidesPerView: 2,
+                            },
+                            1024: {
+                                slidesPerView: 3,
+                            },
+                        }}
+                        className="!pb-12"
+                    >
+                        {events.map((event) => {
+                            const { day, month, year } = formatDate(event.event_date);
+                            return (
+                                <SwiperSlide key={event.id}>
+                                    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-lg hover:shadow-xl transition-shadow h-full flex flex-col">
+                                        {/* Event Image */}
+                                        <div className="relative h-48 overflow-hidden">
+                                            <img
+                                                src={event.featured_image_url || `/images/events/${event.slug}.png`}
+                                                alt={event.title}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    (e.target as HTMLImageElement).src =
+                                                        'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=300&fit=crop';
+                                                }}
+                                            />
+                                            {/* Date Badge */}
+                                            <div className="absolute top-4 left-4 bg-white rounded-lg px-3 py-2 shadow-md">
+                                                <div className="text-2xl font-bold text-gray-900">{day}</div>
+                                                <div className="text-xs text-gray-600">{month} {year}</div>
+                                            </div>
+                                        </div>
 
-                                {/* Event Content */}
-                                <div className="p-6">
-                                    <h3 className="text-xl font-bold text-gray-900 mb-4">
-                                        {event.title}
-                                    </h3>
+                                        {/* Event Content */}
+                                        <div className="p-6 flex-1 flex flex-col">
+                                            <h3 className="text-xl font-bold text-gray-900 mb-4">
+                                                {event.title}
+                                            </h3>
 
-                                    {/* Time */}
-                                    <div className="flex items-center gap-2 text-gray-600 mb-2">
-                                        <Clock className="h-4 w-4" />
-                                        <span className="text-sm">
-                                            {formatTime(event.start_time)} - {formatTime(event.end_time)}
-                                        </span>
-                                    </div>
+                                            {/* Time */}
+                                            <div className="flex items-center gap-2 text-gray-600 mb-2">
+                                                <Clock className="h-4 w-4" />
+                                                <span className="text-sm">
+                                                    {formatTime(event.start_time)} - {formatTime(event.end_time)}
+                                                </span>
+                                            </div>
 
-                                    {/* Location */}
-                                    <div className="flex items-center gap-2 text-gray-600 mb-4">
-                                        <MapPin className="h-4 w-4" />
-                                        <span className="text-sm">
-                                            {event.venue || event.location}
-                                        </span>
-                                    </div>
+                                            {/* Location */}
+                                            <div className="flex items-center gap-2 text-gray-600 mb-4">
+                                                <MapPin className="h-4 w-4" />
+                                                <span className="text-sm">
+                                                    {event.venue || event.location}
+                                                </span>
+                                            </div>
 
-                                    {/* Price */}
-                                    <div className="mb-4">
-                                        <span className="text-sm text-gray-500">Price</span>
-                                        <div className="text-xl font-bold text-[#6D182F]">
-                                            {event.formatted_price_per_ticket}
+                                            {/* Price */}
+                                            <div className="mb-4">
+                                                <span className="text-sm text-gray-500">Price</span>
+                                                <div className="text-xl font-bold text-[#6D182F]">
+                                                    {event.formatted_price_per_ticket}
+                                                </div>
+                                            </div>
+
+                                            {/* Add to Cart Button */}
+                                            <Button
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    handleAddToCart(event, 1);
+                                                }}
+                                                disabled={!event.is_available || addingEventId === event.id}
+                                                className="w-full bg-[#F4A460] hover:bg-[#E9967A] text-[#8B4513] font-semibold mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                                            >
+                                                <ShoppingCart className="h-4 w-4 mr-2" />
+                                                {addingEventId === event.id ? 'Adding...' : 'Add to Cart'}
+                                            </Button>
                                         </div>
                                     </div>
+                                </SwiperSlide>
+                            );
+                        })}
+                    </Swiper>
 
-                                    {/* Add to Cart Button */}
-                                    <Button
-                                        onClick={() => handleAddToCart(event)}
-                                        disabled={!event.is_available}
-                                        className="w-full bg-[#F4A460] hover:bg-[#E9967A] text-[#8B4513] font-semibold"
-                                    >
-                                        <ShoppingCart className="h-4 w-4 mr-2" />
-                                        Add to Cart
-                                    </Button>
-                                </div>
-                            </div>
-                        );
-                    })}
+                    {/* Custom Navigation Buttons */}
+                    <button
+                        onClick={() => swiperRef.current?.slidePrev()}
+                        className="swiper-button-prev-events absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
+                        aria-label="Previous"
+                    >
+                        <svg
+                            className="h-6 w-6 text-gray-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M15 19l-7-7 7-7"
+                            />
+                        </svg>
+                    </button>
+                    <button
+                        onClick={() => swiperRef.current?.slideNext()}
+                        className="swiper-button-next-events absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer"
+                        aria-label="Next"
+                    >
+                        <svg
+                            className="h-6 w-6 text-[#6D182F]"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 5l7 7-7 7"
+                            />
+                        </svg>
+                    </button>
                 </div>
 
-                        {/* View All Events Button */}
-                        <div className="text-center">
-                            <Button
-                                asChild
-                                className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold shadow-lg"
-                            >
-                                <Link href="/events">
-                                    View All Events
-                                </Link>
-                            </Button>
-                        </div>
-                    </>
-                )}
-
-                {/* Booking Modal */}
-                {showBookingForm && selectedEvent && (
-                    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                        <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
-                            <h3 className="text-2xl font-bold text-gray-900 mb-4">
-                                Book Tickets: {selectedEvent.title}
-                            </h3>
-
-                            <form onSubmit={handleSubmit} className="space-y-4">
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            First Name
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={data.first_name}
-                                            onChange={(e) => setData('first_name', e.target.value)}
-                                            className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                            required
-                                        />
-                                        {errors.first_name && (
-                                            <p className="text-sm text-red-600">{errors.first_name}</p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            Last Name
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={data.last_name}
-                                            onChange={(e) => setData('last_name', e.target.value)}
-                                            className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                            required
-                                        />
-                                        {errors.last_name && (
-                                            <p className="text-sm text-red-600">{errors.last_name}</p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Email
-                                    </label>
-                                    <input
-                                        type="email"
-                                        value={data.email}
-                                        onChange={(e) => setData('email', e.target.value)}
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                        required
-                                    />
-                                    {errors.email && (
-                                        <p className="text-sm text-red-600">{errors.email}</p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Phone Number
-                                    </label>
-                                    <input
-                                        type="tel"
-                                        value={data.phone}
-                                        onChange={(e) => setData('phone', e.target.value)}
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                        required
-                                    />
-                                    {errors.phone && (
-                                        <p className="text-sm text-red-600">{errors.phone}</p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Number of Tickets
-                                    </label>
-                                    <select
-                                        value={data.number_of_tickets}
-                                        onChange={(e) => setData('number_of_tickets', e.target.value)}
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                        required
-                                    >
-                                        {[...Array(Math.min(10, selectedEvent.available_tickets || 10))].map((_, i) => (
-                                            <option key={i + 1} value={i + 1}>
-                                                {i + 1}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {errors.number_of_tickets && (
-                                        <p className="text-sm text-red-600">{errors.number_of_tickets}</p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        Special Notes (Optional)
-                                    </label>
-                                    <textarea
-                                        value={data.special_notes}
-                                        onChange={(e) => setData('special_notes', e.target.value)}
-                                        className="w-full rounded-md border border-gray-300 px-3 py-2"
-                                        rows={3}
-                                    />
-                                </div>
-
-                                <div className="flex gap-4 pt-4">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => {
-                                            setShowBookingForm(false);
-                                            reset();
-                                        }}
-                                        className="flex-1"
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button
-                                        type="submit"
-                                        disabled={processing}
-                                        className="flex-1 bg-[#6D182F] hover:bg-[#5a1426] text-white"
-                                    >
-                                        {processing ? 'Processing...' : 'Book Tickets'}
-                                    </Button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                )}
+                {/* View All Events Button */}
+                <div className="text-center">
+                    <Button
+                        asChild
+                        className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold shadow-lg"
+                    >
+                        <Link href="/events">
+                            View All Events
+                        </Link>
+                    </Button>
+                </div>
             </div>
         </section>
     );
 }
-
