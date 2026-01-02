@@ -69,6 +69,7 @@ export function ProductCarousel({
                         style={{
                             scrollbarWidth: 'none',
                             msOverflowStyle: 'none',
+                            WebkitOverflowScrolling: 'touch',
                         }}
                     >
                         {products.map((product, index) => (

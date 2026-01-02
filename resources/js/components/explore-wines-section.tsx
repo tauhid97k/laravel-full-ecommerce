@@ -31,6 +31,17 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
         });
     };
 
+    // Reset scroll position when filter changes
+    const handleFilterChange = (filter: FilterType) => {
+        setActiveFilter(filter);
+        if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTo({
+                left: 0,
+                behavior: 'smooth',
+            });
+        }
+    };
+
     // Filter products based on active filter
     const filteredProducts = products.filter((product) => {
         if (activeFilter === 'all') return true;
@@ -86,7 +97,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                         {filters.map((filter) => (
                             <button
                                 key={filter.key}
-                                onClick={() => setActiveFilter(filter.key)}
+                                onClick={() => handleFilterChange(filter.key)}
                                 className={`px-4 py-2 text-sm md:text-base font-semibold transition-colors whitespace-nowrap ${
                                     activeFilter === filter.key
                                         ? 'bg-[#6D182F] text-white rounded-md'
@@ -118,6 +129,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                         style={{
                             scrollbarWidth: 'none',
                             msOverflowStyle: 'none',
+                            WebkitOverflowScrolling: 'touch',
                         }}
                     >
                         {filteredProducts.length > 0 ? (
