@@ -1,6 +1,6 @@
-import { Link } from '@inertiajs/react';
-import { MapPin, Phone, Mail, Twitter, Instagram } from 'lucide-react';
 import { home } from '@/routes';
+import { Link } from '@inertiajs/react';
+import { Instagram, Mail, MapPin, Phone, Twitter } from 'lucide-react';
 
 // Pinterest Icon Component
 const PinterestIcon = ({ className }: { className?: string }) => (
@@ -16,37 +16,44 @@ const PinterestIcon = ({ className }: { className?: string }) => (
 
 export function PublicFooter() {
     return (
-        <footer className="bg-[#1B2430] text-white">
-            <div className="container mx-auto px-4 py-12">
+        <footer className="bg-[#141313] text-white">
+            <div className="container mx-auto max-w-6xl px-4 py-12">
                 {/* Top Section */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-white/20">
+                <div className="grid grid-cols-1 gap-8 border-b border-white/20 pb-8 lg:grid-cols-5">
                     {/* Left Side - Company Information */}
-                    <div className="lg:col-span-1 space-y-4">
+                    <div className="space-y-4 lg:col-span-2">
                         {/* Logo */}
                         <Link href={home()} className="inline-block">
-                            <img src="/images/white-logo.png" alt="Logo" className="w-20 h-auto" />
+                            <img
+                                src="/images/white-logo.png"
+                                alt="Logo"
+                                className="h-auto w-20"
+                            />
                         </Link>
 
                         {/* Description */}
-                        <p className="text-sm text-white/90 leading-relaxed">
-                            Kenya's premier destination for premium wines and unforgettable wine
-                            experiences. Curating the world's finest selections since 2010.
+                        <p className="text-sm leading-relaxed text-white/90">
+                            Kenya's premier destination for premium wines and
+                            unforgettable wine experiences. Curating the world's
+                            finest selections since 2010.
                         </p>
 
                         {/* Contact Information */}
                         <div className="space-y-3">
                             <div className="flex items-start gap-3">
-                                <MapPin className="w-5 h-5 text-white flex-shrink-0 mt-0.5" />
+                                <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-white" />
                                 <span className="text-sm text-white/90">
                                     Vino Luxe Lounge, Westlands
                                 </span>
                             </div>
                             <div className="flex items-center gap-3">
-                                <Phone className="w-5 h-5 text-white flex-shrink-0" />
-                                <span className="text-sm text-white/90">+254 700 004499</span>
+                                <Phone className="h-5 w-5 flex-shrink-0 text-white" />
+                                <span className="text-sm text-white/90">
+                                    +254 700 004499
+                                </span>
                             </div>
                             <div className="flex items-center gap-3">
-                                <Mail className="w-5 h-5 text-white flex-shrink-0" />
+                                <Mail className="h-5 w-5 flex-shrink-0 text-white" />
                                 <span className="text-sm text-white/90">
                                     info@californiawineskenya.com
                                 </span>
@@ -55,15 +62,15 @@ export function PublicFooter() {
                     </div>
 
                     {/* Right Side - Navigation Links */}
-                    <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:col-span-3">
                         {/* Shop Column */}
                         <div>
-                            <h3 className="font-bold text-white mb-4">Shop</h3>
+                            <h3 className="mb-4 font-bold text-white">Shop</h3>
                             <ul className="space-y-2">
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Reds
                                     </Link>
@@ -71,7 +78,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Whites
                                     </Link>
@@ -79,7 +86,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Rosé
                                     </Link>
@@ -87,7 +94,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Sweet
                                     </Link>
@@ -95,7 +102,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Wine Gifts
                                     </Link>
@@ -103,7 +110,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Wholesale
                                     </Link>
@@ -113,12 +120,14 @@ export function PublicFooter() {
 
                         {/* Company Column */}
                         <div>
-                            <h3 className="font-bold text-white mb-4">Company</h3>
+                            <h3 className="mb-4 font-bold text-white">
+                                Company
+                            </h3>
                             <ul className="space-y-2">
                                 <li>
                                     <Link
                                         href="/about"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         About Us
                                     </Link>
@@ -126,7 +135,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="/wine-lounge"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Wine Lounge
                                     </Link>
@@ -134,7 +143,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="/events"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Events
                                     </Link>
@@ -142,7 +151,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="/blogs"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Blog
                                     </Link>
@@ -150,7 +159,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Find Our Wine
                                     </Link>
@@ -160,12 +169,14 @@ export function PublicFooter() {
 
                         {/* Support Column */}
                         <div>
-                            <h3 className="font-bold text-white mb-4">Support</h3>
+                            <h3 className="mb-4 font-bold text-white">
+                                Support
+                            </h3>
                             <ul className="space-y-2">
                                 <li>
                                     <Link
                                         href="/contact"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Contact Us
                                     </Link>
@@ -173,7 +184,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="#"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Delivery Info
                                     </Link>
@@ -181,7 +192,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="/refund"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Returns & Refunds
                                     </Link>
@@ -189,7 +200,7 @@ export function PublicFooter() {
                                 <li>
                                     <Link
                                         href="/faqs"
-                                        className="text-sm text-white/90 hover:text-white transition-colors"
+                                        className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         FAQs
                                     </Link>
@@ -200,77 +211,73 @@ export function PublicFooter() {
                 </div>
 
                 {/* Bottom Section */}
-                <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
+                <div className="flex flex-col items-center justify-between gap-6 pt-8 md:flex-row">
                     {/* Left Side */}
-                    <div className="flex flex-col md:flex-row items-center gap-6">
+                    <div className="flex flex-col items-center gap-6 md:flex-row">
                         <div className="flex flex-col gap-3">
-                            <span className="text-sm text-white font-medium">We Accept</span>
-                            <div className="flex items-center gap-3">
-                                {/* VISA Logo */}
-                                <div className="bg-white rounded px-4 py-2.5 flex items-center justify-center">
-                                    <span className="text-[#1434CB] font-bold text-base tracking-wider">
-                                        VISA
-                                    </span>
-                                </div>
-                                {/* MasterCard Logo */}
-                                <div className="bg-white rounded px-4 py-2.5 flex items-center justify-center">
-                                    <div className="flex items-center gap-1.5">
-                                        <div className="relative">
-                                            <div className="w-7 h-7 bg-[#EB001B] rounded-full"></div>
-                                            <div className="w-7 h-7 bg-[#F79E1B] rounded-full -ml-3.5 opacity-80"></div>
-                                        </div>
-                                        <span className="text-[#EB001B] font-bold text-xs ml-1">
-                                            MasterCard
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex flex-col md:flex-row items-center gap-4 text-sm text-white/90">
-                            <div>
-                                © 2024 California Wines by Rose. All rights reserved.
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Link href="/terms" className="hover:text-white transition-colors">
-                                    Terms & Conditions
-                                </Link>
-                                <Link href="/privacy" className="hover:text-white transition-colors">
-                                    Privacy Policy
-                                </Link>
+                            <span className="text-sm font-medium text-white">
+                                We Accept
+                            </span>
+                            <div className="inline-block rounded-sm bg-white p-2">
+                                <img
+                                    src="/images/payment-method.png"
+                                    alt="Visa"
+                                    className="h-10 w-auto"
+                                />
                             </div>
                         </div>
                     </div>
 
                     {/* Right Side - Social Media */}
-                    <div className="flex flex-col items-center md:items-end gap-3">
-                        <span className="text-sm text-white font-medium">Follow Us</span>
+                    <div className="flex flex-col items-center gap-3 md:items-end">
+                        <span className="text-sm font-medium text-white">
+                            Follow Us
+                        </span>
                         <div className="flex items-center gap-3">
                             {/* Twitter/X */}
                             <a
                                 href="#"
-                                className="w-10 h-10 bg-white rounded-full border-2 border-[#1B2430] flex items-center justify-center hover:opacity-80 transition-opacity"
+                                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
                             >
-                                <Twitter className="w-5 h-5 text-[#1B2430]" />
+                                <Twitter className="h-5 w-5 text-[#1B2430]" />
                             </a>
                             {/* Instagram */}
                             <a
                                 href="#"
-                                className="w-10 h-10 bg-white rounded-full border-2 border-[#1B2430] flex items-center justify-center hover:opacity-80 transition-opacity"
+                                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
                             >
-                                <Instagram className="w-5 h-5 text-[#1B2430]" />
+                                <Instagram className="h-5 w-5 text-[#1B2430]" />
                             </a>
                             {/* Pinterest */}
                             <a
                                 href="#"
-                                className="w-10 h-10 bg-white rounded-full border-2 border-[#1B2430] flex items-center justify-center hover:opacity-80 transition-opacity"
+                                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
                             >
-                                <PinterestIcon className="w-5 h-5 text-[#1B2430]" />
+                                <PinterestIcon className="h-5 w-5 text-[#1B2430]" />
                             </a>
                         </div>
+                    </div>
+                </div>
+                <div className="flex flex-col items-center gap-4 text-sm text-white/90 md:flex-row mt-6">
+                    <div>
+                        © 2024 California Wines by Rose. All rights reserved.
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <Link
+                            href="/terms"
+                            className="transition-colors hover:text-white"
+                        >
+                            Terms & Conditions
+                        </Link>
+                        <Link
+                            href="/privacy"
+                            className="transition-colors hover:text-white"
+                        >
+                            Privacy Policy
+                        </Link>
                     </div>
                 </div>
             </div>
         </footer>
     );
 }
-
