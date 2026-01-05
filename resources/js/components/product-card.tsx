@@ -30,7 +30,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
     const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        
+
         if (isAdding) return;
 
         setIsAdding(true);
@@ -58,7 +58,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
 
             if (response.ok && data.success) {
                 toast.success(data.message || 'Product added to cart');
-                
+
                 // Update cart count if callback provided
                 if (onCartUpdate && data.cart_count !== undefined) {
                     onCartUpdate(data.cart_count);
@@ -87,7 +87,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
 
     // Get origin from categories (first category or default)
     const origin = product.categories?.[0]?.name || 'California';
-    
+
     // Get wine type from categories or default
     const wineType = product.categories?.find(cat => {
         const name = cat.name.toLowerCase();
@@ -95,14 +95,14 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
     })?.name || 'Red Wine';
 
     // Calculate discount percentage
-    const discountPercentage = product.discount_percentage || 
+    const discountPercentage = product.discount_percentage ||
         (product.discount_type === 'percentage' && product.discount_value ? product.discount_value : null);
 
     return (
         <Card
             className={`relative overflow-hidden bg-white transition-all duration-300 ${
                 highlighted
-                    ? 'border-2 border-blue-500 shadow-lg'
+                    ? 'border-2 border-blue-500 shadow-md'
                     : 'border border-gray-200 hover:shadow-md'
             }`}
         >

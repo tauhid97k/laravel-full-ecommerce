@@ -145,7 +145,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
     return (
         <section className="pb-12 lg:pb-16">
-            <div className="container mx-auto px-4">
+            <div className="container mx-auto px-4 overflow-hidden">
                 {/* Section Header */}
                 <div className="text-center mb-8 lg:mb-12">
                     <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-6">
@@ -233,7 +233,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                                                     setSwiperError(true);
                                                 }
                                             }}
-                                            className="swiper-button-prev-explore absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                            className="swiper-button-prev-explore absolute left-3 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
                                             aria-label="Previous"
                                             type="button"
                                         >
@@ -260,7 +260,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                                                     setSwiperError(true);
                                                 }
                                             }}
-                                            className="swiper-button-next-explore absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                            className="swiper-button-next-explore absolute right-3 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
                                             aria-label="Next"
                                             type="button"
                                         >

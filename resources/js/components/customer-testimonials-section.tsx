@@ -147,7 +147,7 @@ export function CustomerTestimonialsSection({ testimonials = [] }: CustomerTesti
                             {/* Custom Navigation Buttons */}
                             <button
                                 onClick={() => swiperRef.current?.slidePrev()}
-                                className="swiper-button-prev-testimonial absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden md:flex items-center justify-center cursor-pointer"
+                                className="swiper-button-prev-testimonial absolute left-3 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden md:flex items-center justify-center cursor-pointer"
                                 aria-label="Previous"
                             >
                                 <svg
@@ -166,7 +166,7 @@ export function CustomerTestimonialsSection({ testimonials = [] }: CustomerTesti
                             </button>
                             <button
                                 onClick={() => swiperRef.current?.slideNext()}
-                                className="swiper-button-next-testimonial absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden md:flex items-center justify-center cursor-pointer"
+                                className="swiper-button-next-testimonial absolute right-3 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden md:flex items-center justify-center cursor-pointer"
                                 aria-label="Next"
                             >
                                 <svg
