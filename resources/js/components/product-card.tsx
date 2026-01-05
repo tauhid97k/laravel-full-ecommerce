@@ -2,10 +2,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { type Product } from '@/types/models';
 import { Link } from '@inertiajs/react';
-import { Minus, Plus, ShoppingCart } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { NoImage } from '@/components/ui/no-image';
 import { toast } from 'sonner';
+import { ProductQuickView } from '@/components/product-quick-view';
 
 interface ProductCardProps {
     product: Product;
@@ -16,6 +17,7 @@ interface ProductCardProps {
 export function ProductCard({ product, highlighted = false, onCartUpdate }: ProductCardProps) {
     const [quantity, setQuantity] = useState(1);
     const [isAdding, setIsAdding] = useState(false);
+    const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
     const handleDecrease = () => {
         if (quantity > 1) {
@@ -78,20 +80,24 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
             } else {
                 toast.error(data.message || 'Failed to add product to cart');
             }
-        } catch (error) {
+        } catch {
             toast.error('Failed to add product to cart. Please try again.');
         } finally {
             setIsAdding(false);
         }
     };
 
-    // Get origin from categories (first category or default)
-    const origin = product.categories?.[0]?.name || 'California';
+    // Get origin from categories (region categories)
+    const regionCategories = ['california', 'washington', 'oregon', 'new york', 'virginia'];
+    const origin = product.categories?.find(cat =>
+        regionCategories.includes(cat.name.toLowerCase())
+    )?.name || product.categories?.[0]?.name || 'California';
 
-    // Get wine type from categories or default
+    // Get wine type from categories
+    const wineTypeCategories = ['red wine', 'white wine', 'rosé', 'rose', 'sparkling', 'sweet wine'];
     const wineType = product.categories?.find(cat => {
         const name = cat.name.toLowerCase();
-        return name.includes('red') || name.includes('white') || name.includes('rosé') || name.includes('rose');
+        return wineTypeCategories.some(type => name.includes(type));
     })?.name || 'Red Wine';
 
     // Calculate discount percentage
@@ -99,90 +105,137 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
         (product.discount_type === 'percentage' && product.discount_value ? product.discount_value : null);
 
     return (
-        <Card
-            className={`relative overflow-hidden bg-white transition-all duration-300 ${
-                highlighted
-                    ? 'border-2 border-blue-500 shadow-md'
-                    : 'border border-gray-200 hover:shadow-md'
-            }`}
-        >
-            <Link href={`/products/${product.slug}`} className="block">
-                {/* Product Image */}
-                <div className="relative h-64 w-full overflow-hidden bg-gray-100">
-                    {product.featured_image_url ? (
-                        <img
-                            src={product.featured_image_url}
-                            alt={product.name}
-                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                        />
-                    ) : (
-                        <div className="flex h-full items-center justify-center">
-                            <NoImage className="h-24 w-24 text-gray-400" />
+        <>
+            <Card
+                className={`relative overflow-hidden bg-white transition-all duration-300 ${
+                    highlighted
+                        ? 'border-2 border-blue-500 shadow-md'
+                        : 'border border-gray-200 hover:shadow-md'
+                }`}
+            >
+                {/* Product Image with Quick View */}
+                <div className="relative h-64 w-full overflow-hidden bg-gray-100 group">
+                    <Link href={`/products/${product.slug}`} className="block">
+                        {product.featured_image_url ? (
+                            <img
+                                src={product.featured_image_url}
+                                alt={product.name}
+                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                        ) : (
+                            <div className="flex h-full items-center justify-center">
+                                <NoImage className="h-24 w-24 text-gray-400" />
+                            </div>
+                        )}
+                    </Link>
+
+                    {/* Quick View Button - appears on hover */}
+                    <button
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setIsQuickViewOpen(true);
+                        }}
+                        className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    >
+                        <div className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 shadow-lg">
+                            <Eye className="h-5 w-5" />
+                            <span>Quick View</span>
                         </div>
-                    )}
-                </div>
-            </Link>
-
-            {/* Product Details */}
-            <div className="p-4 space-y-3">
-                {/* Origin and Type */}
-                <div className="flex items-center gap-2 text-sm">
-                    <span className="text-[#6D182F] font-medium">{origin}</span>
-                    <span className="text-gray-400">•</span>
-                    <span className="text-[#6D182F] font-medium">{wineType}</span>
+                    </button>
                 </div>
 
-                {/* Product Name */}
-                <Link href={`/products/${product.slug}`}>
-                    <h3 className="text-lg font-bold text-gray-900 line-clamp-2 hover:text-[#6D182F] transition-colors">
-                        {product.name}
-                    </h3>
-                </Link>
-
-                {/* Price and Discount */}
-                <div className="flex items-center gap-2">
-                    <span className="text-lg font-semibold text-gray-900">
-                        {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
-                    </span>
-                    {discountPercentage && (
-                        <span className="text-sm font-medium text-[#6D182F]">
-                            {discountPercentage}% Off
-                        </span>
-                    )}
-                </div>
-
-                {/* Quantity Selector and Add to Cart */}
-                <div className="flex items-center gap-2 pt-2">
-                    {/* Quantity Selector */}
-                    <div className="flex items-center gap-2 border border-gray-300 rounded-md">
-                        <button
-                            onClick={handleDecrease}
-                            disabled={quantity <= 1}
-                            className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        >
-                            <Minus className="h-4 w-4" />
-                        </button>
-                        <span className="w-8 text-center text-sm font-medium">{quantity}</span>
-                        <button
-                            onClick={handleIncrease}
-                            className="p-1.5 hover:bg-gray-100 transition-colors"
-                        >
-                            <Plus className="h-4 w-4" />
-                        </button>
+                {/* Product Details */}
+                <div className="p-4 space-y-3">
+                    {/* Origin and Type */}
+                    <div className="flex items-center gap-2 text-sm">
+                        <span className="text-green-600 font-medium">{origin}</span>
+                        <span className="text-gray-400">•</span>
+                        <span className="text-red-600 font-medium">{wineType}</span>
                     </div>
 
-                    {/* Add to Cart Button */}
-                    <Button
-                        onClick={handleAddToCart}
-                        disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                        className="flex-1 bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 text-white font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <ShoppingCart className="h-4 w-4 mr-2" />
-                        {isAdding ? 'Adding...' : 'Add to Cart'}
-                    </Button>
+                    {/* Product Name */}
+                    <Link href={`/products/${product.slug}`}>
+                        <h3 className="text-base font-bold text-gray-900 line-clamp-2 hover:text-[#6D182F] transition-colors">
+                            {product.name}
+                        </h3>
+                    </Link>
+
+                    {/* Price and Discount */}
+                    <div className="flex items-center gap-2">
+                        <span className="text-lg font-semibold text-pink-600">
+                            {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
+                        </span>
+                        {discountPercentage && (
+                            <span className="text-sm font-medium text-gray-600">
+                                {discountPercentage}% Off
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Quantity Selector and Add to Cart */}
+                    <div className="flex items-center gap-2 pt-2">
+                        {/* Quantity Selector */}
+                        <div className="flex items-center border border-gray-300 rounded-md">
+                            <button
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleDecrease();
+                                }}
+                                disabled={quantity <= 1}
+                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            >
+                                <Minus className="h-4 w-4" />
+                            </button>
+                            <input
+                                type="number"
+                                min="1"
+                                max={product.stock_count || 99}
+                                value={quantity}
+                                onChange={(e) => {
+                                    const val = parseInt(e.target.value) || 1;
+                                    setQuantity(Math.min(Math.max(1, val), product.stock_count || 99));
+                                }}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                }}
+                                className="w-10 text-center text-sm font-medium border-0 focus:outline-none focus:ring-0"
+                            />
+                            <button
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleIncrease();
+                                }}
+                                disabled={quantity >= (product.stock_count || 99)}
+                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            >
+                                <Plus className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        {/* Add to Cart Button */}
+                        <Button
+                            onClick={handleAddToCart}
+                            disabled={isAdding || !product.stock_count || product.stock_count === 0}
+                            className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <ShoppingCart className="h-4 w-4 mr-2" />
+                            {isAdding ? 'Adding...' : 'Add to Cart'}
+                        </Button>
+                    </div>
                 </div>
-            </div>
-        </Card>
+            </Card>
+
+            {/* Quick View Modal */}
+            <ProductQuickView
+                product={product}
+                isOpen={isQuickViewOpen}
+                onClose={() => setIsQuickViewOpen(false)}
+            />
+        </>
     );
 }
 
