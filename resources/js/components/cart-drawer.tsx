@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { ProductCard } from '@/components/product-card';
@@ -50,9 +50,21 @@ interface CartDrawerProps {
 export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KShs 0.00', cartTotal = 'KShs 0.00' }: CartDrawerProps) {
     const [items, setItems] = useState<CartItem[]>(cartItems);
     const [isUpdating, setIsUpdating] = useState<Record<number, boolean>>({});
+    const prevCartItemsRef = useRef<string>('');
 
     useEffect(() => {
-        setItems(cartItems);
+        // Only update if cartItems actually changed (compare by serializing)
+        const currentSerialized = JSON.stringify(cartItems.map(item => ({
+            id: item.id,
+            quantity: item.quantity,
+            product_id: item.product_id,
+            event_id: item.event_id,
+        })));
+        
+        if (prevCartItemsRef.current !== currentSerialized) {
+            prevCartItemsRef.current = currentSerialized;
+            setItems(cartItems);
+        }
     }, [cartItems]);
 
     const updateQuantity = async (itemId: number, newQuantity: number) => {

@@ -37,6 +37,7 @@ export default defineConfig({
         chunkSizeWarningLimit: 1000,
     },
     ssr: {
-        noExternal: ['swiper'], // Ensure Swiper is bundled in SSR
+        // Exclude Swiper from SSR - it's a client-only library
+        external: ['swiper'],
     },
 });

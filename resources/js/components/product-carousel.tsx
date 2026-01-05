@@ -1,8 +1,6 @@
 import { ProductCard } from '@/components/product-card';
 import { type Product } from '@/types/models';
 import { useEffect, useRef, useState } from 'react';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Navigation } from 'swiper/modules';
 import type { Swiper as SwiperType } from 'swiper';
 
 interface ProductCarouselProps {
@@ -18,27 +16,61 @@ export function ProductCarousel({
 }: ProductCarouselProps) {
     const swiperRef = useRef<SwiperType | null>(null);
     // Initialize as true if window exists (client-side), false for SSR
-    const [isClient] = useState(() => typeof window !== 'undefined');
+    const [isClient, setIsClient] = useState(() => typeof window !== 'undefined');
     const [swiperError, setSwiperError] = useState(false);
+    const [swiperReady, setSwiperReady] = useState(false);
+    const [swiperModules, setSwiperModules] = useState<{
+        Swiper: any;
+        SwiperSlide: any;
+        Navigation: any;
+    } | null>(null);
 
-    // Update Swiper after it's initialized
     useEffect(() => {
-        if (isClient && swiperRef.current && !swiperError) {
+        if (!isClient || swiperModules) return;
+
+        // Dynamically import Swiper only on client side - load all together
+        Promise.all([
+            import('swiper/react'),
+            import('swiper/modules')
+        ]).then(([reactModule, modulesModule]) => {
+            try {
+                setSwiperModules({
+                    Swiper: reactModule.Swiper,
+                    SwiperSlide: reactModule.SwiperSlide,
+                    Navigation: modulesModule.Navigation,
+                });
+                setSwiperReady(true);
+            } catch (error) {
+                console.error('Failed to initialize Swiper modules:', error);
+                setSwiperError(true);
+            }
+        }).catch((error) => {
+            console.error('Failed to load Swiper:', error);
+            setSwiperError(true);
+        });
+    }, [isClient, swiperModules]);
+
+    // Update Swiper after it's initialized and DOM is ready
+    useEffect(() => {
+        if (isClient && swiperRef.current && !swiperError && swiperModules) {
             const timer = setTimeout(() => {
-                if (swiperRef.current) {
+                if (swiperRef.current && swiperRef.current.el) {
                     try {
                         swiperRef.current.update();
                         swiperRef.current.updateSlides();
-                        swiperRef.current.updateSize();
+                        // Only call updateSize if Swiper is fully initialized
+                        if (swiperRef.current.width) {
+                            swiperRef.current.updateSize();
+                        }
                     } catch (error) {
                         console.error('Swiper update error:', error);
                         setSwiperError(true);
                     }
                 }
-            }, 200);
+            }, 300);
             return () => clearTimeout(timer);
         }
-    }, [products.length, isClient, swiperError]);
+    }, [products.length, isClient, swiperError, swiperModules]);
 
     // Handle window resize
     useEffect(() => {
@@ -67,7 +99,7 @@ export function ProductCarousel({
     }
 
     // Fallback to grid if Swiper fails or not loaded
-    const useGridFallback = swiperError || !isClient;
+    const useGridFallback = swiperError || !isClient || !swiperReady || !swiperModules;
 
     return (
         <section className="py-12 lg:py-16">
@@ -97,22 +129,14 @@ export function ProductCarousel({
                         </div>
                     ) : (
                         // Swiper carousel
-                        <>
-                            <Swiper
+                        swiperModules && (
+                            <>
+                                <swiperModules.Swiper
                                 onSwiper={(swiper) => {
                                     swiperRef.current = swiper;
-                                    // Force initial update after mount
-                                    setTimeout(() => {
-                                        try {
-                                            swiper.update();
-                                            swiper.updateSize();
-                                        } catch (error) {
-                                            console.error('Swiper init error:', error);
-                                            setSwiperError(true);
-                                        }
-                                    }, 200);
+                                    // Let Swiper initialize naturally - don't force update immediately
                                 }}
-                                modules={[Navigation]}
+                                modules={[swiperModules.Navigation]}
                                 spaceBetween={24}
                                 slidesPerView={1}
                                 breakpoints={{
@@ -137,14 +161,14 @@ export function ProductCarousel({
                                 loop={false}
                             >
                                 {products.map((product, index) => (
-                                    <SwiperSlide key={product.id}>
+                                    <swiperModules.SwiperSlide key={product.id}>
                                         <ProductCard
                                             product={product}
                                             highlighted={index === 3}
                                         />
-                                    </SwiperSlide>
+                                    </swiperModules.SwiperSlide>
                                 ))}
-                            </Swiper>
+                            </swiperModules.Swiper>
 
                             {/* Custom Navigation Buttons */}
                             {products.length > 1 && (
@@ -205,7 +229,8 @@ export function ProductCarousel({
                                     </button>
                                 </>
                             )}
-                        </>
+                            </>
+                        )
                     )}
                 </div>
             </div>
