@@ -25,6 +25,11 @@ return Application::configure(basePath: dirname(__DIR__))
             CheckBanned::class,
         ]);
 
+        // Exclude Pesapal IPN from CSRF verification (called by Pesapal server)
+        $middleware->validateCsrfTokens(except: [
+            'api/v1/payments/callback/pesapal',
+        ]);
+
         // Register middleware aliases for role-based access control
         $middleware->alias([
             'role.user' => \App\Http\Middleware\EnsureUserRole::class,

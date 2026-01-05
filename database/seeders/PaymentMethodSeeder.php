@@ -69,6 +69,18 @@ class PaymentMethodSeeder extends Seeder
                 'sort_order' => 5,
             ],
             [
+                'name' => 'Pesapal',
+                'slug' => 'pesapal',
+                'type' => 'online_payment',
+                'description' => 'Pay securely with Pesapal - M-Pesa, Airtel Money, Visa, Mastercard and more',
+                'instructions' => 'You will be redirected to Pesapal to complete your payment securely.',
+                'icon' => 'pesapal',
+                'is_active' => true,
+                'is_cod' => false,
+                'sort_order' => 1, // High priority - show first
+                // Note: Config is read from .env file, not stored in database
+            ],
+            [
                 'name' => 'ক্যাশ অন ডেলিভারি',
                 'slug' => 'cod',
                 'type' => 'cod',
@@ -82,7 +94,10 @@ class PaymentMethodSeeder extends Seeder
         ];
 
         foreach ($paymentMethods as $method) {
-            PaymentMethod::create($method);
+            PaymentMethod::updateOrCreate(
+                ['slug' => $method['slug']],
+                $method
+            );
         }
     }
 }

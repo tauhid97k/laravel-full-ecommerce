@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'pesapal' => [
+        'consumer_key' => env('PESAPAL_CONSUMER_KEY'),
+        'consumer_secret' => env('PESAPAL_CONSUMER_SECRET'),
+        'base_url' => env('PESAPAL_BASE_URL', 'https://pay.pesapal.com/v3'),
+        'ipn_url' => env('PESAPAL_IPN_URL', env('APP_URL') . '/api/v1/payments/callback/pesapal'),
+        'callback_url' => env('PESAPAL_CALLBACK_URL', env('APP_URL') . '/pesapal/callback'),
+    ],
+
 ];

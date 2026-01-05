@@ -429,6 +429,8 @@ class OrderController extends Controller
 
         try {
             $orderNumbers = [];
+            $pesapalRedirectUrl = null;
+            $firstOrderNumber = null;
 
             foreach ($itemsBySeller as $sellerId => $items) {
                 // Calculate totals for this seller's items
@@ -457,6 +459,7 @@ class OrderController extends Controller
                 }
                 
                 $total = $subtotal + $shippingCost;
+                $totalInKsh = $total / 100; // Convert to KShs
 
                 // Create order
                 $order = Order::create([
@@ -498,16 +501,67 @@ class OrderController extends Controller
                 $paymentMethod = PaymentMethod::where('slug', $validated['payment_method'])->first();
 
                 // Create transaction for this order
-                Transaction::create([
+                $transaction = Transaction::create([
                     'transactionable_type' => Order::class,
                     'transactionable_id' => $order->id,
                     'payer_id' => $user->id,
                     'payee_id' => $sellerId,
                     'payment_method_id' => $paymentMethod?->id,
                     'amount' => $total,
-                    'currency' => 'BDT',
+                    'currency' => 'KES', // Kenya Shillings
                     'status' => TransactionStatus::PENDING,
                 ]);
+
+                // Handle Pesapal payment
+                if ($validated['payment_method'] === 'pesapal') {
+                    $pesapalService = app(\App\Services\PesapalService::class);
+                    
+                    // Register IPN if not already registered
+                    $ipnId = $pesapalService->registerIPN(config('services.pesapal.ipn_url'));
+                    
+                    // Prepare customer data
+                    $customerData = [
+                        'email' => $validated['email'],
+                        'phone' => $validated['phone'],
+                        'country_code' => $validated['country'] ?? 'KE',
+                        'first_name' => $validated['first_name'],
+                        'last_name' => $validated['last_name'],
+                        'address' => trim(($validated['house_number'] ?? '') . ' ' . ($validated['apartment'] ?? '')),
+                        'apartment' => $validated['apartment'] ?? '',
+                        'city' => $validated['city'],
+                        'state' => $validated['state'] ?? '',
+                        'postcode' => $validated['postcode'] ?? '',
+                    ];
+
+                    // Prepare order data for Pesapal
+                    $pesapalOrderData = $pesapalService->prepareOrderData(
+                        $order->order_number,
+                        $totalInKsh,
+                        'KES',
+                        "Order #{$order->order_number}",
+                        config('services.pesapal.callback_url') . '?OrderMerchantReference=' . $order->order_number . '&OrderTrackingId=',
+                        route('checkout.show'),
+                        $ipnId ?? '',
+                        $customerData
+                    );
+
+                    // Submit order to Pesapal
+                    $pesapalRedirectUrl = $pesapalService->submitOrder($pesapalOrderData);
+
+                    if ($pesapalRedirectUrl) {
+                        // Store first order number for redirect
+                        if (empty($firstOrderNumber)) {
+                            $firstOrderNumber = $order->order_number;
+                        }
+                        
+                        // Don't clear cart yet - will be cleared after payment
+                        // Don't commit yet - will commit after all orders are created
+                        continue;
+                    } else {
+                        // Pesapal submission failed
+                        throw new \Exception('Failed to initialize Pesapal payment. Please try again.');
+                    }
+                }
 
                 // Notify the seller about the new order
                 $seller = User::find($sellerId);
@@ -518,10 +572,15 @@ class OrderController extends Controller
                 $orderNumbers[] = $order->order_number;
             }
 
-            // Clear cart
-            $cart->clear();
-
             DB::commit();
+
+            // If Pesapal payment, redirect to Pesapal
+            if ($validated['payment_method'] === 'pesapal' && isset($pesapalRedirectUrl)) {
+                return redirect($pesapalRedirectUrl);
+            }
+
+            // Clear cart for non-Pesapal payments
+            $cart->clear();
 
             $message = count($orderNumbers) === 1
                 ? "Order #{$orderNumbers[0]} placed successfully."

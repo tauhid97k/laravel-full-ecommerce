@@ -664,6 +664,15 @@ Route::get('blogs/{blog:slug}', [BlogController::class, 'show'])->name('blogs.sh
 Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');
 Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
 
+// Pesapal Payment Routes (Web - for user redirect)
+Route::get('pesapal/callback', [\App\Http\Controllers\PesapalController::class, 'callback'])->name('pesapal.callback');
+
+// Pesapal API Routes (for IPN - matches your IPN URL structure)
+Route::prefix('api/v1/payments/callback')->group(function () {
+    Route::post('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn');
+    Route::get('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn.get'); // Support GET too
+});
+
 // Buyer Orders (authenticated users only)
 Route::middleware(['auth'])->group(function () {
     Route::get('my-orders', [OrderController::class, 'index'])->name('orders.index');
