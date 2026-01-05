@@ -25,7 +25,6 @@ export default defineConfig({
         jsx: 'automatic',
     },
     build: {
-        manifest: true,
         emptyOutDir: true,
         rollupOptions: {
             output: {
