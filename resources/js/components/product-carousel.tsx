@@ -19,10 +19,11 @@ export function ProductCarousel({
     const swiperRef = useRef<SwiperType | null>(null);
     // Initialize as true if window exists (client-side), false for SSR
     const [isClient] = useState(() => typeof window !== 'undefined');
+    const [swiperError, setSwiperError] = useState(false);
 
     // Update Swiper after it's initialized
     useEffect(() => {
-        if (isClient && swiperRef.current) {
+        if (isClient && swiperRef.current && !swiperError) {
             const timer = setTimeout(() => {
                 if (swiperRef.current) {
                     try {
@@ -31,16 +32,17 @@ export function ProductCarousel({
                         swiperRef.current.updateSize();
                     } catch (error) {
                         console.error('Swiper update error:', error);
+                        setSwiperError(true);
                     }
                 }
             }, 200);
             return () => clearTimeout(timer);
         }
-    }, [products.length, isClient]);
+    }, [products.length, isClient, swiperError]);
 
     // Handle window resize
     useEffect(() => {
-        if (!isClient) return;
+        if (!isClient || swiperError) return;
 
         const handleResize = () => {
             if (swiperRef.current) {
@@ -51,17 +53,21 @@ export function ProductCarousel({
                     }, 150);
                 } catch (error) {
                     console.error('Swiper resize error:', error);
+                    setSwiperError(true);
                 }
             }
         };
 
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
-    }, [isClient]);
+    }, [isClient, swiperError]);
 
     if (!products || products.length === 0) {
         return null;
     }
+
+    // Fallback to grid if Swiper fails or not loaded
+    const useGridFallback = swiperError || !isClient;
 
     return (
         <section className="py-12 lg:py-16">
@@ -78,57 +84,10 @@ export function ProductCarousel({
 
                 {/* Swiper Carousel Container */}
                 <div className="relative w-full">
-                    {isClient ? (
-                        <Swiper
-                            onSwiper={(swiper) => {
-                                swiperRef.current = swiper;
-                                // Force initial update after mount
-                                setTimeout(() => {
-                                    try {
-                                        swiper.update();
-                                        swiper.updateSize();
-                                    } catch (error) {
-                                        console.error('Swiper init error:', error);
-                                    }
-                                }, 200);
-                            }}
-                            modules={[Navigation]}
-                            spaceBetween={24}
-                            slidesPerView={1}
-                            breakpoints={{
-                                640: {
-                                    slidesPerView: 2,
-                                    spaceBetween: 24,
-                                },
-                                1024: {
-                                    slidesPerView: 3,
-                                    spaceBetween: 24,
-                                },
-                                1280: {
-                                    slidesPerView: 4,
-                                    spaceBetween: 24,
-                                },
-                            }}
-                            className="product-carousel-swiper"
-                            updateOnWindowResize={true}
-                            observer={true}
-                            observeParents={true}
-                            watchSlidesProgress={true}
-                            loop={false}
-                        >
+                    {useGridFallback ? (
+                        // Fallback grid layout
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                             {products.map((product, index) => (
-                                <SwiperSlide key={product.id}>
-                                    <ProductCard
-                                        product={product}
-                                        highlighted={index === 3}
-                                    />
-                                </SwiperSlide>
-                            ))}
-                        </Swiper>
-                    ) : (
-                        // Fallback grid while Swiper loads
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {products.slice(0, 4).map((product, index) => (
                                 <ProductCard
                                     key={product.id}
                                     product={product}
@@ -136,63 +95,116 @@ export function ProductCarousel({
                                 />
                             ))}
                         </div>
-                    )}
-
-                    {/* Custom Navigation Buttons */}
-                    {isClient && products.length > 1 && (
+                    ) : (
+                        // Swiper carousel
                         <>
-                            <button
-                                onClick={() => {
-                                    try {
-                                        swiperRef.current?.slidePrev();
-                                    } catch (error) {
-                                        console.error('Swiper navigation error:', error);
-                                    }
+                            <Swiper
+                                onSwiper={(swiper) => {
+                                    swiperRef.current = swiper;
+                                    // Force initial update after mount
+                                    setTimeout(() => {
+                                        try {
+                                            swiper.update();
+                                            swiper.updateSize();
+                                        } catch (error) {
+                                            console.error('Swiper init error:', error);
+                                            setSwiperError(true);
+                                        }
+                                    }, 200);
                                 }}
-                                className="swiper-button-prev-carousel absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
-                                aria-label="Previous"
-                                type="button"
-                            >
-                                <svg
-                                    className="h-6 w-6 text-gray-400"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M15 19l-7-7 7-7"
-                                    />
-                                </svg>
-                            </button>
-                            <button
-                                onClick={() => {
-                                    try {
-                                        swiperRef.current?.slideNext();
-                                    } catch (error) {
-                                        console.error('Swiper navigation error:', error);
-                                    }
+                                modules={[Navigation]}
+                                spaceBetween={24}
+                                slidesPerView={1}
+                                breakpoints={{
+                                    640: {
+                                        slidesPerView: 2,
+                                        spaceBetween: 24,
+                                    },
+                                    1024: {
+                                        slidesPerView: 3,
+                                        spaceBetween: 24,
+                                    },
+                                    1280: {
+                                        slidesPerView: 4,
+                                        spaceBetween: 24,
+                                    },
                                 }}
-                                className="swiper-button-next-carousel absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
-                                aria-label="Next"
-                                type="button"
+                                className="product-carousel-swiper"
+                                updateOnWindowResize={true}
+                                observer={true}
+                                observeParents={true}
+                                watchSlidesProgress={true}
+                                loop={false}
                             >
-                                <svg
-                                    className="h-6 w-6 text-[#6D182F]"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M9 5l7 7-7 7"
-                                    />
-                                </svg>
-                            </button>
+                                {products.map((product, index) => (
+                                    <SwiperSlide key={product.id}>
+                                        <ProductCard
+                                            product={product}
+                                            highlighted={index === 3}
+                                        />
+                                    </SwiperSlide>
+                                ))}
+                            </Swiper>
+
+                            {/* Custom Navigation Buttons */}
+                            {products.length > 1 && (
+                                <>
+                                    <button
+                                        onClick={() => {
+                                            try {
+                                                swiperRef.current?.slidePrev();
+                                            } catch (error) {
+                                                console.error('Swiper navigation error:', error);
+                                                setSwiperError(true);
+                                            }
+                                        }}
+                                        className="swiper-button-prev-carousel absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                        aria-label="Previous"
+                                        type="button"
+                                    >
+                                        <svg
+                                            className="h-6 w-6 text-gray-400"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M15 19l-7-7 7-7"
+                                            />
+                                        </svg>
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            try {
+                                                swiperRef.current?.slideNext();
+                                            } catch (error) {
+                                                console.error('Swiper navigation error:', error);
+                                                setSwiperError(true);
+                                            }
+                                        }}
+                                        className="swiper-button-next-carousel absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                        aria-label="Next"
+                                        type="button"
+                                    >
+                                        <svg
+                                            className="h-6 w-6 text-[#6D182F]"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M9 5l7 7-7 7"
+                                            />
+                                        </svg>
+                                    </button>
+                                </>
+                            )}
                         </>
                     )}
                 </div>

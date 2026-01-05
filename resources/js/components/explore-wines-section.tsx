@@ -18,6 +18,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     const swiperRef = useRef<SwiperType | null>(null);
     // Initialize as true if window exists (client-side), false for SSR
     const [isClient] = useState(() => typeof window !== 'undefined');
+    const [swiperError, setSwiperError] = useState(false);
 
     // Filter products based on active filter - memoized for performance
     const filteredProducts = useMemo(() => {
@@ -49,7 +50,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
     // Update Swiper when filter changes
     useEffect(() => {
-        if (isClient && swiperRef.current) {
+        if (isClient && swiperRef.current && !swiperError) {
             const timer = setTimeout(() => {
                 if (swiperRef.current) {
                     try {
@@ -59,16 +60,17 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                         swiperRef.current.updateSize();
                     } catch (error) {
                         console.error('Swiper update error:', error);
+                        setSwiperError(true);
                     }
                 }
             }, 300);
             return () => clearTimeout(timer);
         }
-    }, [activeFilter, filteredProducts.length, isClient]);
+    }, [activeFilter, filteredProducts.length, isClient, swiperError]);
 
     // Handle window resize
     useEffect(() => {
-        if (!isClient) return;
+        if (!isClient || swiperError) return;
 
         const handleResize = () => {
             if (swiperRef.current) {
@@ -79,13 +81,14 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                     }, 150);
                 } catch (error) {
                     console.error('Swiper resize error:', error);
+                    setSwiperError(true);
                 }
             }
         };
 
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
-    }, [isClient]);
+    }, [isClient, swiperError]);
 
     const filters: Array<{ key: FilterType; label: string }> = [
         { key: 'all', label: 'All Wines' },
@@ -104,6 +107,9 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     const handleFilterClick = (filterKey: FilterType) => {
         setActiveFilter(filterKey);
     };
+
+    // Fallback to grid if Swiper fails or not loaded
+    const useGridFallback = swiperError || !isClient;
 
     return (
         <section className="pb-12 lg:pb-16">
@@ -133,117 +139,123 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                     </div>
                 </div>
 
-                {/* Swiper Carousel Container */}
+                {/* Products Display */}
                 {filteredProducts.length > 0 ? (
                     <div className="relative mb-8 w-full">
-                        {isClient ? (
-                            <Swiper
-                                onSwiper={(swiper) => {
-                                    swiperRef.current = swiper;
-                                    // Force initial update after mount
-                                    setTimeout(() => {
-                                        try {
-                                            swiper.update();
-                                            swiper.updateSize();
-                                        } catch (error) {
-                                            console.error('Swiper init error:', error);
-                                        }
-                                    }, 200);
-                                }}
-                                modules={[Navigation]}
-                                spaceBetween={24}
-                                slidesPerView={1}
-                                breakpoints={{
-                                    640: {
-                                        slidesPerView: 2,
-                                        spaceBetween: 24,
-                                    },
-                                    1024: {
-                                        slidesPerView: 3,
-                                        spaceBetween: 24,
-                                    },
-                                    1280: {
-                                        slidesPerView: 4,
-                                        spaceBetween: 24,
-                                    },
-                                }}
-                                className="explore-wines-swiper"
-                                updateOnWindowResize={true}
-                                observer={true}
-                                observeParents={true}
-                                watchSlidesProgress={true}
-                                loop={false}
-                            >
+                        {useGridFallback ? (
+                            // Fallback grid layout
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                                 {filteredProducts.map((product) => (
-                                    <SwiperSlide key={product.id}>
-                                        <ProductCard product={product} />
-                                    </SwiperSlide>
-                                ))}
-                            </Swiper>
-                        ) : (
-                            // Fallback grid while Swiper loads
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                                {filteredProducts.slice(0, 4).map((product) => (
                                     <ProductCard key={product.id} product={product} />
                                 ))}
                             </div>
-                        )}
-
-                        {/* Custom Navigation Buttons */}
-                        {isClient && filteredProducts.length > 1 && (
+                        ) : (
+                            // Swiper carousel
                             <>
-                                <button
-                                    onClick={() => {
-                                        try {
-                                            swiperRef.current?.slidePrev();
-                                        } catch (error) {
-                                            console.error('Swiper navigation error:', error);
-                                        }
+                                <Swiper
+                                    onSwiper={(swiper) => {
+                                        swiperRef.current = swiper;
+                                        // Force initial update after mount
+                                        setTimeout(() => {
+                                            try {
+                                                swiper.update();
+                                                swiper.updateSize();
+                                            } catch (error) {
+                                                console.error('Swiper init error:', error);
+                                                setSwiperError(true);
+                                            }
+                                        }, 200);
                                     }}
-                                    className="swiper-button-prev-explore absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
-                                    aria-label="Previous"
-                                    type="button"
-                                >
-                                    <svg
-                                        className="h-6 w-6 text-gray-400"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M15 19l-7-7 7-7"
-                                        />
-                                    </svg>
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        try {
-                                            swiperRef.current?.slideNext();
-                                        } catch (error) {
-                                            console.error('Swiper navigation error:', error);
-                                        }
+                                    modules={[Navigation]}
+                                    spaceBetween={24}
+                                    slidesPerView={1}
+                                    breakpoints={{
+                                        640: {
+                                            slidesPerView: 2,
+                                            spaceBetween: 24,
+                                        },
+                                        1024: {
+                                            slidesPerView: 3,
+                                            spaceBetween: 24,
+                                        },
+                                        1280: {
+                                            slidesPerView: 4,
+                                            spaceBetween: 24,
+                                        },
                                     }}
-                                    className="swiper-button-next-explore absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
-                                    aria-label="Next"
-                                    type="button"
+                                    className="explore-wines-swiper"
+                                    updateOnWindowResize={true}
+                                    observer={true}
+                                    observeParents={true}
+                                    watchSlidesProgress={true}
+                                    loop={false}
                                 >
-                                    <svg
-                                        className="h-6 w-6 text-[#6D182F]"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M9 5l7 7-7 7"
-                                        />
-                                    </svg>
-                                </button>
+                                    {filteredProducts.map((product) => (
+                                        <SwiperSlide key={product.id}>
+                                            <ProductCard product={product} />
+                                        </SwiperSlide>
+                                    ))}
+                                </Swiper>
+
+                                {/* Custom Navigation Buttons */}
+                                {filteredProducts.length > 1 && (
+                                    <>
+                                        <button
+                                            onClick={() => {
+                                                try {
+                                                    swiperRef.current?.slidePrev();
+                                                } catch (error) {
+                                                    console.error('Swiper navigation error:', error);
+                                                    setSwiperError(true);
+                                                }
+                                            }}
+                                            className="swiper-button-prev-explore absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                            aria-label="Previous"
+                                            type="button"
+                                        >
+                                            <svg
+                                                className="h-6 w-6 text-gray-400"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M15 19l-7-7 7-7"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            onClick={() => {
+                                                try {
+                                                    swiperRef.current?.slideNext();
+                                                } catch (error) {
+                                                    console.error('Swiper navigation error:', error);
+                                                    setSwiperError(true);
+                                                }
+                                            }}
+                                            className="swiper-button-next-explore absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/90 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                                            aria-label="Next"
+                                            type="button"
+                                        >
+                                            <svg
+                                                className="h-6 w-6 text-[#6D182F]"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                viewBox="0 0 24 24"
+                                            >
+                                                <path
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    strokeWidth={2}
+                                                    d="M9 5l7 7-7 7"
+                                                />
+                                            </svg>
+                                        </button>
+                                    </>
+                                )}
                             </>
                         )}
                     </div>

@@ -24,4 +24,19 @@ export default defineConfig({
     esbuild: {
         jsx: 'automatic',
     },
+    build: {
+        manifest: true,
+        emptyOutDir: true,
+        rollupOptions: {
+            output: {
+                entryFileNames: 'assets/[name]-[hash].js',
+                chunkFileNames: 'assets/[name]-[hash].js',
+                assetFileNames: 'assets/[name]-[hash].[ext]',
+            },
+        },
+        chunkSizeWarningLimit: 1000,
+    },
+    ssr: {
+        noExternal: ['swiper'], // Ensure Swiper is bundled in SSR
+    },
 });
