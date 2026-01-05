@@ -61,8 +61,10 @@ class UserProfileController extends Controller
         }
 
         $user->save();
+        $user->load('media');
 
-        return back()->with('success', 'Profile updated successfully.');
+        // Return updated user data
+        return redirect()->route('user.profile')->with('success', 'Profile updated successfully.');
     }
 }
 

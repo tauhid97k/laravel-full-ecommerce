@@ -11,7 +11,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { home, logout } from '@/routes';
 import { Link, usePage } from '@inertiajs/react';
-import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Bell, HelpCircle, LogOut, MessageCircle } from 'lucide-react';
+import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Bell, HelpCircle, LogOut } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
 import { useEffect, useState } from 'react';
 import { type SharedData } from '@/types';
 
@@ -112,7 +113,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                         {/* WhatsApp */}
                         <div className="hidden items-center gap-2 md:flex">
                             <div className="flex items-center gap-2 rounded-full p-2">
-                                <MessageCircle className="size-8 text-green-600" />
+                                <FaWhatsapp className="size-8 text-green-600" />
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-xs text-white">

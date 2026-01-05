@@ -52,11 +52,16 @@ const statusColors: Record<string, string> = {
 
 export default function UserOrders({ orders, filters, statuses }: UserOrdersProps) {
     const handleStatusFilter = (value: string) => {
-        router.get('/user/orders', { status: value || '' }, {
+        // Convert "all" to empty string for the filter
+        const statusValue = value === 'all' ? '' : value;
+        router.get('/user/orders', { status: statusValue }, {
             preserveState: true,
             preserveScroll: true,
         });
     };
+
+    // Convert empty string to "all" for the Select value
+    const selectValue = filters.status || 'all';
 
     return (
         <UserLayout>
@@ -68,12 +73,12 @@ export default function UserOrders({ orders, filters, statuses }: UserOrdersProp
                         <h1 className="text-3xl font-bold text-gray-900">My Orders</h1>
                         <p className="mt-2 text-gray-600">View and track your orders.</p>
                     </div>
-                    <Select value={filters.status} onValueChange={handleStatusFilter}>
+                    <Select value={selectValue} onValueChange={handleStatusFilter}>
                         <SelectTrigger className="w-[180px]">
                             <SelectValue placeholder="Filter by status" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="">All Orders</SelectItem>
+                            <SelectItem value="all">All Orders</SelectItem>
                             {statuses.map((status) => (
                                 <SelectItem key={status.value} value={status.value}>
                                     {status.label}

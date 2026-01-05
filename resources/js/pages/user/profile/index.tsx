@@ -1,11 +1,12 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, router } from '@inertiajs/react';
 import UserLayout from '@/layouts/user-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User, Mail, UserCircle, FileText } from 'lucide-react';
+import { User, Mail, UserCircle, FileText, Upload, X, Camera } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 
 interface UserProfileProps {
     user: {
@@ -20,6 +21,10 @@ interface UserProfileProps {
 }
 
 export default function UserProfile({ user: initialUser }: UserProfileProps) {
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [currentAvatar, setCurrentAvatar] = useState<string | null>(initialUser.avatar || null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
     const { data, setData, put, processing, errors, recentlySuccessful } = useForm({
         name: initialUser.name,
         email: initialUser.email,
@@ -30,12 +35,68 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
         avatar: null as File | null,
     });
 
+    // Update current avatar when initialUser changes (after successful save)
+    useEffect(() => {
+        if (initialUser.avatar) {
+            setCurrentAvatar(initialUser.avatar);
+        }
+    }, [initialUser.avatar]);
+
+    // Create preview when file is selected
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setData('avatar', file);
+            
+            // Create preview URL
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setPreviewUrl(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    // Remove preview and reset file input
+    const handleRemovePreview = () => {
+        setPreviewUrl(null);
+        setData('avatar', null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        
+        // Ensure required fields are not empty (fallback to initial values)
+        if (!data.name || data.name.trim() === '') {
+            setData('name', initialUser.name);
+        }
+        if (!data.email || data.email.trim() === '') {
+            setData('email', initialUser.email);
+        }
+
+        // Submit with FormData - Inertia will include all form data
         put('/user/profile', {
             forceFormData: true,
+            preserveScroll: true,
+            onSuccess: (page: any) => {
+                // Clear preview after successful save
+                setPreviewUrl(null);
+                // Reset password fields
+                setData('password', '');
+                setData('password_confirmation', '');
+                // Update current avatar from the response
+                if (page.props.user?.avatar) {
+                    setCurrentAvatar(page.props.user.avatar);
+                }
+            },
         });
     };
+
+    // Determine which image to show: preview > current avatar > fallback
+    const displayImage = previewUrl || currentAvatar;
 
     return (
         <UserLayout>
@@ -52,28 +113,76 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                         {/* Profile Picture */}
                         <Card>
                             <CardHeader>
-                                <CardTitle>Profile Picture</CardTitle>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Camera className="h-5 w-5" />
+                                    Profile Picture
+                                </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <div className="flex items-center gap-4">
-                                    <Avatar className="h-24 w-24">
-                                        <AvatarImage src={initialUser.avatar} alt={initialUser.name} />
-                                        <AvatarFallback className="bg-primary text-white text-2xl">
-                                            {initialUser.name.charAt(0).toUpperCase()}
-                                        </AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <Label htmlFor="avatar">Change Avatar</Label>
-                                        <Input
-                                            id="avatar"
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={(e) => setData('avatar', e.target.files?.[0] || null)}
-                                            className="mt-1"
-                                        />
-                                        <p className="text-sm text-muted-foreground mt-1">
-                                            JPG, PNG or WEBP. Max size 2MB.
-                                        </p>
+                                <div className="flex flex-col items-center gap-6">
+                                    {/* Avatar Preview */}
+                                    <div className="relative group">
+                                        <Avatar className="h-32 w-32 border-4 border-gray-200 shadow-lg">
+                                            <AvatarImage 
+                                                src={displayImage || undefined} 
+                                                alt={initialUser.name}
+                                                className="object-cover"
+                                            />
+                                            <AvatarFallback className="bg-gradient-to-br from-[#6D182F] to-[#8B2A3C] text-white text-4xl font-bold">
+                                                {initialUser.name.charAt(0).toUpperCase()}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        {previewUrl && (
+                                            <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Button
+                                                    type="button"
+                                                    variant="destructive"
+                                                    size="icon"
+                                                    className="h-8 w-8"
+                                                    onClick={handleRemovePreview}
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Upload Section */}
+                                    <div className="w-full space-y-3">
+                                        <div className="relative">
+                                            <Input
+                                                ref={fileInputRef}
+                                                id="avatar"
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleFileChange}
+                                                className="hidden"
+                                            />
+                                            <Label
+                                                htmlFor="avatar"
+                                                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-[#6D182F] hover:bg-gray-50 transition-colors"
+                                            >
+                                                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                                    <Upload className="w-10 h-10 mb-3 text-gray-400" />
+                                                    <p className="mb-2 text-sm text-gray-500">
+                                                        <span className="font-semibold text-[#6D182F]">Click to upload</span> or drag and drop
+                                                    </p>
+                                                    <p className="text-xs text-gray-500">
+                                                        JPG, PNG or WEBP (MAX. 2MB)
+                                                    </p>
+                                                </div>
+                                            </Label>
+                                        </div>
+                                        {previewUrl && (
+                                            <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
+                                                <p className="text-sm text-green-800 font-medium">
+                                                    ✓ Image selected. Click "Save Changes" to update.
+                                                </p>
+                                            </div>
+                                        )}
+                                        {errors.avatar && (
+                                            <p className="text-sm text-red-600">{errors.avatar}</p>
+                                        )}
                                     </div>
                                 </div>
                             </CardContent>
