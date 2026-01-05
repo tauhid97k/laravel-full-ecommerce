@@ -2,18 +2,20 @@ import { useState, useEffect } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { ProductCard } from '@/components/product-card';
-import { X, ShoppingCart, Minus, Plus, Trash2 } from 'lucide-react';
+import { X, ShoppingCart, Minus, Plus, Trash2, Calendar, MapPin, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { type Product } from '@/types/models';
 
 interface CartItem {
     id: number;
-    product_id: number;
+    product_id: number | null;
+    event_id: number | null;
     quantity: number;
     unit_price: number;
     formatted_unit_price: string;
     total: number;
     formatted_total: string;
+    type: 'product' | 'event';
     product: {
         id: number;
         name: string;
@@ -21,6 +23,19 @@ interface CartItem {
         formatted_price: string;
         featured_image_url: string | null;
         stock_count: number;
+    } | null;
+    event: {
+        id: number;
+        title: string;
+        slug: string;
+        formatted_price_per_ticket: string;
+        event_date: string;
+        start_time: string;
+        end_time: string;
+        location: string;
+        venue: string | null;
+        available_tickets: number | null;
+        featured_image_url: string | null;
     } | null;
 }
 
@@ -124,7 +139,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                     })
                     .catch(() => {});
 
-                toast.success('Product removed from cart');
+                toast.success('Item removed from cart');
                 
                 // Reload cart data
                 router.reload({ only: ['cart'] });
@@ -136,6 +151,19 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
         } finally {
             setIsUpdating(prev => ({ ...prev, [itemId]: false }));
         }
+    };
+
+    const formatDate = (dateString: string) => {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+
+    const formatTime = (timeString: string) => {
+        const [hours, minutes] = timeString.split(':');
+        const hour = parseInt(hours);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const displayHour = hour % 12 || 12;
+        return `${displayHour}:${minutes} ${ampm}`;
     };
 
     return (
@@ -173,7 +201,8 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                         <div className="space-y-4">
                             {items.map((item) => (
                                 <div key={item.id} className="flex gap-4 pb-4 border-b last:border-b-0">
-                                    {item.product && (
+                                    {/* Product Item */}
+                                    {item.type === 'product' && item.product && (
                                         <>
                                             <Link
                                                 href={`/products/${item.product.slug}`}
@@ -216,6 +245,88 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                                                         <button
                                                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                                                             disabled={isUpdating[item.id] || item.quantity >= (item.product?.stock_count || 0)}
+                                                            className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                        >
+                                                            <Plus className="h-4 w-4" />
+                                                        </button>
+                                                    </div>
+                                                    
+                                                    <button
+                                                        onClick={() => removeItem(item.id)}
+                                                        disabled={isUpdating[item.id]}
+                                                        className="text-red-600 hover:text-red-700 disabled:opacity-50"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </button>
+                                                </div>
+                                                
+                                                <p className="text-sm font-semibold text-gray-900 mt-2">
+                                                    {item.formatted_total}
+                                                </p>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {/* Event Item */}
+                                    {item.type === 'event' && item.event && (
+                                        <>
+                                            <Link
+                                                href={`/events/${item.event.slug}`}
+                                                onClick={onClose}
+                                                className="flex-shrink-0"
+                                            >
+                                                <img
+                                                    src={item.event.featured_image_url || '/images/placeholder.png'}
+                                                    alt={item.event.title}
+                                                    className="w-20 h-20 object-cover rounded"
+                                                />
+                                            </Link>
+                                            <div className="flex-1 min-w-0">
+                                                <Link
+                                                    href={`/events/${item.event.slug}`}
+                                                    onClick={onClose}
+                                                    className="block"
+                                                >
+                                                    <h3 className="font-semibold text-gray-900 truncate hover:text-[#6D182F]">
+                                                        {item.event.title}
+                                                    </h3>
+                                                </Link>
+                                                <div className="text-xs text-gray-600 mt-1 space-y-1">
+                                                    <div className="flex items-center gap-1">
+                                                        <Calendar className="h-3 w-3" />
+                                                        <span>{formatDate(item.event.event_date)}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                        <Clock className="h-3 w-3" />
+                                                        <span>{formatTime(item.event.start_time)} - {formatTime(item.event.end_time)}</span>
+                                                    </div>
+                                                    {item.event.venue && (
+                                                        <div className="flex items-center gap-1">
+                                                            <MapPin className="h-3 w-3" />
+                                                            <span>{item.event.venue}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <p className="text-sm text-gray-600 mt-1">
+                                                    {item.event.formatted_price_per_ticket} per ticket
+                                                </p>
+                                                
+                                                {/* Quantity Controls */}
+                                                <div className="flex items-center gap-4 mt-3">
+                                                    <div className="flex items-center gap-2 border border-gray-300 rounded-md">
+                                                        <button
+                                                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                            disabled={isUpdating[item.id]}
+                                                            className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                        >
+                                                            <Minus className="h-4 w-4" />
+                                                        </button>
+                                                        <span className="w-8 text-center text-sm font-medium">
+                                                            {item.quantity}
+                                                        </span>
+                                                        <button
+                                                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                            disabled={isUpdating[item.id] || (item.event.available_tickets !== null && item.quantity >= item.event.available_tickets)}
                                                             className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                                         >
                                                             <Plus className="h-4 w-4" />
@@ -285,4 +396,3 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
         </>
     );
 }
-

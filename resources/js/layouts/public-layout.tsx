@@ -6,12 +6,14 @@ import { type PropsWithChildren, useState, useEffect } from 'react';
 interface CartData {
     items: Array<{
         id: number;
-        product_id: number;
+        product_id: number | null;
+        event_id: number | null;
         quantity: number;
         unit_price: number;
         formatted_unit_price: string;
         total: number;
         formatted_total: string;
+        type: 'product' | 'event';
         product: {
             id: number;
             name: string;
@@ -19,6 +21,19 @@ interface CartData {
             formatted_price: string;
             featured_image_url: string | null;
             stock_count: number;
+        } | null;
+        event: {
+            id: number;
+            title: string;
+            slug: string;
+            formatted_price_per_ticket: string;
+            event_date: string;
+            start_time: string;
+            end_time: string;
+            location: string;
+            venue: string | null;
+            available_tickets: number | null;
+            featured_image_url: string | null;
         } | null;
     }>;
     formatted_subtotal: string;

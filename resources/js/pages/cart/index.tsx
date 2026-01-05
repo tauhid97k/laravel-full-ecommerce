@@ -4,18 +4,20 @@ import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product } from '@/types/models';
-import { useState } from 'react';
-import { Minus, Plus, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Minus, Plus, Trash2, ChevronLeft, ChevronRight, Calendar, MapPin, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface CartItem {
     id: number;
-    product_id: number;
+    product_id: number | null;
+    event_id: number | null;
     quantity: number;
     unit_price: number;
     formatted_unit_price: string;
     total: number;
     formatted_total: string;
+    type: 'product' | 'event';
     product: {
         id: number;
         name: string;
@@ -24,6 +26,19 @@ interface CartItem {
         featured_image_url: string | null;
         stock_count: number;
         categories?: Array<{ id: number; name: string; slug: string }>;
+    } | null;
+    event: {
+        id: number;
+        title: string;
+        slug: string;
+        formatted_price_per_ticket: string;
+        event_date: string;
+        start_time: string;
+        end_time: string;
+        location: string;
+        venue: string | null;
+        available_tickets: number | null;
+        featured_image_url: string | null;
     } | null;
 }
 
@@ -50,6 +65,10 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
     const [isUpdating, setIsUpdating] = useState<Record<number, boolean>>({});
     const [topRatedRef, setTopRatedRef] = useState<HTMLDivElement | null>(null);
     const [browsingHistoryRef, setBrowsingHistoryRef] = useState<HTMLDivElement | null>(null);
+
+    // Separate products and events
+    const productItems = useMemo(() => items.filter(item => item.type === 'product'), [items]);
+    const eventItems = useMemo(() => items.filter(item => item.type === 'event'), [items]);
 
     const updateQuantity = async (itemId: number, newQuantity: number) => {
         if (newQuantity < 1) {
@@ -125,7 +144,7 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                     })
                     .catch(() => {});
 
-                toast.success('Product removed from cart');
+                toast.success('Item removed from cart');
                 router.reload({ only: ['cart'] });
             } else {
                 toast.error(data.message || 'Failed to remove item');
@@ -137,6 +156,19 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
         }
     };
 
+    const formatDate = (dateString: string) => {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+
+    const formatTime = (timeString: string) => {
+        const [hours, minutes] = timeString.split(':');
+        const hour = parseInt(hours);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const displayHour = hour % 12 || 12;
+        return `${displayHour}:${minutes} ${ampm}`;
+    };
+
     const scrollCarousel = (ref: HTMLDivElement | null, direction: 'left' | 'right') => {
         if (!ref) return;
         const scrollAmount = 400;
@@ -144,6 +176,188 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
         const newScroll = direction === 'left' ? currentScroll - scrollAmount : currentScroll + scrollAmount;
         ref.scrollTo({ left: newScroll, behavior: 'smooth' });
     };
+
+    const renderProductTable = () => (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="overflow-x-auto">
+                <table className="w-full">
+                    <thead className="bg-gray-50">
+                        <tr>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Product</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Price</th>
+                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">Qty</th>
+                            <th className="px-4 py-3 text-right text-sm font-semibold text-gray-900">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                        {productItems.map((item) => (
+                            <tr key={item.id}>
+                                <td className="px-4 py-4">
+                                    {item.product && (
+                                        <div className="flex items-center gap-4">
+                                            <Link
+                                                href={`/products/${item.product.slug}`}
+                                                className="flex-shrink-0"
+                                            >
+                                                <img
+                                                    src={item.product.featured_image_url || '/images/placeholder.png'}
+                                                    alt={item.product.name}
+                                                    className="w-16 h-16 object-cover rounded"
+                                                />
+                                            </Link>
+                                            <div>
+                                                <Link
+                                                    href={`/products/${item.product.slug}`}
+                                                    className="font-medium text-gray-900 hover:text-[#6D182F]"
+                                                >
+                                                    {item.product.name}
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    )}
+                                </td>
+                                <td className="px-4 py-4 text-gray-600">
+                                    {item.formatted_unit_price}
+                                </td>
+                                <td className="px-4 py-4">
+                                    <div className="flex items-center justify-center gap-2">
+                                        <div className="flex items-center gap-2 border border-gray-300 rounded-md">
+                                            <button
+                                                onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                disabled={isUpdating[item.id]}
+                                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                <Minus className="h-4 w-4" />
+                                            </button>
+                                            <span className="w-8 text-center text-sm font-medium">
+                                                {item.quantity}
+                                            </span>
+                                            <button
+                                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                disabled={isUpdating[item.id] || item.quantity >= (item.product?.stock_count || 0)}
+                                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                <Plus className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                        <button
+                                            onClick={() => removeItem(item.id)}
+                                            disabled={isUpdating[item.id]}
+                                            className="text-red-600 hover:text-red-700 disabled:opacity-50 p-2"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </td>
+                                <td className="px-4 py-4 text-right font-semibold text-gray-900">
+                                    {item.formatted_total}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
+    const renderEventTable = () => (
+        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div className="overflow-x-auto">
+                <table className="w-full">
+                    <thead className="bg-gray-50">
+                        <tr>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Event</th>
+                            <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Price</th>
+                            <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">Tickets</th>
+                            <th className="px-4 py-3 text-right text-sm font-semibold text-gray-900">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                        {eventItems.map((item) => (
+                            <tr key={item.id}>
+                                <td className="px-4 py-4">
+                                    {item.event && (
+                                        <div className="flex items-center gap-4">
+                                            <Link
+                                                href={`/events/${item.event.slug}`}
+                                                className="flex-shrink-0"
+                                            >
+                                                <img
+                                                    src={item.event.featured_image_url || '/images/placeholder.png'}
+                                                    alt={item.event.title}
+                                                    className="w-16 h-16 object-cover rounded"
+                                                />
+                                            </Link>
+                                            <div className="flex-1">
+                                                <Link
+                                                    href={`/events/${item.event.slug}`}
+                                                    className="font-medium text-gray-900 hover:text-[#6D182F] block"
+                                                >
+                                                    {item.event.title}
+                                                </Link>
+                                                <div className="text-xs text-gray-600 mt-1 space-y-1">
+                                                    <div className="flex items-center gap-1">
+                                                        <Calendar className="h-3 w-3" />
+                                                        <span>{formatDate(item.event.event_date)}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1">
+                                                        <Clock className="h-3 w-3" />
+                                                        <span>{formatTime(item.event.start_time)} - {formatTime(item.event.end_time)}</span>
+                                                    </div>
+                                                    {item.event.venue && (
+                                                        <div className="flex items-center gap-1">
+                                                            <MapPin className="h-3 w-3" />
+                                                            <span>{item.event.venue}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </td>
+                                <td className="px-4 py-4 text-gray-600">
+                                    {item.formatted_unit_price}
+                                </td>
+                                <td className="px-4 py-4">
+                                    <div className="flex items-center justify-center gap-2">
+                                        <div className="flex items-center gap-2 border border-gray-300 rounded-md">
+                                            <button
+                                                onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                disabled={isUpdating[item.id]}
+                                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                <Minus className="h-4 w-4" />
+                                            </button>
+                                            <span className="w-8 text-center text-sm font-medium">
+                                                {item.quantity}
+                                            </span>
+                                            <button
+                                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                disabled={isUpdating[item.id] || (item.event?.available_tickets !== null && item.quantity >= (item.event.available_tickets || 0))}
+                                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                <Plus className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                        <button
+                                            onClick={() => removeItem(item.id)}
+                                            disabled={isUpdating[item.id]}
+                                            className="text-red-600 hover:text-red-700 disabled:opacity-50 p-2"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </td>
+                                <td className="px-4 py-4 text-right font-semibold text-gray-900">
+                                    {item.formatted_total}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
 
     return (
         <PublicLayout>
@@ -155,89 +369,24 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Left Column - Cart Items and Shipping */}
                     <div className="lg:col-span-2 space-y-8">
-                        {/* Cart Items Table */}
-                        {items.length > 0 ? (
-                            <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                                <div className="overflow-x-auto">
-                                    <table className="w-full">
-                                        <thead className="bg-gray-50">
-                                            <tr>
-                                                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Product</th>
-                                                <th className="px-4 py-3 text-left text-sm font-semibold text-gray-900">Price</th>
-                                                <th className="px-4 py-3 text-center text-sm font-semibold text-gray-900">Qty</th>
-                                                <th className="px-4 py-3 text-right text-sm font-semibold text-gray-900">Subtotal</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-200">
-                                            {items.map((item) => (
-                                                <tr key={item.id}>
-                                                    <td className="px-4 py-4">
-                                                        {item.product && (
-                                                            <div className="flex items-center gap-4">
-                                                                <Link
-                                                                    href={`/products/${item.product.slug}`}
-                                                                    className="flex-shrink-0"
-                                                                >
-                                                                    <img
-                                                                        src={item.product.featured_image_url || '/images/placeholder.png'}
-                                                                        alt={item.product.name}
-                                                                        className="w-16 h-16 object-cover rounded"
-                                                                    />
-                                                                </Link>
-                                                                <div>
-                                                                    <Link
-                                                                        href={`/products/${item.product.slug}`}
-                                                                        className="font-medium text-gray-900 hover:text-[#6D182F]"
-                                                                    >
-                                                                        {item.product.name}
-                                                                    </Link>
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </td>
-                                                    <td className="px-4 py-4 text-gray-600">
-                                                        {item.formatted_unit_price}
-                                                    </td>
-                                                    <td className="px-4 py-4">
-                                                        <div className="flex items-center justify-center gap-2">
-                                                            <div className="flex items-center gap-2 border border-gray-300 rounded-md">
-                                                                <button
-                                                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                                                    disabled={isUpdating[item.id]}
-                                                                    className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                                                >
-                                                                    <Minus className="h-4 w-4" />
-                                                                </button>
-                                                                <span className="w-8 text-center text-sm font-medium">
-                                                                    {item.quantity}
-                                                                </span>
-                                                                <button
-                                                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                                                    disabled={isUpdating[item.id] || item.quantity >= (item.product?.stock_count || 0)}
-                                                                    className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                                                >
-                                                                    <Plus className="h-4 w-4" />
-                                                                </button>
-                                                            </div>
-                                                            <button
-                                                                onClick={() => removeItem(item.id)}
-                                                                disabled={isUpdating[item.id]}
-                                                                className="text-red-600 hover:text-red-700 disabled:opacity-50 p-2"
-                                                            >
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-4 py-4 text-right font-semibold text-gray-900">
-                                                        {item.formatted_total}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                        {/* Products Table */}
+                        {productItems.length > 0 && (
+                            <div>
+                                <h2 className="text-xl font-bold text-gray-900 mb-4">Products</h2>
+                                {renderProductTable()}
                             </div>
-                        ) : (
+                        )}
+
+                        {/* Events Table */}
+                        {eventItems.length > 0 && (
+                            <div>
+                                <h2 className="text-xl font-bold text-gray-900 mb-4">Events</h2>
+                                {renderEventTable()}
+                            </div>
+                        )}
+
+                        {/* Empty Cart Message */}
+                        {items.length === 0 && (
                             <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
                                 <p className="text-gray-600 mb-4">Your cart is empty</p>
                                 <Button
@@ -250,91 +399,93 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                         )}
 
                         {/* Estimate Shipping Section */}
-                        <div className="bg-white rounded-lg border border-gray-200 p-6">
-                            <h2 className="text-xl font-bold text-gray-900 mb-2">Estimate Shipping</h2>
-                            <p className="text-sm text-gray-600 mb-4">
-                                Get an instant shipping quote before you place your order.
-                            </p>
-                            
-                            <div className="space-y-3">
-                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
-                                    <input
-                                        type="radio"
-                                        name="shipping"
-                                        value="free_delivery"
-                                        checked={selectedShipping === 'free_delivery'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
-                                        className="mt-1"
-                                    />
-                                    <div className="flex-1">
-                                        <span className="font-medium text-gray-900 block">
-                                            FREE DELIVERY in Nairobi for orders above KShs 6,000
-                                        </span>
-                                    </div>
-                                </label>
+                        {items.length > 0 && (
+                            <div className="bg-white rounded-lg border border-gray-200 p-6">
+                                <h2 className="text-xl font-bold text-gray-900 mb-2">Estimate Shipping</h2>
+                                <p className="text-sm text-gray-600 mb-4">
+                                    Get an instant shipping quote before you place your order.
+                                </p>
+                                
+                                <div className="space-y-3">
+                                    <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                        <input
+                                            type="radio"
+                                            name="shipping"
+                                            value="free_delivery"
+                                            checked={selectedShipping === 'free_delivery'}
+                                            onChange={(e) => setSelectedShipping(e.target.value)}
+                                            className="mt-1"
+                                        />
+                                        <div className="flex-1">
+                                            <span className="font-medium text-gray-900 block">
+                                                FREE DELIVERY in Nairobi for orders above KShs 6,000
+                                            </span>
+                                        </div>
+                                    </label>
 
-                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
-                                    <input
-                                        type="radio"
-                                        name="shipping"
-                                        value="store_pickup"
-                                        checked={selectedShipping === 'store_pickup'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
-                                        className="mt-1"
-                                    />
-                                    <div className="flex-1">
-                                        <span className="font-medium text-gray-900 block">
-                                            FREE Store Pickup at KINMA, Towers 10AM - 7PM
-                                        </span>
-                                        <span className="text-sm text-gray-600">
-                                            You may also send your own rider.
-                                        </span>
-                                    </div>
-                                </label>
+                                    <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                        <input
+                                            type="radio"
+                                            name="shipping"
+                                            value="store_pickup"
+                                            checked={selectedShipping === 'store_pickup'}
+                                            onChange={(e) => setSelectedShipping(e.target.value)}
+                                            className="mt-1"
+                                        />
+                                        <div className="flex-1">
+                                            <span className="font-medium text-gray-900 block">
+                                                FREE Store Pickup at KINMA, Towers 10AM - 7PM
+                                            </span>
+                                            <span className="text-sm text-gray-600">
+                                                You may also send your own rider.
+                                            </span>
+                                        </div>
+                                    </label>
 
-                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
-                                    <input
-                                        type="radio"
-                                        name="shipping"
-                                        value="flat_rate"
-                                        checked={selectedShipping === 'flat_rate'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
-                                        className="mt-1"
-                                    />
-                                    <div className="flex-1">
-                                        <span className="font-medium text-gray-900 block">
-                                            KShs 300 Flat Rate Delivery Charge
-                                        </span>
-                                        <span className="text-sm text-gray-600">
-                                            For orders below KShs 6,000 in Woodbrook, Nairobi CBD, Kileleshwa, Lavington, Karen, Funlands, Kilimani Rd, Githurai, Roysambu, Upper Hill, City Stadium, KNH, South B, Ngara, Industrial Area, Thika Rd. For other locations, Call/WhatsApp 0700000000
-                                        </span>
-                                    </div>
-                                </label>
+                                    <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                        <input
+                                            type="radio"
+                                            name="shipping"
+                                            value="flat_rate"
+                                            checked={selectedShipping === 'flat_rate'}
+                                            onChange={(e) => setSelectedShipping(e.target.value)}
+                                            className="mt-1"
+                                        />
+                                        <div className="flex-1">
+                                            <span className="font-medium text-gray-900 block">
+                                                KShs 300 Flat Rate Delivery Charge
+                                            </span>
+                                            <span className="text-sm text-gray-600">
+                                                For orders below KShs 6,000 in Woodbrook, Nairobi CBD, Kileleshwa, Lavington, Karen, Funlands, Kilimani Rd, Githurai, Roysambu, Upper Hill, City Stadium, KNH, South B, Ngara, Industrial Area, Thika Rd. For other locations, Call/WhatsApp 0700000000
+                                            </span>
+                                        </div>
+                                    </label>
 
-                                <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
-                                    <input
-                                        type="radio"
-                                        name="shipping"
-                                        value="countrywide"
-                                        checked={selectedShipping === 'countrywide'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
-                                        className="mt-1"
-                                    />
-                                    <div className="flex-1">
-                                        <span className="font-medium text-gray-900 block">
-                                            We deliver countrywide in Kenya
-                                        </span>
-                                        <span className="text-sm text-gray-600">
-                                            For delivery rates outside of Nairobi, please Call/WhatsApp 0700000000 so we can give you the exact rates based on your location. KShs 900.00
-                                        </span>
-                                    </div>
-                                </label>
+                                    <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
+                                        <input
+                                            type="radio"
+                                            name="shipping"
+                                            value="countrywide"
+                                            checked={selectedShipping === 'countrywide'}
+                                            onChange={(e) => setSelectedShipping(e.target.value)}
+                                            className="mt-1"
+                                        />
+                                        <div className="flex-1">
+                                            <span className="font-medium text-gray-900 block">
+                                                We deliver countrywide in Kenya
+                                            </span>
+                                            <span className="text-sm text-gray-600">
+                                                For delivery rates outside of Nairobi, please Call/WhatsApp 0700000000 so we can give you the exact rates based on your location. KShs 900.00
+                                            </span>
+                                        </div>
+                                    </label>
+                                </div>
+
+                                <p className="text-sm text-gray-600 mt-4">
+                                    Shipping options will be updated during checkout.
+                                </p>
                             </div>
-
-                            <p className="text-sm text-gray-600 mt-4">
-                                Shipping options will be updated during checkout.
-                            </p>
-                        </div>
+                        )}
                     </div>
 
                     {/* Right Column - Cart Summary */}
@@ -488,4 +639,3 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
         </PublicLayout>
     );
 }
-
