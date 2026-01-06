@@ -387,21 +387,32 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                         </div>
                         <Button
                             asChild
-                            className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white py-6 text-lg"
+                            className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white py-6 text-lg font-semibold"
                         >
-                            <Link href="/cart" onClick={onClose}>
-                                View Cart
+                            <Link href="/checkout" onClick={onClose}>
+                                Proceed to Checkout
                             </Link>
                         </Button>
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="w-full border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white"
-                        >
-                            <Link href="/shop" onClick={onClose}>
-                                Continue Shopping
-                            </Link>
-                        </Button>
+                        <div className="flex gap-2">
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="flex-1 border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white"
+                            >
+                                <Link href="/cart" onClick={onClose}>
+                                    View Cart
+                                </Link>
+                            </Button>
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-100"
+                            >
+                                <Link href="/shop" onClick={onClose}>
+                                    Continue Shopping
+                                </Link>
+                            </Button>
+                        </div>
                     </div>
                 )}
             </div>

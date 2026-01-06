@@ -431,6 +431,13 @@ class OrderController extends Controller
             $orderNumbers = [];
             $pesapalRedirectUrl = null;
             $firstOrderNumber = null;
+            $isPesapalPayment = ($validated['payment_method'] === 'pesapal' || $validated['payment_method'] === 'mpesa');
+
+            \Log::info('Starting checkout process', [
+                'payment_method' => $validated['payment_method'],
+                'is_pesapal_payment' => $isPesapalPayment,
+                'sellers_count' => $itemsBySeller->count(),
+            ]);
 
             foreach ($itemsBySeller as $sellerId => $items) {
                 // Calculate totals for this seller's items
@@ -512,12 +519,42 @@ class OrderController extends Controller
                     'status' => TransactionStatus::PENDING,
                 ]);
 
-                // Handle Pesapal payment
-                if ($validated['payment_method'] === 'pesapal') {
+                // Handle Pesapal and M-Pesa payments (M-Pesa goes through Pesapal)
+                if ($validated['payment_method'] === 'pesapal' || $validated['payment_method'] === 'mpesa') {
+                    \Log::info('Pesapal payment detected', [
+                        'payment_method' => $validated['payment_method'],
+                        'order_number' => $order->order_number,
+                        'has_consumer_key' => !empty(config('services.pesapal.consumer_key')),
+                        'has_consumer_secret' => !empty(config('services.pesapal.consumer_secret')),
+                    ]);
+                    
+                    // Check if Pesapal credentials are configured
+                    if (empty(config('services.pesapal.consumer_key')) || empty(config('services.pesapal.consumer_secret'))) {
+                        \Log::error('Pesapal: Credentials not configured');
+                        throw new \Exception('Pesapal payment gateway is not configured. Please contact support.');
+                    }
+
                     $pesapalService = app(\App\Services\PesapalService::class);
+                    
+                    // Get access token first to verify credentials
+                    \Log::info('Pesapal: Attempting to get access token');
+                    $accessToken = $pesapalService->getAccessToken();
+                    if (!$accessToken) {
+                        \Log::error('Pesapal: Failed to get access token', [
+                            'order_number' => $order->order_number,
+                        ]);
+                        throw new \Exception('Unable to connect to payment gateway. Please check your Pesapal credentials or try again later.');
+                    }
+                    \Log::info('Pesapal: Access token obtained successfully');
                     
                     // Register IPN if not already registered
                     $ipnId = $pesapalService->registerIPN(config('services.pesapal.ipn_url'));
+                    if (!$ipnId) {
+                        \Log::warning('Pesapal: Failed to register IPN, continuing anyway', [
+                            'order_number' => $order->order_number,
+                        ]);
+                        // Continue without IPN - it might already be registered
+                    }
                     
                     // Prepare customer data
                     $customerData = [
@@ -554,12 +591,21 @@ class OrderController extends Controller
                             $firstOrderNumber = $order->order_number;
                         }
                         
+                        \Log::info('Pesapal: Order submitted successfully', [
+                            'order_number' => $order->order_number,
+                            'redirect_url' => $pesapalRedirectUrl,
+                        ]);
+                        
                         // Don't clear cart yet - will be cleared after payment
                         // Don't commit yet - will commit after all orders are created
                         continue;
                     } else {
                         // Pesapal submission failed
-                        throw new \Exception('Failed to initialize Pesapal payment. Please try again.');
+                        \Log::error('Pesapal: Failed to submit order', [
+                            'order_number' => $order->order_number,
+                            'order_data' => $pesapalOrderData,
+                        ]);
+                        throw new \Exception('Failed to initialize payment gateway. Please check your Pesapal configuration or try a different payment method.');
                     }
                 }
 
@@ -574,13 +620,54 @@ class OrderController extends Controller
 
             DB::commit();
 
-            // If Pesapal payment, redirect to Pesapal
-            if ($validated['payment_method'] === 'pesapal' && isset($pesapalRedirectUrl)) {
+            \Log::info('Checkout completed', [
+                'payment_method' => $validated['payment_method'],
+                'is_pesapal_payment' => $isPesapalPayment,
+                'has_pesapal_redirect' => !empty($pesapalRedirectUrl),
+                'pesapal_redirect_url' => $pesapalRedirectUrl ?? 'NOT SET',
+                'order_numbers' => $orderNumbers,
+            ]);
+
+            // If Pesapal or M-Pesa payment, redirect to Pesapal payment page
+            if ($isPesapalPayment && !empty($pesapalRedirectUrl)) {
+                \Log::info('Redirecting to Pesapal', [
+                    'redirect_url' => $pesapalRedirectUrl,
+                    'is_inertia' => $request->header('X-Inertia'),
+                ]);
+                
+                // For external redirects (Pesapal), we need to use a full HTTP redirect
+                // Inertia doesn't handle external redirects well, so we bypass it
+                if ($request->header('X-Inertia')) {
+                    // If it's an Inertia request, return a proper redirect response
+                    \Log::info('Returning Inertia external redirect');
+                    return response('', 409)
+                        ->header('X-Inertia-Location', $pesapalRedirectUrl);
+                }
+                // For non-Inertia requests (direct HTTP), use standard redirect
+                \Log::info('Returning standard HTTP redirect');
                 return redirect($pesapalRedirectUrl);
             }
+            
+            // If it's Pesapal payment but no redirect URL, something went wrong
+            if ($isPesapalPayment && empty($pesapalRedirectUrl)) {
+                \Log::error('Pesapal payment selected but no redirect URL generated', [
+                    'payment_method' => $validated['payment_method'],
+                ]);
+                return back()->with('error', 'Failed to initialize payment. Please try again or contact support.');
+            }
+            
+            \Log::info('No Pesapal redirect, proceeding with normal flow', [
+                'payment_method' => $validated['payment_method'],
+            ]);
 
-            // Clear cart for non-Pesapal payments
-            $cart->clear();
+            // Clear cart for non-online payments (Card is manual/offline for now)
+            // Only clear cart if payment is completed (Card payments are marked as pending)
+            if ($validated['payment_method'] === 'card') {
+                // For card payments, keep cart until payment is confirmed manually
+                // You can implement card payment gateway integration here if needed
+            } else {
+                $cart->clear();
+            }
 
             $message = count($orderNumbers) === 1
                 ? "Order #{$orderNumbers[0]} placed successfully."
@@ -593,7 +680,11 @@ class OrderController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            return back()->with('error', 'There was a problem processing your order. Please try again.');
+            \Log::error('Checkout error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return back()->with('error', $e->getMessage() ?: 'There was a problem processing your order. Please try again.');
         }
     }
 

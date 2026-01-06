@@ -21,7 +21,7 @@ class CheckoutRequest extends FormRequest
     {
         return [
             'email' => ['required', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:20', 'regex:/^(\+254|0)?[17]\d{8}$/'],
+            'phone' => ['required', 'string', 'max:20'],
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'order_notes' => ['nullable', 'string', 'max:500'],
@@ -30,11 +30,11 @@ class CheckoutRequest extends FormRequest
             'country' => ['required', 'string', 'max:100'],
             'city' => ['required', 'string', 'max:100'],
             'state' => ['nullable', 'string', 'max:100'],
-            'postcode' => ['nullable', 'string', 'max:10'],
+            'postcode' => ['nullable', 'string', 'max:20'],
             'create_account' => ['nullable', 'boolean'],
             'payment_method' => ['required', 'string', 'in:mpesa,card,pesapal'],
             'shipping_method' => ['required', 'string', 'in:free_delivery,store_pickup,flat_rate,countrywide'],
-            'terms_accepted' => ['nullable', 'accepted'], // Optional since we set it in frontend
+            'terms_accepted' => ['required', 'accepted'],
             'age_confirmed' => ['required', 'accepted'],
         ];
     }
@@ -48,7 +48,6 @@ class CheckoutRequest extends FormRequest
             'email.required' => 'Email is required.',
             'email.email' => 'Please enter a valid email address.',
             'phone.required' => 'Phone number is required.',
-            'phone.regex' => 'Please enter a valid Kenyan phone number.',
             'first_name.required' => 'First name is required.',
             'last_name.required' => 'Last name is required.',
             'house_number.required' => 'House number and street name is required.',

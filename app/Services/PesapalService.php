@@ -38,12 +38,23 @@ class PesapalService
             if ($response->successful()) {
                 $data = $response->json();
                 $this->accessToken = $data['token'] ?? null;
+                if ($this->accessToken) {
+                    Log::info('Pesapal: Access token obtained successfully');
+                } else {
+                    Log::warning('Pesapal: Access token response successful but no token in response', [
+                        'response_data' => $data,
+                    ]);
+                }
                 return $this->accessToken;
             }
 
             Log::error('Pesapal: Failed to get access token', [
                 'status' => $response->status(),
-                'response' => $response->body(),
+                'response_body' => $response->body(),
+                'response_json' => $response->json(),
+                'base_url' => $this->baseUrl,
+                'has_consumer_key' => !empty($this->consumerKey),
+                'has_consumer_secret' => !empty($this->consumerSecret),
             ]);
 
             return null;
@@ -98,29 +109,47 @@ class PesapalService
     {
         $token = $this->getAccessToken();
         if (!$token) {
+            Log::error('Pesapal: No access token available for order submission');
             return null;
         }
 
         try {
             $response = Http::withToken($token)
+                ->acceptJson()
                 ->post("{$this->baseUrl}/api/Transactions/SubmitOrderRequest", $orderData);
 
             if ($response->successful()) {
                 $data = $response->json();
-                return $data['redirect_url'] ?? null;
+                $redirectUrl = $data['redirect_url'] ?? null;
+                
+                if ($redirectUrl) {
+                    Log::info('Pesapal: Order submitted successfully', [
+                        'redirect_url' => $redirectUrl,
+                        'order_id' => $orderData['id'] ?? null,
+                    ]);
+                } else {
+                    Log::warning('Pesapal: Order submitted but no redirect URL in response', [
+                        'response' => $data,
+                        'order_id' => $orderData['id'] ?? null,
+                    ]);
+                }
+                
+                return $redirectUrl;
             }
 
             Log::error('Pesapal: Failed to submit order', [
                 'status' => $response->status(),
                 'response' => $response->body(),
-                'order_data' => $orderData,
+                'response_json' => $response->json(),
+                'order_id' => $orderData['id'] ?? null,
             ]);
 
             return null;
         } catch (\Exception $e) {
             Log::error('Pesapal: Exception submitting order', [
                 'error' => $e->getMessage(),
-                'order_data' => $orderData,
+                'trace' => $e->getTraceAsString(),
+                'order_id' => $orderData['id'] ?? null,
             ]);
             return null;
         }

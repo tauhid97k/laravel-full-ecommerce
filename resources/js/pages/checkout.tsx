@@ -1,10 +1,10 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface CartItem {
     id: number;
@@ -45,9 +45,7 @@ interface CheckoutProps {
 }
 
 export default function Checkout({ cart, paymentMethods, user, isGuest = false }: CheckoutProps) {
-    const [selectedShipping, setSelectedShipping] = useState<string>('free_delivery');
-    const [selectedPayment, setSelectedPayment] = useState<string>('mpesa');
-
+    const { flash } = usePage().props as { flash?: { success?: string; error?: string } };
     const { data, setData, post, processing, errors } = useForm({
         email: user?.email || '',
         phone: '',
@@ -70,21 +68,56 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         
-        if (!data.age_confirmed) {
+        console.log('Form submitted', {
+            payment_method: data.payment_method,
+            age_confirmed: data.age_confirmed,
+            data: data,
+        });
+        
+        if (!(data.age_confirmed || false)) {
+            console.log('Age not confirmed, stopping submission');
             return;
         }
 
-        // Set shipping method and terms
-        setData({
-            ...data,
-            shipping_method: selectedShipping,
-            terms_accepted: true,
-        });
+        console.log('Submitting to /checkout...');
 
+        // Ensure terms_accepted is set to true before submitting
+        // Use transform to modify data before sending
         post('/checkout', {
             preserveScroll: true,
-            onSuccess: () => {
-                // Redirect will be handled by the controller
+            transform: (data) => {
+                console.log('Transforming data before submit:', data);
+                return {
+                    ...data,
+                    terms_accepted: data.age_confirmed ? true : false,
+                };
+            },
+            onStart: () => {
+                console.log('Request started');
+            },
+            onProgress: () => {
+                console.log('Request in progress');
+            },
+            onError: (errors) => {
+                console.error('Checkout errors:', errors);
+                // Show error in a more visible way
+                if (errors.message) {
+                    alert('Error: ' + errors.message);
+                } else if (typeof errors === 'string') {
+                    alert('Error: ' + errors);
+                } else {
+                    alert('An error occurred. Please check the console for details.');
+                }
+            },
+            onSuccess: (page) => {
+                console.log('Request successful', page);
+                // Check if we got redirected (for Pesapal)
+                if (page.url && page.url.includes('pesapal')) {
+                    console.log('Redirecting to Pesapal:', page.url);
+                }
+            },
+            onFinish: () => {
+                console.log('Request finished');
             },
         });
     };
@@ -107,6 +140,18 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
 
                 {/* Page Title */}
                 <h1 className="text-3xl font-bold text-gray-900 mb-8 text-center">Checkout</h1>
+
+                {/* Flash Messages */}
+                {flash?.success && (
+                    <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+                        {flash.success}
+                    </div>
+                )}
+                {flash?.error && (
+                    <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">
+                        {flash.error}
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Left Column - Forms */}
@@ -148,7 +193,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             </label>
                                             <Input
                                                 type="email"
-                                                value={data.email}
+                                                value={data.email || ''}
                                                 onChange={(e) => setData('email', e.target.value)}
                                                 required
                                                 className="rounded-lg"
@@ -164,11 +209,11 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             </label>
                                             <Input
                                                 type="tel"
-                                                value={data.phone}
+                                                value={data.phone || ''}
                                                 onChange={(e) => setData('phone', e.target.value)}
                                                 required
                                                 className="rounded-lg"
-                                                placeholder="0700000000"
+                                                placeholder="Enter your phone number"
                                             />
                                             {errors.phone && (
                                                 <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
@@ -180,7 +225,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             </label>
                                             <Input
                                                 type="text"
-                                                value={data.first_name}
+                                                value={data.first_name || ''}
                                                 onChange={(e) => setData('first_name', e.target.value)}
                                                 required
                                                 className="rounded-lg"
@@ -195,7 +240,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             </label>
                                             <Input
                                                 type="text"
-                                                value={data.last_name}
+                                                value={data.last_name || ''}
                                                 onChange={(e) => setData('last_name', e.target.value)}
                                                 required
                                                 className="rounded-lg"
@@ -213,7 +258,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         Additional information <span className="text-gray-500 font-normal">(optional)</span>
                                     </h3>
                                     <Textarea
-                                        value={data.order_notes}
+                                        value={data.order_notes || ''}
                                         onChange={(e) => setData('order_notes', e.target.value)}
                                         placeholder="Notes about your order...."
                                         className="rounded-lg min-h-[100px]"
@@ -230,7 +275,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             </label>
                                             <Input
                                                 type="text"
-                                                value={data.house_number}
+                                                value={data.house_number || ''}
                                                 onChange={(e) => setData('house_number', e.target.value)}
                                                 required
                                                 className="rounded-lg"
@@ -245,7 +290,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             </label>
                                             <Input
                                                 type="text"
-                                                value={data.apartment}
+                                                value={data.apartment || ''}
                                                 onChange={(e) => setData('apartment', e.target.value)}
                                                 className="rounded-lg"
                                             />
@@ -256,7 +301,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                     Country *
                                                 </label>
                                                 <select
-                                                    value={data.country}
+                                                    value={data.country || 'Kenya'}
                                                     onChange={(e) => setData('country', e.target.value)}
                                                     required
                                                     className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6D182F]"
@@ -270,7 +315,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                 </label>
                                                 <Input
                                                     type="text"
-                                                    value={data.city}
+                                                    value={data.city || ''}
                                                     onChange={(e) => setData('city', e.target.value)}
                                                     required
                                                     className="rounded-lg"
@@ -287,7 +332,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                 </label>
                                                 <Input
                                                     type="text"
-                                                    value={data.state}
+                                                    value={data.state || ''}
                                                     onChange={(e) => setData('state', e.target.value)}
                                                     className="rounded-lg"
                                                 />
@@ -298,10 +343,14 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                 </label>
                                                 <Input
                                                     type="text"
-                                                    value={data.postcode}
+                                                    value={data.postcode || ''}
                                                     onChange={(e) => setData('postcode', e.target.value)}
                                                     className="rounded-lg"
+                                                    maxLength={20}
                                                 />
+                                                {errors.postcode && (
+                                                    <p className="mt-1 text-sm text-red-600">{errors.postcode}</p>
+                                                )}
                                             </div>
                                         </div>
                                         {!isGuest && (
@@ -309,7 +358,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                 <input
                                                     type="checkbox"
                                                     id="create_account"
-                                                    checked={data.create_account}
+                                                    checked={data.create_account || false}
                                                     onChange={(e) => setData('create_account', e.target.checked)}
                                                     className="h-4 w-4 text-[#6D182F] focus:ring-[#6D182F] border-gray-300 rounded"
                                                 />
@@ -340,11 +389,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                 type="radio"
                                                 name="payment_method"
                                                 value="mpesa"
-                                                checked={selectedPayment === 'mpesa'}
-                                                onChange={(e) => {
-                                                    setSelectedPayment(e.target.value);
-                                                    setData('payment_method', e.target.value);
-                                                }}
+                                                checked={data.payment_method === 'mpesa'}
+                                                onChange={(e) => setData('payment_method', e.target.value)}
                                                 className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                             />
                                             <div className="flex-1">
@@ -357,17 +403,37 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             </div>
                                         </label>
 
+                                        {/* Pesapal Payment */}
+                                        <label className="flex items-start gap-4 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-[#6D182F] transition-colors">
+                                            <input
+                                                type="radio"
+                                                name="payment_method"
+                                                value="pesapal"
+                                                checked={data.payment_method === 'pesapal'}
+                                                onChange={(e) => setData('payment_method', e.target.value)}
+                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
+                                            />
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-3 mb-2">
+                                                    <span className="font-semibold text-gray-900">Pesapal Payment</span>
+                                                    <div className="flex items-center gap-2 px-3 py-1 bg-blue-100 rounded">
+                                                        <span className="text-blue-700 font-bold text-sm">PESAPAL</span>
+                                                    </div>
+                                                </div>
+                                                <p className="text-sm text-gray-600">
+                                                    Pay securely with M-Pesa, Airtel Money, Visa, Mastercard and more
+                                                </p>
+                                            </div>
+                                        </label>
+
                                         {/* Credit Card Payment */}
                                         <label className="flex items-start gap-4 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-[#6D182F] transition-colors">
                                             <input
                                                 type="radio"
                                                 name="payment_method"
                                                 value="card"
-                                                checked={selectedPayment === 'card'}
-                                                onChange={(e) => {
-                                                    setSelectedPayment(e.target.value);
-                                                    setData('payment_method', e.target.value);
-                                                }}
+                                                checked={data.payment_method === 'card'}
+                                                onChange={(e) => setData('payment_method', e.target.value)}
                                                 className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                             />
                                             <div className="flex-1">
@@ -378,8 +444,6 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                     <span className="text-xs text-gray-600">VISA</span>
                                                     <span className="text-xs text-gray-600">Mastercard</span>
                                                     <span className="text-xs text-gray-600">American Express</span>
-                                                    <span className="text-xs text-gray-600">Airtel Money</span>
-                                                    <span className="text-xs text-gray-600">Pesapal</span>
                                                 </div>
                                             </div>
                                         </label>
@@ -395,8 +459,14 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             <input
                                                 type="checkbox"
                                                 id="age_confirmed"
-                                                checked={data.age_confirmed}
-                                                onChange={(e) => setData('age_confirmed', e.target.checked)}
+                                                checked={data.age_confirmed || false}
+                                                onChange={(e) => {
+                                                    const checked = e.target.checked;
+                                                    setData({
+                                                        age_confirmed: checked,
+                                                        terms_accepted: checked, // Set both when checkbox changes
+                                                    });
+                                                }}
                                                 className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F] border-gray-300 rounded"
                                             />
                                             <label htmlFor="age_confirmed" className="text-sm text-gray-700">
@@ -406,6 +476,9 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         </div>
                                         {errors.terms_accepted && (
                                             <p className="text-sm text-red-600">{errors.terms_accepted}</p>
+                                        )}
+                                        {errors.age_confirmed && (
+                                            <p className="text-sm text-red-600">{errors.age_confirmed}</p>
                                         )}
                                     </div>
 
@@ -420,7 +493,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         </Link>
                                         <Button
                                             type="submit"
-                                            disabled={processing || !data.age_confirmed}
+                                            disabled={processing || !(data.age_confirmed || false)}
                                             className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             {processing ? 'Placing Order...' : 'Place Order'}
@@ -493,8 +566,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         type="radio"
                                         name="shipping"
                                         value="free_delivery"
-                                        checked={selectedShipping === 'free_delivery'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        checked={data.shipping_method === 'free_delivery'}
+                                        onChange={(e) => setData('shipping_method', e.target.value)}
                                         className="mt-1"
                                     />
                                     <div className="flex-1">
@@ -509,8 +582,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         type="radio"
                                         name="shipping"
                                         value="store_pickup"
-                                        checked={selectedShipping === 'store_pickup'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        checked={data.shipping_method === 'store_pickup'}
+                                        onChange={(e) => setData('shipping_method', e.target.value)}
                                         className="mt-1"
                                     />
                                     <div className="flex-1">
@@ -528,8 +601,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         type="radio"
                                         name="shipping"
                                         value="flat_rate"
-                                        checked={selectedShipping === 'flat_rate'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        checked={data.shipping_method === 'flat_rate'}
+                                        onChange={(e) => setData('shipping_method', e.target.value)}
                                         className="mt-1"
                                     />
                                     <div className="flex-1">
@@ -547,8 +620,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         type="radio"
                                         name="shipping"
                                         value="countrywide"
-                                        checked={selectedShipping === 'countrywide'}
-                                        onChange={(e) => setSelectedShipping(e.target.value)}
+                                        checked={data.shipping_method === 'countrywide'}
+                                        onChange={(e) => setData('shipping_method', e.target.value)}
                                         className="mt-1"
                                     />
                                     <div className="flex-1">
