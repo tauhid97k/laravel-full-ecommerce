@@ -132,7 +132,7 @@ export function AppSidebar() {
     );
 
     return (
-        <Sidebar collapsible="offcanvas">
+        <Sidebar collapsible="icon">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem className="flex justify-center">
