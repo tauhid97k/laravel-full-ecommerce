@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use App\Services\CmsService;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -45,6 +46,30 @@ class HandleInertiaRequests extends Middleware
             $user->load('roles');
         }
 
+        // Get CMS data for frontend (with error handling)
+        try {
+            $cmsData = CmsService::getCmsData();
+        } catch (\Exception $e) {
+            \Log::warning('Failed to load CMS data: ' . $e->getMessage());
+            $cmsData = [
+                'settings' => [],
+                'menus' => [],
+                'sections' => [],
+                'faqs' => [],
+            ];
+        }
+        
+        // Get SEO data for current page
+        $seoData = null;
+        try {
+            $currentRoute = $request->route()?->getName();
+            if ($currentRoute) {
+                $seoData = CmsService::getSeoData($currentRoute);
+            }
+        } catch (\Exception $e) {
+            \Log::warning('Failed to load SEO data: ' . $e->getMessage());
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -65,6 +90,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'headerNotifications' => fn () => $this->getNotifications($request),
+            'cms' => $cmsData,
+            'seo' => $seoData,
         ];
     }
 

@@ -23,6 +23,11 @@ import {
     ShoppingCart,
     Star,
     User,
+    Settings,
+    FileText,
+    Menu,
+    HelpCircle,
+    Search,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -96,6 +101,31 @@ export function AppSidebar() {
                 href: '/dashboard/notifications',
                 icon: Bell,
                 badge: unreadCount > 0 ? unreadCount : null,
+            },
+            {
+                title: 'CMS Settings',
+                href: '/dashboard/cms/settings',
+                icon: Settings,
+            },
+            {
+                title: 'CMS Sections',
+                href: '/dashboard/cms/sections',
+                icon: FileText,
+            },
+            {
+                title: 'CMS Menus',
+                href: '/dashboard/cms/menus',
+                icon: Menu,
+            },
+            {
+                title: 'CMS FAQs',
+                href: '/dashboard/cms/faqs',
+                icon: HelpCircle,
+            },
+            {
+                title: 'SEO Management',
+                href: '/dashboard/cms/seo',
+                icon: Search,
             },
         ],
         [unreadCount],

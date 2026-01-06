@@ -18,6 +18,13 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventBookingController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\TestimonialController;
+use App\Http\Controllers\Cms\SettingController;
+use App\Http\Controllers\Cms\PageController;
+use App\Http\Controllers\Cms\SectionController;
+use App\Http\Controllers\Cms\MenuController;
+use App\Http\Controllers\Cms\FaqController;
+use App\Http\Controllers\Cms\SeoController;
+use App\Http\Controllers\Cms\CmsMediaController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -590,6 +597,47 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
     Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
     Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
     Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
+
+    // CMS Routes
+    Route::prefix('cms')->name('cms.')->group(function () {
+        // Settings
+        Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('settings/store', [SettingController::class, 'store'])->name('settings.store');
+        Route::delete('settings/{setting}', [SettingController::class, 'destroy'])->name('settings.destroy');
+
+        // Sections
+        Route::get('sections', [SectionController::class, 'index'])->name('sections.index');
+        Route::get('sections/create', [SectionController::class, 'create'])->name('sections.create');
+        Route::post('sections', [SectionController::class, 'store'])->name('sections.store');
+        Route::get('sections/{section}/edit', [SectionController::class, 'edit'])->name('sections.edit');
+        Route::put('sections/{section}', [SectionController::class, 'update'])->name('sections.update');
+        Route::delete('sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
+
+        // Menus
+        Route::get('menus', [MenuController::class, 'index'])->name('menus.index');
+        Route::post('menus', [MenuController::class, 'store'])->name('menus.store');
+        Route::put('menus/{menu}', [MenuController::class, 'update'])->name('menus.update');
+        Route::delete('menus/{menu}', [MenuController::class, 'destroy'])->name('menus.destroy');
+        Route::post('menus/{menu}/items', [MenuController::class, 'storeItem'])->name('menus.items.store');
+        Route::put('menus/items/{menuItem}', [MenuController::class, 'updateItem'])->name('menus.items.update');
+        Route::delete('menus/items/{menuItem}', [MenuController::class, 'destroyItem'])->name('menus.items.destroy');
+
+        // FAQs
+        Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
+        Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');
+        Route::put('faqs/{faq}', [FaqController::class, 'update'])->name('faqs.update');
+        Route::delete('faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
+
+        // Media Upload
+        Route::post('media/upload', [CmsMediaController::class, 'upload'])->name('media.upload');
+        Route::delete('media/delete', [CmsMediaController::class, 'destroy'])->name('media.delete');
+
+        // SEO
+        Route::get('seo', [SeoController::class, 'index'])->name('seo.index');
+        Route::get('seo/{pageIdentifier}/edit', [SeoController::class, 'edit'])->name('seo.edit');
+        Route::put('seo/{pageIdentifier}', [SeoController::class, 'update'])->name('seo.update');
+    });
 });
 
 // User Dashboard Routes (for 'user' role only)
