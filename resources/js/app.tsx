@@ -8,16 +8,27 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initializeTheme } from './hooks/use-appearance';
 
-// Configure Echo for real-time notifications
-configureEcho({
-    broadcaster: 'reverb',
-    key: import.meta.env.VITE_REVERB_APP_KEY,
-    wsHost: import.meta.env.VITE_REVERB_HOST,
-    wsPort: import.meta.env.VITE_REVERB_PORT ?? 8080,
-    wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-    forceTLS: import.meta.env.VITE_REVERB_SCHEME === 'https',
-    enabledTransports: ['ws', 'wss'],
-});
+// Configure Echo for real-time notifications only if credentials are available
+const reverbAppKey = import.meta.env.VITE_REVERB_APP_KEY;
+const reverbHost = import.meta.env.VITE_REVERB_HOST;
+
+if (reverbAppKey && reverbHost) {
+    try {
+        configureEcho({
+            broadcaster: 'reverb',
+            key: reverbAppKey,
+            wsHost: reverbHost,
+            wsPort: import.meta.env.VITE_REVERB_PORT ?? 8080,
+            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            forceTLS: import.meta.env.VITE_REVERB_SCHEME === 'https',
+            enabledTransports: ['ws', 'wss'],
+        });
+    } catch (error) {
+        console.warn('Failed to configure Echo:', error);
+    }
+} else {
+    console.warn('Echo not configured: Missing VITE_REVERB_APP_KEY or VITE_REVERB_HOST');
+}
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
