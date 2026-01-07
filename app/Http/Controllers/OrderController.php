@@ -16,19 +16,20 @@ use App\Models\User;
 use App\Notifications\NewOrderPlaced;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
-use Inertia\Response;
+use Inertia\Response as InertiaResponse;
 
 class OrderController extends Controller
 {
     /**
      * Display buyer's orders.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): InertiaResponse
     {
         $user = $request->user();
 
@@ -71,7 +72,7 @@ class OrderController extends Controller
     /**
      * Display seller's orders (dashboard).
      */
-    public function sellerIndex(Request $request): Response
+    public function sellerIndex(Request $request): InertiaResponse
     {
         $user = $request->user();
 
@@ -147,7 +148,7 @@ class OrderController extends Controller
     /**
      * Display order details for seller.
      */
-    public function show(Request $request, Order $order): Response
+    public function show(Request $request, Order $order): InertiaResponse
     {
         // Ensure user is the seller
         if ($order->seller_id !== $request->user()->id) {
@@ -194,7 +195,7 @@ class OrderController extends Controller
     /**
      * Display buyer's order details.
      */
-    public function buyerShow(Request $request, Order $order): Response
+    public function buyerShow(Request $request, Order $order): InertiaResponse
     {
         // Ensure user is the buyer
         if ($order->user_id !== $request->user()->id) {
@@ -237,7 +238,7 @@ class OrderController extends Controller
     /**
      * Show checkout page.
      */
-    public function showCheckout(Request $request): Response|RedirectResponse
+    public function showCheckout(Request $request): InertiaResponse|RedirectResponse
     {
         $user = $request->user();
         
@@ -336,8 +337,17 @@ class OrderController extends Controller
      * Handles both authenticated users and guests.
      * Auto-creates account for guests if they don't exist.
      */
-    public function checkout(CheckoutRequest $request): RedirectResponse
+    public function checkout(CheckoutRequest $request): Response|RedirectResponse
     {
+        // Log all incoming request data for debugging
+        \Log::info('Checkout request received', [
+            'all_data' => $request->all(),
+            'has_terms_accepted' => $request->has('terms_accepted'),
+            'terms_accepted_value' => $request->input('terms_accepted'),
+            'has_age_confirmed' => $request->has('age_confirmed'),
+            'age_confirmed_value' => $request->input('age_confirmed'),
+        ]);
+        
         $user = $request->user();
         $validated = $request->validated();
 
@@ -557,10 +567,22 @@ class OrderController extends Controller
                     }
                     
                     // Prepare customer data
+                    // Map country name to ISO 2-letter code for Pesapal (max 3 chars)
+                    $countryCode = 'KE'; // Default to Kenya
+                    if (!empty($validated['country'])) {
+                        $countryMap = [
+                            'Kenya' => 'KE',
+                            'Uganda' => 'UG',
+                            'Tanzania' => 'TZ',
+                            'Rwanda' => 'RW',
+                        ];
+                        $countryCode = $countryMap[$validated['country']] ?? 'KE';
+                    }
+                    
                     $customerData = [
                         'email' => $validated['email'],
                         'phone' => $validated['phone'],
-                        'country_code' => $validated['country'] ?? 'KE',
+                        'country_code' => $countryCode,
                         'first_name' => $validated['first_name'],
                         'last_name' => $validated['last_name'],
                         'address' => trim(($validated['house_number'] ?? '') . ' ' . ($validated['apartment'] ?? '')),
@@ -635,17 +657,10 @@ class OrderController extends Controller
                     'is_inertia' => $request->header('X-Inertia'),
                 ]);
                 
-                // For external redirects (Pesapal), we need to use a full HTTP redirect
-                // Inertia doesn't handle external redirects well, so we bypass it
-                if ($request->header('X-Inertia')) {
-                    // If it's an Inertia request, return a proper redirect response
-                    \Log::info('Returning Inertia external redirect');
-                    return response('', 409)
-                        ->header('X-Inertia-Location', $pesapalRedirectUrl);
-                }
-                // For non-Inertia requests (direct HTTP), use standard redirect
-                \Log::info('Returning standard HTTP redirect');
-                return redirect($pesapalRedirectUrl);
+                // For external redirects (Pesapal), use Inertia's location method
+                // This properly handles external redirects for Inertia requests
+                \Log::info('Returning Inertia external redirect');
+                return \Inertia\Inertia::location($pesapalRedirectUrl);
             }
             
             // If it's Pesapal payment but no redirect URL, something went wrong

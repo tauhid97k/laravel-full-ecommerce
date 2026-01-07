@@ -1,10 +1,10 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ChevronLeft } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 interface CartItem {
     id: number;
@@ -46,7 +46,11 @@ interface CheckoutProps {
 
 export default function Checkout({ cart, paymentMethods, user, isGuest = false }: CheckoutProps) {
     const { flash } = usePage().props as { flash?: { success?: string; error?: string } };
-    const { data, setData, post, processing, errors } = useForm({
+    
+    // Separate state for checkbox to prevent form reset
+    const [ageConfirmed, setAgeConfirmed] = useState(false);
+    
+    const { data, setData, post, processing, errors, transform } = useForm({
         email: user?.email || '',
         phone: '',
         first_name: user?.name?.split(' ')[0] || '',
@@ -58,40 +62,43 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
         city: '',
         state: '',
         postcode: '',
-        create_account: isGuest, // Auto-check for guests
+        create_account: isGuest,
         payment_method: 'mpesa',
         shipping_method: 'free_delivery',
-        terms_accepted: false,
-        age_confirmed: false,
     });
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        
+    const handleSubmit = () => {
         console.log('Form submitted', {
             payment_method: data.payment_method,
-            age_confirmed: data.age_confirmed,
+            age_confirmed: ageConfirmed,
             data: data,
         });
         
-        if (!(data.age_confirmed || false)) {
+        if (!ageConfirmed) {
             console.log('Age not confirmed, stopping submission');
+            alert('Please confirm that you are 18 years or older and accept the Terms & Conditions.');
             return;
         }
 
         console.log('Submitting to /checkout...');
+        console.log('Current form data:', JSON.stringify(data, null, 2));
+        console.log('Country value:', data.country);
+        console.log('Shipping method value:', data.shipping_method);
+        console.log('Age confirmed:', ageConfirmed);
 
-        // Ensure terms_accepted is set to true before submitting
-        // Use transform to modify data before sending
+        // Use Inertia's transform method to add checkbox data before submission
+        transform((formData) => {
+            const transformed = {
+                ...formData,
+                terms_accepted: ageConfirmed ? 1 : 0,
+                age_confirmed: ageConfirmed ? 1 : 0,
+            };
+            console.log('Transformed data:', JSON.stringify(transformed, null, 2));
+            return transformed;
+        });
+        
         post('/checkout', {
             preserveScroll: true,
-            transform: (data) => {
-                console.log('Transforming data before submit:', data);
-                return {
-                    ...data,
-                    terms_accepted: data.age_confirmed ? true : false,
-                };
-            },
             onStart: () => {
                 console.log('Request started');
             },
@@ -100,19 +107,25 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
             },
             onError: (errors) => {
                 console.error('Checkout errors:', errors);
+                console.error('Detailed errors:', JSON.stringify(errors, null, 2));
+                
                 // Show error in a more visible way
                 if (errors.message) {
                     alert('Error: ' + errors.message);
                 } else if (typeof errors === 'string') {
                     alert('Error: ' + errors);
                 } else {
-                    alert('An error occurred. Please check the console for details.');
+                    // Show all validation errors
+                    const errorMessages = Object.entries(errors)
+                        .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
+                        .join('\n');
+                    alert('Validation errors:\n' + errorMessages);
                 }
             },
             onSuccess: (page) => {
                 console.log('Request successful', page);
                 // Check if we got redirected (for Pesapal)
-                if (page.url && page.url.includes('pesapal')) {
+                if (page && page.url && page.url.includes('pesapal')) {
                     console.log('Redirecting to Pesapal:', page.url);
                 }
             },
@@ -163,7 +176,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                 Fill in your details so we can deliver your order hassle-free.
                             </p>
 
-                            <form onSubmit={handleSubmit} className="space-y-6">
+                            <div className="space-y-6">
                                 {/* Contact Info */}
                                 <div>
                                     {isGuest && (
@@ -374,9 +387,11 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         )}
                                     </div>
                                 </div>
+                            </div>
+                        </div>
 
-                                {/* Payment Method */}
-                                <div className="bg-white rounded-lg border border-gray-200 p-6">
+                        {/* Payment Method */}
+                        <div className="bg-white rounded-lg border border-gray-200 p-6">
                                     <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Payment Method</h2>
                                     <p className="text-gray-600 mb-6">
                                         Select your preferred payment option to proceed safely.
@@ -459,14 +474,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                             <input
                                                 type="checkbox"
                                                 id="age_confirmed"
-                                                checked={data.age_confirmed || false}
-                                                onChange={(e) => {
-                                                    const checked = e.target.checked;
-                                                    setData({
-                                                        age_confirmed: checked,
-                                                        terms_accepted: checked, // Set both when checkbox changes
-                                                    });
-                                                }}
+                                                checked={ageConfirmed}
+                                                onChange={(e) => setAgeConfirmed(e.target.checked)}
                                                 className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F] border-gray-300 rounded"
                                             />
                                             <label htmlFor="age_confirmed" className="text-sm text-gray-700">
@@ -474,33 +483,31 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                 <Link href="#" className="text-[#6D182F] hover:underline">Terms & Conditions</Link>
                                             </label>
                                         </div>
-                                        {errors.terms_accepted && (
-                                            <p className="text-sm text-red-600">{errors.terms_accepted}</p>
+                                        {!ageConfirmed && (errors as any).terms_accepted && (
+                                            <p className="text-sm text-red-600">{(errors as any).terms_accepted}</p>
                                         )}
-                                        {errors.age_confirmed && (
-                                            <p className="text-sm text-red-600">{errors.age_confirmed}</p>
+                                        {!ageConfirmed && (errors as any).age_confirmed && (
+                                            <p className="text-sm text-red-600">{(errors as any).age_confirmed}</p>
                                         )}
                                     </div>
 
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center justify-between pt-6 border-t">
-                                        <Link
-                                            href="/cart"
-                                            className="flex items-center gap-2 text-gray-600 hover:text-[#6D182F] transition-colors"
-                                        >
-                                            <ChevronLeft className="h-4 w-4" />
-                                            Return to cart
-                                        </Link>
-                                        <Button
-                                            type="submit"
-                                            disabled={processing || !(data.age_confirmed || false)}
-                                            className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            {processing ? 'Placing Order...' : 'Place Order'}
-                                        </Button>
-                                    </div>
-                                </div>
-                            </form>
+                            {/* Action Buttons */}
+                            <div className="flex items-center justify-between pt-6 border-t">
+                                <Link
+                                    href="/cart"
+                                    className="flex items-center gap-2 text-gray-600 hover:text-[#6D182F] transition-colors"
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                    Return to cart
+                                </Link>
+                                <Button
+                                    onClick={handleSubmit}
+                                    disabled={processing || !ageConfirmed}
+                                    className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    {processing ? 'Placing Order...' : 'Place Order'}
+                                </Button>
+                            </div>
                         </div>
                     </div>
 

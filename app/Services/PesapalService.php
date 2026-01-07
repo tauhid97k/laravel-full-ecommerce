@@ -30,7 +30,10 @@ class PesapalService
         }
 
         try {
-            $response = Http::asForm()->post("{$this->baseUrl}/api/Auth/RequestToken", [
+            $response = Http::withHeaders([
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+            ])->post("{$this->baseUrl}/api/Auth/RequestToken", [
                 'consumer_key' => $this->consumerKey,
                 'consumer_secret' => $this->consumerSecret,
             ]);
