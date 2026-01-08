@@ -34,16 +34,23 @@ export function useNotifications() {
     );
 
     // Listen for real-time notifications only if Echo is configured
-    // Check if VITE_REVERB_APP_KEY exists to determine if broadcasting is enabled
     const isEchoEnabled = !!(
         import.meta.env.VITE_REVERB_APP_KEY && import.meta.env.VITE_REVERB_HOST
     );
 
+    const channelName = isEchoEnabled && auth?.user ? `App.Models.User.${auth.user.id}` : '';
+
     // Always call the hook (React hooks must be called unconditionally)
-    // Pass empty string if Echo is not enabled, which should prevent connection attempts
+    // Echo is now always configured (with dummy values if credentials are missing)
+    // so the hook won't throw an error
     useEchoNotification(
-        isEchoEnabled && auth?.user ? `App.Models.User.${auth.user.id}` : '',
+        channelName,
         (notification: Record<string, unknown>) => {
+            // Only process if we have a valid channel name
+            if (!channelName) {
+                return;
+            }
+
             const notificationType = (notification.type as string) || 'system';
             const newNotification: Notification = {
                 id: notification.id as string,

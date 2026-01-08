@@ -412,9 +412,7 @@ Route::get('/management/login', [App\Http\Controllers\Auth\ManagementLoginContro
 
 // Management Dashboard Routes (for admin, manager, vendor, support, staff, etc.)
 Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('dashboard/index');
-    })->name('management.dashboard');
+    Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('management.dashboard');
 
     // Categories (Product Categories)
     Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
