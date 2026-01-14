@@ -658,13 +658,33 @@ class OrderController extends Controller
                     'is_inertia_version' => $request->header('X-Inertia-Version'),
                 ]);
                 
-                // For external redirects (Pesapal), use Inertia's location method
-                // This properly handles external redirects for Inertia requests
-                // If it's an Inertia request, use Inertia::location()
-                // Otherwise, use a regular redirect
+                // For external redirects (Pesapal), return the redirect URL in Inertia response
+                // The frontend will handle the redirect manually
                 if ($request->header('X-Inertia')) {
-                    \Log::info('Returning Inertia external redirect');
-                    return \Inertia\Inertia::location($pesapalRedirectUrl);
+                    \Log::info('Returning redirect URL in Inertia response');
+                    // Return Inertia response with redirect URL that frontend can use
+                    return \Inertia\Inertia::render('checkout', [
+                        'redirect_url' => $pesapalRedirectUrl,
+                        'should_redirect' => true,
+                        'cart' => [
+                            'items' => [],
+                            'total_items' => 0,
+                            'subtotal' => 0,
+                            'subtotal_in_ksh' => 0,
+                            'formatted_subtotal' => 'KShs 0.00',
+                            'shipping_charge' => 0,
+                            'shipping_label' => 'Free Shipping',
+                            'total' => 0,
+                            'total_in_ksh' => 0,
+                            'formatted_total' => 'KShs 0.00',
+                        ],
+                        'paymentMethods' => [],
+                        'user' => $user ? [
+                            'name' => $user->name,
+                            'email' => $user->email,
+                        ] : null,
+                        'isGuest' => !$user,
+                    ]);
                 } else {
                     \Log::info('Returning regular redirect (non-Inertia request)');
                     return redirect($pesapalRedirectUrl);
@@ -683,19 +703,26 @@ class OrderController extends Controller
                 'payment_method' => $validated['payment_method'],
             ]);
 
-            // Clear cart for non-online payments (Card is manual/offline for now)
-            // Only clear cart if payment is completed (Card payments are marked as pending)
+            // Clear cart after order is created
+            // For Pesapal/M-Pesa: cart will be cleared after payment confirmation via callback
+            // For Card: clear cart now as order is created (card payment can be processed later)
             if ($validated['payment_method'] === 'card') {
-                // For card payments, keep cart until payment is confirmed manually
-                // You can implement card payment gateway integration here if needed
-            } else {
+                // For card payments, clear cart and mark order as pending payment
+                // Admin can manually confirm payment later
                 $cart->clear();
+                \Log::info('Card payment - cart cleared, order created with pending payment status');
+            } else {
+                // For Pesapal/M-Pesa, don't clear cart yet - will be cleared after payment confirmation
+                // This prevents cart loss if user cancels payment
+                \Log::info('Pesapal/M-Pesa payment - cart kept until payment confirmation');
             }
 
             $message = count($orderNumbers) === 1
                 ? "Order #{$orderNumbers[0]} placed successfully."
                 : count($orderNumbers) . " orders placed successfully.";
 
+            // For card payments, redirect to orders page with success message
+            // For Pesapal/M-Pesa, redirect should have already happened above
             return redirect()
                 ->route('orders.index')
                 ->with('success', $message);

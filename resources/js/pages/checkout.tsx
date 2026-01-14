@@ -1,4 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { useEffect } from 'react';
 import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,9 +43,11 @@ interface CheckoutProps {
         email: string;
     } | null;
     isGuest?: boolean;
+    redirect_url?: string;
+    should_redirect?: boolean;
 }
 
-export default function Checkout({ cart, paymentMethods, user, isGuest = false }: CheckoutProps) {
+export default function Checkout({ cart, paymentMethods, user, isGuest = false, redirect_url, should_redirect }: CheckoutProps) {
     const { flash } = usePage().props as { flash?: { success?: string; error?: string } };
     
     // Separate state for checkbox to prevent form reset
@@ -69,6 +72,16 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
 
     const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
+    // Handle redirect if we got a redirect URL from the backend
+    useEffect(() => {
+        if (should_redirect && redirect_url) {
+            console.log('Redirecting to payment page:', redirect_url);
+            setIsProcessingPayment(true);
+            // Redirect immediately
+            window.location.href = redirect_url;
+        }
+    }, [should_redirect, redirect_url]);
+
     const handleSubmit = () => {
         console.log('Form submitted', {
             payment_method: data.payment_method,
@@ -88,7 +101,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
         console.log('Shipping method value:', data.shipping_method);
         console.log('Age confirmed:', ageConfirmed);
 
-        // Set processing state for payment methods that redirect
+        // Set processing state for payment methods that redirect (M-Pesa and Pesapal)
+        // Card payments don't redirect, they complete the order directly
         const isPaymentRedirect = data.payment_method === 'mpesa' || data.payment_method === 'pesapal';
         if (isPaymentRedirect) {
             setIsProcessingPayment(true);
@@ -134,29 +148,38 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
             onSuccess: (page) => {
                 console.log('Request successful', page);
                 
-                // For payment redirects, Inertia::location() should automatically redirect
-                // Check if we got a redirect URL in the response
+                // For payment redirects (M-Pesa and Pesapal), check if we got a redirect URL
                 if (isPaymentRedirect) {
                     console.log('Payment redirect expected, checking for redirect URL...');
                     
-                    // Check if the page has a redirect URL or if we need to check the response
-                    // Inertia::location() should automatically redirect, but let's verify
-                    const checkRedirect = () => {
-                        // Check if we're still on the checkout page (redirect didn't happen)
+                    // Check if we have a redirect URL in the response props
+                    if (page?.props?.redirect_url) {
+                        console.log('Found redirect URL in props:', page.props.redirect_url);
+                        setIsProcessingPayment(true);
+                        // Redirect immediately to Pesapal payment page
+                        window.location.href = page.props.redirect_url;
+                        return;
+                    }
+                    
+                    // If redirect URL not found, wait a moment and check again
+                    setTimeout(() => {
                         if (window.location.pathname === '/checkout' && isProcessingPayment) {
                             console.warn('Still on checkout page, redirect may have failed');
                             setIsProcessingPayment(false);
                             alert('Payment redirect failed. Please check your payment settings or try again.');
                         }
-                    };
-                    
-                    // Give it 2 seconds for automatic redirect
-                    setTimeout(checkRedirect, 2000);
+                    }, 1000);
+                } else {
+                    // For card payments, order is completed, no redirect needed
+                    // The backend will redirect to orders page
+                    setIsProcessingPayment(false);
+                    console.log('Card payment - order completed, redirecting to orders page...');
                 }
             },
             onFinish: () => {
                 console.log('Request finished');
-                // Only reset if not redirecting (redirect would have happened by now)
+                // For card payments, reset processing state
+                // For M-Pesa/Pesapal, keep processing state until redirect happens
                 if (!isPaymentRedirect) {
                     setIsProcessingPayment(false);
                 }
@@ -444,7 +467,11 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
 
                                     <div className="space-y-4 mb-6">
                                         {/* M-Pesa Payment */}
-                                        <label className="flex items-start gap-4 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-[#6D182F] transition-colors">
+                                        <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                                            data.payment_method === 'mpesa' 
+                                                ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                                : 'border-gray-200 hover:border-[#6D182F]'
+                                        }`}>
                                             <input
                                                 type="radio"
                                                 name="payment_method"
@@ -460,11 +487,18 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                         <span className="text-green-700 font-bold text-sm">M-PESA</span>
                                                     </div>
                                                 </div>
+                                                <p className="text-sm text-gray-600 mt-1">
+                                                    Pay securely via M-Pesa through Pesapal gateway
+                                                </p>
                                             </div>
                                         </label>
 
                                         {/* Pesapal Payment */}
-                                        <label className="flex items-start gap-4 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-[#6D182F] transition-colors">
+                                        <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                                            data.payment_method === 'pesapal' 
+                                                ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                                : 'border-gray-200 hover:border-[#6D182F]'
+                                        }`}>
                                             <input
                                                 type="radio"
                                                 name="payment_method"
@@ -487,7 +521,11 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                         </label>
 
                                         {/* Credit Card Payment */}
-                                        <label className="flex items-start gap-4 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-[#6D182F] transition-colors">
+                                        <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                                            data.payment_method === 'card' 
+                                                ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                                : 'border-gray-200 hover:border-[#6D182F]'
+                                        }`}>
                                             <input
                                                 type="radio"
                                                 name="payment_method"
@@ -500,11 +538,16 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false }
                                                 <div className="flex items-center gap-3 mb-2">
                                                     <span className="font-semibold text-gray-900">Credit Card/Debit Card Payment</span>
                                                 </div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-xs text-gray-600">VISA</span>
-                                                    <span className="text-xs text-gray-600">Mastercard</span>
-                                                    <span className="text-xs text-gray-600">American Express</span>
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <span className="text-xs text-gray-600 font-medium">VISA</span>
+                                                    <span className="text-xs text-gray-400">•</span>
+                                                    <span className="text-xs text-gray-600 font-medium">Mastercard</span>
+                                                    <span className="text-xs text-gray-400">•</span>
+                                                    <span className="text-xs text-gray-600 font-medium">American Express</span>
                                                 </div>
+                                                <p className="text-sm text-gray-600">
+                                                    Order will be created and payment can be processed manually
+                                                </p>
                                             </div>
                                         </label>
                                     </div>
