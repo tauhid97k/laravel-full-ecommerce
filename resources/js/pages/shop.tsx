@@ -1,12 +1,15 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { ProductCard } from '@/components/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product, type Category } from '@/types/models';
 import { useState, useCallback, useMemo } from 'react';
-import { Filter, X } from 'lucide-react';
+import { Filter, X, MapPin, Tag, DollarSign, Star, ChevronDown, ChevronUp } from 'lucide-react';
 import Pagination from '@/components/ui/pagination';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 
 interface ShopProps {
     products: {
@@ -50,21 +53,50 @@ export default function Shop({ products, categories, regions, priceRange, filter
     const [sortBy, setSortBy] = useState<string>(filters.sort || 'best_selling');
     const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
-    const applyFilters = useCallback(() => {
+    // Collapsible states
+    const [isRegionOpen, setIsRegionOpen] = useState(true);
+    const [isCategoryOpen, setIsCategoryOpen] = useState(true);
+    const [isPriceOpen, setIsPriceOpen] = useState(true);
+    const [isRatingOpen, setIsRatingOpen] = useState(true);
+
+    // Helper function to build filter params
+    const buildFilterParams = useCallback((overrides?: {
+        category?: string;
+        region?: string;
+        min_price?: number;
+        max_price?: number;
+        min_rating?: string;
+        sort?: string;
+    }) => {
         const params: Record<string, string> = {};
+        const cat = overrides?.category !== undefined ? overrides.category : selectedCategory;
+        const reg = overrides?.region !== undefined ? overrides.region : selectedRegion;
+        const minPrice = overrides?.min_price !== undefined ? overrides.min_price : priceRangeState.min;
+        const maxPrice = overrides?.max_price !== undefined ? overrides.max_price : priceRangeState.max;
+        const rating = overrides?.min_rating !== undefined ? overrides.min_rating : selectedRating;
+        const sort = overrides?.sort !== undefined ? overrides.sort : sortBy;
 
-        if (selectedCategory) params.category = selectedCategory;
-        if (selectedRegion) params.region = selectedRegion;
-        if (priceRangeState.min > priceRange.min) params.min_price = priceRangeState.min.toString();
-        if (priceRangeState.max < priceRange.max) params.max_price = priceRangeState.max.toString();
-        if (selectedRating) params.min_rating = selectedRating;
-        if (sortBy !== 'best_selling') params.sort = sortBy;
+        if (cat) params.category = cat;
+        if (reg) params.region = reg;
+        if (minPrice > priceRange.min || Math.abs(minPrice - priceRange.min) > 0.01) {
+            params.min_price = minPrice.toString();
+        }
+        if (maxPrice < priceRange.max || Math.abs(maxPrice - priceRange.max) > 0.01) {
+            params.max_price = maxPrice.toString();
+        }
+        if (rating) params.min_rating = rating;
+        if (sort !== 'best_selling') params.sort = sort;
 
+        return params;
+    }, [selectedCategory, selectedRegion, priceRangeState, selectedRating, sortBy, priceRange]);
+
+    const applyFilters = useCallback(() => {
+        const params = buildFilterParams();
         router.get('/shop', params, {
             preserveState: false,
             preserveScroll: true,
         });
-    }, [selectedCategory, selectedRegion, priceRangeState, selectedRating, sortBy]);
+    }, [buildFilterParams]);
 
     const clearFilters = useCallback(() => {
         setSelectedCategory('');
@@ -91,16 +123,46 @@ export default function Shop({ products, categories, regions, priceRange, filter
         );
     }, [selectedCategory, selectedRegion, priceRangeState, selectedRating, priceRange]);
 
+    // Format currency
+    const formatCurrency = (amount: number) => {
+        return `KShs ${amount.toFixed(0)}`;
+    };
+
+    // Price slider handler
+    const handlePriceChange = (type: 'min' | 'max', value: number) => {
+        if (type === 'min') {
+            setPriceRangeState({
+                ...priceRangeState,
+                min: Math.min(value, priceRangeState.max),
+            });
+        } else {
+            setPriceRangeState({
+                ...priceRangeState,
+                max: Math.max(value, priceRangeState.min),
+            });
+        }
+    };
+
+    // Get active filter count
+    const activeFilterCount = useMemo(() => {
+        let count = 0;
+        if (selectedCategory) count++;
+        if (selectedRegion) count++;
+        if (priceRangeState.min > priceRange.min || priceRangeState.max < priceRange.max) count++;
+        if (selectedRating) count++;
+        return count;
+    }, [selectedCategory, selectedRegion, priceRangeState, selectedRating, priceRange]);
+
     return (
         <PublicLayout>
             <Head title="Shop - Browse Our Wine Collection" />
 
             {/* Banner Section */}
-            <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-12 lg:py-16 overflow-hidden">
+            <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-4 lg:py-6 overflow-hidden">
                 <div className="container mx-auto px-4 relative z-10">
                     <div className="flex flex-col lg:flex-row items-center justify-between gap-8">
                         <div className="text-center lg:text-left text-white">
-                            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-4">
+                            <h1 className="text-lg md:text-xl lg:text-2xl font-semibold mb-4">
                                 Reward Yourself with Our
                                 <br />
                                 <span className="text-yellow-400">Sophisticated Wines</span>
@@ -124,142 +186,369 @@ export default function Shop({ products, categories, regions, priceRange, filter
             <div className="container mx-auto px-4 py-8">
                 <div className="flex flex-col lg:flex-row gap-8">
                     {/* Sidebar Filters */}
-                    <aside className={`lg:w-64 flex-shrink-0 ${isMobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
-                        <div className="bg-white rounded-lg border border-gray-200 p-6 space-y-6 sticky top-4">
-                            {/* Mobile Close Button */}
-                            <div className="flex items-center justify-between lg:hidden mb-4">
-                                <h2 className="text-xl font-bold">Filters</h2>
+                    <aside className={`lg:w-80 flex-shrink-0 ${isMobileFiltersOpen ? 'block fixed inset-0 z-50 lg:relative lg:inset-auto lg:z-auto bg-white lg:bg-transparent overflow-y-auto' : 'hidden lg:block'}`}>
+                        <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 space-y-4 sticky top-4 lg:max-h-[calc(100vh-2rem)] overflow-y-auto">
+                            {/* Header */}
+                            <div className="flex items-center justify-between pb-4 border-b border-gray-200">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-[#6D182F]/10 rounded-lg">
+                                        <Filter className="h-5 w-5 text-[#6D182F]" />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+                                        {activeFilterCount > 0 && (
+                                            <p className="text-xs text-gray-500 mt-0.5">
+                                                {activeFilterCount} active filter{activeFilterCount > 1 ? 's' : ''}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
                                 <Button
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => setIsMobileFiltersOpen(false)}
+                                    className="lg:hidden"
                                 >
                                     <X className="h-5 w-5" />
                                 </Button>
                             </div>
 
-                            {/* Shop by Region */}
-                            <div>
-                                <h3 className="font-semibold text-gray-900 mb-3">Shop by Region</h3>
-                                <div className="space-y-2">
-                                    {regions.map((region) => {
-                                        const regionProducts = products.total; // This would need to be calculated per region
-                                        return (
-                                            <label
-                                                key={region.id}
-                                                className="flex items-center gap-2 cursor-pointer hover:text-[#6D182F]"
+                            {/* Active Filters Badges */}
+                            {hasActiveFilters && (
+                                <div className="flex flex-wrap gap-2 pb-4 border-b border-gray-200">
+                                    {selectedCategory && (
+                                        <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
+                                            {categories.find(c => c.id.toString() === selectedCategory)?.name || 'Category'}
+                                            <button
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setSelectedCategory('');
+                                                    const params = buildFilterParams({ category: '' });
+                                                    router.get('/shop', params, { preserveState: false, preserveScroll: true });
+                                                }}
+                                                className="ml-2 hover:bg-[#6D182F]/20 rounded-full p-0.5"
                                             >
-                                                <input
-                                                    type="radio"
-                                                    name="region"
-                                                    value={region.name}
-                                                    checked={selectedRegion === region.name}
-                                                    onChange={(e) => setSelectedRegion(e.target.value)}
-                                                    className="w-4 h-4 text-[#6D182F] border-gray-300 focus:ring-[#6D182F]"
-                                                />
-                                                <span className="text-sm">{region.name}</span>
-                                                <span className="text-xs text-gray-500 ml-auto">
-                                                    ({regionProducts})
-                                                </span>
-                                            </label>
-                                        );
-                                    })}
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    )}
+                                    {selectedRegion && (
+                                        <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
+                                            {selectedRegion}
+                                            <button
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setSelectedRegion('');
+                                                    const params = buildFilterParams({ region: '' });
+                                                    router.get('/shop', params, { preserveState: false, preserveScroll: true });
+                                                }}
+                                                className="ml-2 hover:bg-[#6D182F]/20 rounded-full p-0.5"
+                                            >
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    )}
+                                    {(priceRangeState.min > priceRange.min || priceRangeState.max < priceRange.max || Math.abs(priceRangeState.min - priceRange.min) > 0.01 || Math.abs(priceRangeState.max - priceRange.max) > 0.01) && (
+                                        <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
+                                            {formatCurrency(priceRangeState.min)} - {formatCurrency(priceRangeState.max)}
+                                            <button
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setPriceRangeState({ min: priceRange.min, max: priceRange.max });
+                                                    const params = buildFilterParams({ min_price: priceRange.min, max_price: priceRange.max });
+                                                    router.get('/shop', params, { preserveState: false, preserveScroll: true });
+                                                }}
+                                                className="ml-2 hover:bg-[#6D182F]/20 rounded-full p-0.5"
+                                            >
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    )}
+                                    {selectedRating && (
+                                        <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
+                                            {selectedRating}+ Stars
+                                            <button
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    setSelectedRating('');
+                                                    const params = buildFilterParams({ min_rating: '' });
+                                                    router.get('/shop', params, { preserveState: false, preserveScroll: true });
+                                                }}
+                                                className="ml-2 hover:bg-[#6D182F]/20 rounded-full p-0.5"
+                                            >
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    )}
                                 </div>
-                            </div>
+                            )}
+
+                            {/* Shop by Region */}
+                            <Collapsible open={isRegionOpen} onOpenChange={setIsRegionOpen}>
+                                <CollapsibleTrigger className="w-full flex items-center justify-between py-2 hover:bg-gray-50 rounded-lg px-2 -mx-2 transition-colors">
+                                    <div className="flex items-center gap-3">
+                                        <MapPin className="h-5 w-5 text-[#6D182F]" />
+                                        <h3 className="font-semibold text-gray-900 text-base">Region</h3>
+                                    </div>
+                                    {isRegionOpen ? (
+                                        <ChevronUp className="h-4 w-4 text-gray-500" />
+                                    ) : (
+                                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                                    )}
+                                </CollapsibleTrigger>
+                                <CollapsibleContent className="pt-2">
+                                    <div className="space-y-0.5">
+                                        {regions.map((region) => {
+                                            const regionProducts = products.total;
+                                            const isSelected = selectedRegion === region.name;
+                                            return (
+                                                <label
+                                                    key={region.id}
+                                                    className={`flex items-center gap-3 cursor-pointer p-2 rounded-lg transition-all ${
+                                                        isSelected
+                                                            ? 'bg-[#6D182F]/10 border border-[#6D182F]/20'
+                                                            : 'hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        name="region"
+                                                        value={region.name}
+                                                        checked={isSelected}
+                                                        onChange={(e) => {
+                                                            setSelectedRegion(e.target.value);
+                                                            const params = buildFilterParams({ region: e.target.value });
+                                                            router.get('/shop', params, { preserveState: false, preserveScroll: true });
+                                                        }}
+                                                        className="w-4 h-4 text-[#6D182F] border-gray-300 focus:ring-2 focus:ring-[#6D182F] focus:ring-offset-2 cursor-pointer"
+                                                    />
+                                                    <span className={`text-sm flex-1 ${isSelected ? 'text-[#6D182F] font-medium' : 'text-gray-700'}`}>
+                                                        {region.name}
+                                                    </span>
+                                                    <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                                                        {regionProducts}
+                                                    </span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                </CollapsibleContent>
+                            </Collapsible>
+
+                            <Separator />
 
                             {/* Shop by Category */}
-                            <div>
-                                <h3 className="font-semibold text-gray-900 mb-3">Shop by Category</h3>
-                                <div className="space-y-2 max-h-64 overflow-y-auto">
-                                    {categories.map((category) => {
-                                        const categoryProducts = products.total; // This would need to be calculated per category
-                                        return (
-                                            <label
-                                                key={category.id}
-                                                className="flex items-center gap-2 cursor-pointer hover:text-[#6D182F]"
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="category"
-                                                    value={category.id.toString()}
-                                                    checked={selectedCategory === category.id.toString()}
-                                                    onChange={(e) => setSelectedCategory(e.target.value)}
-                                                    className="w-4 h-4 text-[#6D182F] border-gray-300 focus:ring-[#6D182F]"
-                                                />
-                                                <span className="text-sm">{category.name}</span>
-                                                <span className="text-xs text-gray-500 ml-auto">
-                                                    ({categoryProducts})
-                                                </span>
-                                            </label>
-                                        );
-                                    })}
-                                </div>
-                            </div>
+                            <Collapsible open={isCategoryOpen} onOpenChange={setIsCategoryOpen}>
+                                <CollapsibleTrigger className="w-full flex items-center justify-between py-2 hover:bg-gray-50 rounded-lg px-2 -mx-2 transition-colors">
+                                    <div className="flex items-center gap-3">
+                                        <Tag className="h-5 w-5 text-[#6D182F]" />
+                                        <h3 className="font-semibold text-gray-900 text-base">Category</h3>
+                                    </div>
+                                    {isCategoryOpen ? (
+                                        <ChevronUp className="h-4 w-4 text-gray-500" />
+                                    ) : (
+                                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                                    )}
+                                </CollapsibleTrigger>
+                                <CollapsibleContent className="pt-2">
+                                    <div className="space-y-0.5 pr-2">
+                                        {categories.map((category) => {
+                                            const categoryProducts = products.total;
+                                            const isSelected = selectedCategory === category.id.toString();
+                                            return (
+                                                <label
+                                                    key={category.id}
+                                                    className={`flex items-center gap-3 cursor-pointer p-2 rounded-lg transition-all ${
+                                                        isSelected
+                                                            ? 'bg-[#6D182F]/10 border border-[#6D182F]/20'
+                                                            : 'hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        name="category"
+                                                        value={category.id.toString()}
+                                                        checked={isSelected}
+                                                        onChange={(e) => {
+                                                            setSelectedCategory(e.target.value);
+                                                            const params = buildFilterParams({ category: e.target.value });
+                                                            router.get('/shop', params, { preserveState: false, preserveScroll: true });
+                                                        }}
+                                                        className="w-4 h-4 text-[#6D182F] border-gray-300 focus:ring-2 focus:ring-[#6D182F] focus:ring-offset-2 cursor-pointer"
+                                                    />
+                                                    <span className={`text-sm flex-1 ${isSelected ? 'text-[#6D182F] font-medium' : 'text-gray-700'}`}>
+                                                        {category.name}
+                                                    </span>
+                                                    <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                                                        {categoryProducts}
+                                                    </span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                </CollapsibleContent>
+                            </Collapsible>
+
+                            <Separator />
 
                             {/* Filter by Price */}
-                            <div>
-                                <h3 className="font-semibold text-gray-900 mb-3">Filter by Price</h3>
-                                <div className="space-y-4">
-                                    <div className="flex gap-2">
-                                        <Input
-                                            type="number"
-                                            placeholder="Min"
-                                            value={priceRangeState.min}
-                                            onChange={(e) =>
-                                                setPriceRangeState({
-                                                    ...priceRangeState,
-                                                    min: parseFloat(e.target.value) || priceRange.min,
-                                                })
-                                            }
-                                            className="w-full"
-                                        />
-                                        <Input
-                                            type="number"
-                                            placeholder="Max"
-                                            value={priceRangeState.max}
-                                            onChange={(e) =>
-                                                setPriceRangeState({
-                                                    ...priceRangeState,
-                                                    max: parseFloat(e.target.value) || priceRange.max,
-                                                })
-                                            }
-                                            className="w-full"
-                                        />
+                            <Collapsible open={isPriceOpen} onOpenChange={setIsPriceOpen}>
+                                <CollapsibleTrigger className="w-full flex items-center justify-between py-2 hover:bg-gray-50 rounded-lg px-2 -mx-2 transition-colors">
+                                    <div className="flex items-center gap-3">
+                                        <DollarSign className="h-5 w-5 text-[#6D182F]" />
+                                        <h3 className="font-semibold text-gray-900 text-base">Price Range</h3>
                                     </div>
-                                    <div className="text-xs text-gray-500">
-                                        Range: KShs {priceRange.min.toFixed(0)} - KShs {priceRange.max.toFixed(0)}
+                                    {isPriceOpen ? (
+                                        <ChevronUp className="h-4 w-4 text-gray-500" />
+                                    ) : (
+                                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                                    )}
+                                </CollapsibleTrigger>
+                                <CollapsibleContent className="pt-2">
+                                    <div className="space-y-4">
+                                        {/* Price Range Visual Bar */}
+                                        <div className="relative h-2 bg-gray-200 rounded-full overflow-hidden">
+                                            <div
+                                                className="absolute h-full bg-[#6D182F] rounded-full transition-all duration-200"
+                                                style={{
+                                                    left: `${((priceRangeState.min - priceRange.min) / (priceRange.max - priceRange.min)) * 100}%`,
+                                                    width: `${((priceRangeState.max - priceRangeState.min) / (priceRange.max - priceRange.min)) * 100}%`,
+                                                }}
+                                            />
+                                        </div>
+
+                                        {/* Price Range Sliders */}
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="text-xs font-medium text-gray-700 mb-2 block">
+                                                    Minimum: {formatCurrency(priceRangeState.min)}
+                                                </label>
+                                                <input
+                                                    type="range"
+                                                    min={priceRange.min}
+                                                    max={priceRange.max}
+                                                    value={priceRangeState.min}
+                                                    onChange={(e) => handlePriceChange('min', parseFloat(e.target.value))}
+                                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#6D182F]"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="text-xs font-medium text-gray-700 mb-2 block">
+                                                    Maximum: {formatCurrency(priceRangeState.max)}
+                                                </label>
+                                                <input
+                                                    type="range"
+                                                    min={priceRange.min}
+                                                    max={priceRange.max}
+                                                    value={priceRangeState.max}
+                                                    onChange={(e) => handlePriceChange('max', parseFloat(e.target.value))}
+                                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#6D182F]"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Price Input Fields */}
+                                        <div className="flex gap-3 pt-2">
+                                            <div className="flex-1">
+                                                <label className="text-xs text-gray-600 mb-1.5 block font-medium">Min Price</label>
+                                                <Input
+                                                    type="number"
+                                                    min={priceRange.min}
+                                                    max={priceRange.max}
+                                                    value={priceRangeState.min}
+                                                    onChange={(e) => handlePriceChange('min', parseFloat(e.target.value) || priceRange.min)}
+                                                    className="w-full text-sm"
+                                                />
+                                            </div>
+                                            <div className="flex-1">
+                                                <label className="text-xs text-gray-600 mb-1.5 block font-medium">Max Price</label>
+                                                <Input
+                                                    type="number"
+                                                    min={priceRange.min}
+                                                    max={priceRange.max}
+                                                    value={priceRangeState.max}
+                                                    onChange={(e) => handlePriceChange('max', parseFloat(e.target.value) || priceRange.max)}
+                                                    className="w-full text-sm"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg border border-gray-200">
+                                            <span className="font-medium text-gray-700">Full Range:</span> {formatCurrency(priceRange.min)} - {formatCurrency(priceRange.max)}
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
+                                </CollapsibleContent>
+                            </Collapsible>
+
+                            <Separator />
 
                             {/* Filter by Rating */}
-                            <div>
-                                <h3 className="font-semibold text-gray-900 mb-3">Ratings</h3>
-                                <div className="space-y-2">
-                                    {[4, 3, 2, 1].map((rating) => (
-                                        <label
-                                            key={rating}
-                                            className="flex items-center gap-2 cursor-pointer hover:text-[#6D182F]"
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="rating"
-                                                value={rating.toString()}
-                                                checked={selectedRating === rating.toString()}
-                                                onChange={(e) => setSelectedRating(e.target.value)}
-                                                className="w-4 h-4 text-[#6D182F] border-gray-300 focus:ring-[#6D182F]"
-                                            />
-                                            <span className="text-sm">{rating} & above</span>
-                                        </label>
-                                    ))}
-                                </div>
-                            </div>
+                            <Collapsible open={isRatingOpen} onOpenChange={setIsRatingOpen}>
+                                <CollapsibleTrigger className="w-full flex items-center justify-between py-2 hover:bg-gray-50 rounded-lg px-2 -mx-2 transition-colors">
+                                    <div className="flex items-center gap-3">
+                                        <Star className="h-5 w-5 text-[#6D182F]" />
+                                        <h3 className="font-semibold text-gray-900 text-base">Rating</h3>
+                                    </div>
+                                    {isRatingOpen ? (
+                                        <ChevronUp className="h-4 w-4 text-gray-500" />
+                                    ) : (
+                                        <ChevronDown className="h-4 w-4 text-gray-500" />
+                                    )}
+                                </CollapsibleTrigger>
+                                <CollapsibleContent className="pt-3">
+                                    <div className="space-y-2.5">
+                                        {[4, 3, 2, 1].map((rating) => {
+                                            const isSelected = selectedRating === rating.toString();
+                                            return (
+                                                <label
+                                                    key={rating}
+                                                    className={`flex items-center gap-3 cursor-pointer p-2 rounded-lg transition-all ${
+                                                        isSelected
+                                                            ? 'bg-[#6D182F]/10 border border-[#6D182F]/20'
+                                                            : 'hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    <input
+                                                        type="radio"
+                                                        name="rating"
+                                                        value={rating.toString()}
+                                                        checked={isSelected}
+                                                        onChange={(e) => {
+                                                            setSelectedRating(e.target.value);
+                                                            const params = buildFilterParams({ min_rating: e.target.value });
+                                                            router.get('/shop', params, { preserveState: false, preserveScroll: true });
+                                                        }}
+                                                        className="w-4 h-4 text-[#6D182F] border-gray-300 focus:ring-2 focus:ring-[#6D182F] focus:ring-offset-2 cursor-pointer"
+                                                    />
+                                                    <div className="flex items-center gap-2 flex-1">
+                                                        <div className="flex items-center gap-0.5">
+                                                            {[...Array(5)].map((_, i) => (
+                                                                <Star
+                                                                    key={i}
+                                                                    className={`h-4 w-4 ${
+                                                                        i < rating
+                                                                            ? 'fill-yellow-400 text-yellow-400'
+                                                                            : 'fill-gray-200 text-gray-200'
+                                                                    }`}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                        <span className={`text-sm ${isSelected ? 'text-[#6D182F] font-medium' : 'text-gray-700'}`}>
+                                                            {rating} & above
+                                                        </span>
+                                                    </div>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                </CollapsibleContent>
+                            </Collapsible>
 
                             {/* Apply and Clear Buttons */}
-                            <div className="space-y-2 pt-4 border-t">
+                            <div className="space-y-2 pt-4 border-t border-gray-200">
                                 <Button
                                     onClick={applyFilters}
-                                    className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white"
+                                    className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white font-semibold py-6 shadow-md hover:shadow-lg transition-all"
                                 >
                                     Apply Filters
                                 </Button>
@@ -267,9 +556,9 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                     <Button
                                         onClick={clearFilters}
                                         variant="outline"
-                                        className="w-full"
+                                        className="w-full border-gray-300 hover:bg-gray-50 font-medium"
                                     >
-                                        Clear All
+                                        Clear All Filters
                                     </Button>
                                 )}
                             </div>
@@ -291,10 +580,15 @@ export default function Shop({ products, categories, regions, priceRange, filter
                             <Button
                                 variant="outline"
                                 onClick={() => setIsMobileFiltersOpen(true)}
-                                className="lg:hidden"
+                                className="lg:hidden relative"
                             >
                                 <Filter className="h-4 w-4 mr-2" />
                                 Filters
+                                {activeFilterCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 h-5 w-5 bg-[#6D182F] text-white text-xs rounded-full flex items-center justify-center">
+                                        {activeFilterCount}
+                                    </span>
+                                )}
                             </Button>
 
                             {/* Sort Dropdown */}
