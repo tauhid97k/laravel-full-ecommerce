@@ -36,7 +36,7 @@ if (reverbAppKey && reverbHost) {
                 forceTLS: false,
                 enabledTransports: ['ws', 'wss'],
             });
-        } catch (e) {
+        } catch {
             // Ignore
         }
     }
