@@ -28,6 +28,8 @@ import {
     Menu,
     HelpCircle,
     Search,
+    Calendar,
+    BookOpen,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -75,6 +77,16 @@ export function AppSidebar() {
                 title: 'Product Reviews',
                 href: '/dashboard/product-reviews',
                 icon: Star,
+            },
+            {
+                title: 'Events',
+                href: '/management/events',
+                icon: Calendar,
+            },
+            {
+                title: 'Blogs',
+                href: '/dashboard/blogs',
+                icon: BookOpen,
             },
             {
                 title: 'Orders',

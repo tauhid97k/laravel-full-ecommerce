@@ -25,9 +25,37 @@ if (reverbAppKey && reverbHost) {
         });
     } catch (error) {
         console.warn('Failed to configure Echo:', error);
+        // Configure with dummy values to prevent hook errors
+        try {
+            configureEcho({
+                broadcaster: 'reverb',
+                key: 'dummy',
+                wsHost: 'localhost',
+                wsPort: 8080,
+                wssPort: 443,
+                forceTLS: false,
+                enabledTransports: ['ws', 'wss'],
+            });
+        } catch (e) {
+            // Ignore
+        }
     }
 } else {
-    console.warn('Echo not configured: Missing VITE_REVERB_APP_KEY or VITE_REVERB_HOST');
+    // Configure with dummy values to prevent useEchoNotification hook from failing
+    // The hook will be called but won't actually connect
+    try {
+        configureEcho({
+            broadcaster: 'reverb',
+            key: 'dummy',
+            wsHost: 'localhost',
+            wsPort: 8080,
+            wssPort: 443,
+            forceTLS: false,
+            enabledTransports: ['ws', 'wss'],
+        });
+    } catch (error) {
+        console.warn('Failed to configure Echo with dummy values:', error);
+    }
 }
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';

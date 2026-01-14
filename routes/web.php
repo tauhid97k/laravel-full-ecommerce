@@ -412,9 +412,7 @@ Route::get('/management/login', [App\Http\Controllers\Auth\ManagementLoginContro
 
 // Management Dashboard Routes (for admin, manager, vendor, support, staff, etc.)
 Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('dashboard/index');
-    })->name('management.dashboard');
+    Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('management.dashboard');
 
     // Categories (Product Categories)
     Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
@@ -502,6 +500,14 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
     Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
     Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
+
+    // Events
+    Route::get('events', [EventController::class, 'dashboard'])->name('events.dashboard');
+    Route::get('events/create', [EventController::class, 'create'])->name('events.create');
+    Route::post('events', [EventController::class, 'store'])->name('events.store');
+    Route::get('events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
+    Route::put('events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::delete('events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 });
 
 // Legacy admin dashboard route - redirect to management dashboard for backward compatibility
@@ -597,6 +603,14 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
     Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
     Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
     Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
+
+    // Events
+    Route::get('events', [EventController::class, 'dashboard'])->name('dashboard.events.index');
+    Route::get('events/create', [EventController::class, 'create'])->name('dashboard.events.create');
+    Route::post('events', [EventController::class, 'store'])->name('dashboard.events.store');
+    Route::get('events/{event}/edit', [EventController::class, 'edit'])->name('dashboard.events.edit');
+    Route::put('events/{event}', [EventController::class, 'update'])->name('dashboard.events.update');
+    Route::delete('events/{event}', [EventController::class, 'destroy'])->name('dashboard.events.destroy');
 
     // CMS Routes
     Route::prefix('cms')->name('cms.')->group(function () {

@@ -9,7 +9,7 @@ interface ProductGridSectionProps {
     categories?: Array<{ id: number; name: string; slug: string }>;
 }
 
-type FilterType = 'all' | 'by-region' | 'reds' | 'whites' | 'rosé' | 'sweet' | 'sparkling';
+type FilterType = 'all' | 'reds' | 'whites' | 'rosé' | 'sweet' | 'sparkling';
 
 export function ProductGridSection({ products = [] as Product[] }: ProductGridSectionProps) {
     const [activeFilter, setActiveFilter] = useState<FilterType>('all');
@@ -31,13 +31,6 @@ export function ProductGridSection({ products = [] as Product[] }: ProductGridSe
                 return categoryNames.some(name => name.includes('sweet'));
             case 'sparkling':
                 return categoryNames.some(name => name.includes('sparkling'));
-            case 'by-region':
-                // Filter by region categories (you may need to adjust this based on your category structure)
-                return categoryNames.some(name =>
-                    name.includes('california') ||
-                    name.includes('washington') ||
-                    name.includes('region')
-                );
             default:
                 return true;
         }
@@ -45,7 +38,6 @@ export function ProductGridSection({ products = [] as Product[] }: ProductGridSe
 
     const filters: Array<{ key: FilterType; label: string }> = [
         { key: 'all', label: 'All Wines' },
-        { key: 'by-region', label: 'By Region' },
         { key: 'reds', label: 'Reds' },
         { key: 'whites', label: 'Whites' },
         { key: 'rosé', label: 'Rosé' },

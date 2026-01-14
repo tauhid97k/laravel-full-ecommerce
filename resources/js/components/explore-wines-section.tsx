@@ -9,7 +9,7 @@ interface ExploreWinesSectionProps {
     products: Product[];
 }
 
-type FilterType = 'all' | 'by-region' | 'reds' | 'whites' | 'rose' | 'sweet' | 'sparkling';
+type FilterType = 'all' | 'reds' | 'whites' | 'rose' | 'sweet' | 'sparkling';
 
 export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     const [activeFilter, setActiveFilter] = useState<FilterType>('all');
@@ -69,8 +69,6 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                     return categoryNames.some(name => name.includes('sweet')) || productName.includes('sweet');
                 case 'sparkling':
                     return categoryNames.some(name => name.includes('sparkling')) || productName.includes('sparkling');
-                case 'by-region':
-                    return true;
                 default:
                     return true;
             }
@@ -124,7 +122,6 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
     const filters: Array<{ key: FilterType; label: string }> = [
         { key: 'all', label: 'All Wines' },
-        { key: 'by-region', label: 'By Region' },
         { key: 'reds', label: 'Reds' },
         { key: 'whites', label: 'Whites' },
         { key: 'rose', label: 'Rosé' },

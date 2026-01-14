@@ -60,10 +60,10 @@ export function Pagination({
                 )}
             </div>
 
-            {/* Controls - only show if there's more than one page worth of data */}
-            {total > Math.min(...perPageOptions) && (
-                <div className="flex items-center flex-col lg:flex-row gap-3">
-                    {/* Per page selector */}
+            {/* Controls */}
+            <div className="flex items-center flex-col lg:flex-row gap-3">
+                {/* Per page selector - only show if there's more than one page worth of data */}
+                {total > Math.min(...perPageOptions) && (
                     <Select
                         value={perPage.toString()}
                         onValueChange={handlePerPageChange}
@@ -79,9 +79,10 @@ export function Pagination({
                             ))}
                         </SelectContent>
                     </Select>
+                )}
 
-                    {/* Page links */}
-                    {links.length > 3 && (
+                {/* Page links - show if there are multiple pages */}
+                {links.length > 3 && (
                     <div className="flex items-center flex-wrap gap-1.5">
                         {links.map((link, index) =>
                             link.url ? (
@@ -120,9 +121,8 @@ export function Pagination({
                             )
                         )}
                     </div>
-                    )}
-                </div>
-            )}
+                )}
+            </div>
         </div>
     );
 }

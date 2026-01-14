@@ -225,14 +225,14 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                 </div>
 
                 {/* Navigation Links */}
-                <nav className="scrollbar-hide flex justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-3 md:gap-6">
-                    <Link href="/shop" className="text-sm font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
-                    <Link href="#" className="text-sm font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine</Link>
-                    <Link href="/wine-lounge" className="text-sm font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine Lounge</Link>
-                    <Link href="#" className="text-sm font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Spirits & Beers</Link>
-                    <Link href="#" className="text-sm font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Mixers</Link>
-                    <Link href="/events" className="text-sm font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
-                    <Link href="/blogs" className="text-sm font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
+                <nav className="scrollbar-hide flex justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-4 md:gap-8">
+                    <Link href="/shop" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
+                    <Link href="#" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine</Link>
+                    <Link href="/wine-lounge" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine Lounge</Link>
+                    <Link href="#" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Spirits & Beers</Link>
+                    <Link href="#" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Mixers</Link>
+                    <Link href="/events" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
+                    <Link href="/blogs" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
                 </nav>
             </div>
         </header>

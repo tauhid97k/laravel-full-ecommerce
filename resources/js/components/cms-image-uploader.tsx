@@ -74,15 +74,24 @@ export function CmsImageUploader({
             formData.append('image', file);
             formData.append('context', context);
 
+            // Use fetch with proper CSRF token handling
+            // Get CSRF token from meta tag or cookie
             const csrfToken = document
                 .querySelector('meta[name="csrf-token"]')
-                ?.getAttribute('content');
+                ?.getAttribute('content') || 
+                document.cookie
+                    .split('; ')
+                    .find(row => row.startsWith('XSRF-TOKEN='))
+                    ?.split('=')[1];
 
+            // Include credentials to send cookies
             const response = await fetch('/dashboard/cms/media/upload', {
                 method: 'POST',
                 body: formData,
+                credentials: 'same-origin',
                 headers: {
                     'X-CSRF-TOKEN': csrfToken || '',
+                    'X-Requested-With': 'XMLHttpRequest',
                     Accept: 'application/json',
                 },
             });

@@ -121,7 +121,7 @@ export default function CreateEvent() {
                                         Enter the basic details for your event
                                     </CardDescription>
                                 </CardHeader>
-                                <CardContent className="space-y-6">
+                                <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     <FieldGroup>
                                         <FieldLabel htmlFor="title">Title *</FieldLabel>
                                         <Input
@@ -155,7 +155,7 @@ export default function CreateEvent() {
                                             value={form.data.short_description}
                                             onChange={(e) => form.setData('short_description', e.target.value)}
                                             placeholder="A brief description of the event"
-                                            rows={3}
+                                            rows={1}
                                             maxLength={500}
                                         />
                                         <FieldError>{form.errors.short_description}</FieldError>
