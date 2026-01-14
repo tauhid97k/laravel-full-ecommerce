@@ -166,9 +166,13 @@ class BlogController extends Controller
         // Handle published_at
         $publishedAt = null;
         if ($validated['status'] === 'published') {
-            $publishedAt = isset($validated['published_at']) && $validated['published_at']
-                ? \Carbon\Carbon::parse($validated['published_at'])
-                : now();
+            if (isset($validated['published_at']) && !empty($validated['published_at'])) {
+                // Parse the datetime-local value (format: Y-m-d\TH:i)
+                $publishedAt = \Carbon\Carbon::parse($validated['published_at']);
+            } else {
+                // Default to current date and time if not provided
+                $publishedAt = now();
+            }
         }
 
         $blog = Blog::create([
@@ -237,9 +241,16 @@ class BlogController extends Controller
         }
 
         // Handle published_at
-        if ($validated['status'] === 'published' && !isset($validated['published_at'])) {
-            $validated['published_at'] = $blog->published_at ?? now();
-        } elseif ($validated['status'] !== 'published') {
+        if ($validated['status'] === 'published') {
+            if (isset($validated['published_at']) && !empty($validated['published_at'])) {
+                // Parse the datetime-local value (format: Y-m-d\TH:i)
+                $validated['published_at'] = \Carbon\Carbon::parse($validated['published_at']);
+            } else {
+                // Keep existing published_at or set to now if not set
+                $validated['published_at'] = $blog->published_at ?? now();
+            }
+        } else {
+            // Clear published_at if status is not published
             $validated['published_at'] = null;
         }
 

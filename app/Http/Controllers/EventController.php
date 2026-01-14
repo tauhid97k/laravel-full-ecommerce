@@ -195,7 +195,7 @@ class EventController extends Controller
         }
 
         return redirect()
-            ->route('events.dashboard')
+            ->route('dashboard.events.index')
             ->with('success', 'Event created successfully.');
     }
 
@@ -278,7 +278,7 @@ class EventController extends Controller
         }
 
         return redirect()
-            ->route('events.dashboard')
+            ->route('dashboard.events.index')
             ->with('success', 'Event updated successfully.');
     }
 
@@ -290,7 +290,7 @@ class EventController extends Controller
         $event->delete();
 
         return redirect()
-            ->route('events.dashboard')
+            ->route('dashboard.events.index')
             ->with('success', 'Event deleted successfully.');
     }
 }

@@ -7,7 +7,6 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import {
-    Field,
     FieldError,
     FieldGroup,
     FieldLabel,
@@ -38,7 +37,6 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function CreateBlog() {
-    const [featuredImage, setFeaturedImage] = useState<File | null>(null);
     const [featuredImagePreview, setFeaturedImagePreview] = useState<string | null>(null);
 
     const form = useForm<{
@@ -79,7 +77,6 @@ export default function CreateBlog() {
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            setFeaturedImage(file);
             const reader = new FileReader();
             reader.onloadend = () => {
                 setFeaturedImagePreview(reader.result as string);
@@ -90,7 +87,6 @@ export default function CreateBlog() {
     };
 
     const removeImage = () => {
-        setFeaturedImage(null);
         setFeaturedImagePreview(null);
         form.setData('featured_image', null);
     };
@@ -137,7 +133,7 @@ export default function CreateBlog() {
                                         Enter the basic details for your blog post
                                     </CardDescription>
                                 </CardHeader>
-                                <CardContent className="space-y-6">
+                                <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     <FieldGroup>
                                         <FieldLabel htmlFor="title">Title *</FieldLabel>
                                         <Input
@@ -266,31 +262,48 @@ export default function CreateBlog() {
                                 <CardContent className="space-y-6">
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="status">Status *</FieldLabel>
+                                            <FieldLabel htmlFor="status">Publication Status *</FieldLabel>
                                             <Select
                                                 value={form.data.status}
                                                 onValueChange={(value) => {
                                                     form.setData('status', value);
-                                                    if (value === 'published' && !form.data.published_at) {
-                                                        form.setData('published_at', new Date().toISOString().split('T')[0]);
+                                                    if (value === 'published') {
+                                                        // Set to current date and time in local timezone for datetime-local input
+                                                        if (!form.data.published_at) {
+                                                            const now = new Date();
+                                                            const year = now.getFullYear();
+                                                            const month = String(now.getMonth() + 1).padStart(2, '0');
+                                                            const day = String(now.getDate()).padStart(2, '0');
+                                                            const hours = String(now.getHours()).padStart(2, '0');
+                                                            const minutes = String(now.getMinutes()).padStart(2, '0');
+                                                            form.setData('published_at', `${year}-${month}-${day}T${hours}:${minutes}`);
+                                                        }
+                                                    } else {
+                                                        // Clear published_at when switching to draft or archived
+                                                        form.setData('published_at', '');
                                                     }
                                                 }}
                                             >
-                                                <SelectTrigger id="status">
-                                                    <SelectValue />
+                                                <SelectTrigger id="status" className="w-full">
+                                                    <SelectValue placeholder="Select status" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="draft">Draft</SelectItem>
-                                                    <SelectItem value="published">Published</SelectItem>
-                                                    <SelectItem value="archived">Archived</SelectItem>
+                                                    <SelectItem value="draft">Draft - Save as draft (not visible on frontend)</SelectItem>
+                                                    <SelectItem value="published">Published - Publish immediately (visible on frontend)</SelectItem>
+                                                    <SelectItem value="archived">Archived - Archive this post</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                             <FieldError>{form.errors.status}</FieldError>
+                                            <p className="text-sm text-muted-foreground mt-1">
+                                                {form.data.status === 'draft' && 'This post will be saved as a draft and will not appear on the frontend.'}
+                                                {form.data.status === 'published' && 'This post will be published and visible on the frontend immediately.'}
+                                                {form.data.status === 'archived' && 'This post will be archived and hidden from the frontend.'}
+                                            </p>
                                         </FieldGroup>
 
                                         {form.data.status === 'published' && (
                                             <FieldGroup>
-                                                <FieldLabel htmlFor="published_at">Published Date</FieldLabel>
+                                                <FieldLabel htmlFor="published_at">Published Date & Time</FieldLabel>
                                                 <Input
                                                     id="published_at"
                                                     type="datetime-local"
@@ -298,6 +311,9 @@ export default function CreateBlog() {
                                                     onChange={(e) => form.setData('published_at', e.target.value)}
                                                 />
                                                 <FieldError>{form.errors.published_at}</FieldError>
+                                                <p className="text-sm text-muted-foreground mt-1">
+                                                    Set when this post should be published. Leave as current time to publish immediately.
+                                                </p>
                                             </FieldGroup>
                                         )}
                                     </div>

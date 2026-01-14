@@ -655,12 +655,20 @@ class OrderController extends Controller
                 \Log::info('Redirecting to Pesapal', [
                     'redirect_url' => $pesapalRedirectUrl,
                     'is_inertia' => $request->header('X-Inertia'),
+                    'is_inertia_version' => $request->header('X-Inertia-Version'),
                 ]);
                 
                 // For external redirects (Pesapal), use Inertia's location method
                 // This properly handles external redirects for Inertia requests
-                \Log::info('Returning Inertia external redirect');
-                return \Inertia\Inertia::location($pesapalRedirectUrl);
+                // If it's an Inertia request, use Inertia::location()
+                // Otherwise, use a regular redirect
+                if ($request->header('X-Inertia')) {
+                    \Log::info('Returning Inertia external redirect');
+                    return \Inertia\Inertia::location($pesapalRedirectUrl);
+                } else {
+                    \Log::info('Returning regular redirect (non-Inertia request)');
+                    return redirect($pesapalRedirectUrl);
+                }
             }
             
             // If it's Pesapal payment but no redirect URL, something went wrong
