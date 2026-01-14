@@ -196,6 +196,14 @@ class User extends Authenticatable implements HasMedia
         return $this->hasOne(Cart::class);
     }
 
+    /**
+     * Get user's blogs
+     */
+    public function blogs(): HasMany
+    {
+        return $this->hasMany(Blog::class);
+    }
+
     // ==================== HELPER METHODS ====================
 
     /**

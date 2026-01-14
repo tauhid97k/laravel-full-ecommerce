@@ -59,6 +59,11 @@ interface Blog {
     published_date?: string;
 }
 
+interface Author {
+    id: number;
+    name: string;
+}
+
 interface Props {
     blogs: {
         data: Blog[];
@@ -74,9 +79,12 @@ interface Props {
             active: boolean;
         }>;
     };
+    authors?: Author[];
+    isAdmin?: boolean;
     filters: {
         search: string;
         status: string;
+        author?: string;
     };
 }
 
@@ -91,7 +99,7 @@ const statusColors: Record<string, string> = {
     archived: 'outline',
 };
 
-export default function BlogsIndex({ blogs, filters }: Props) {
+export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }: Props) {
     const [search, setSearch] = useState(filters.search);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedBlog, setSelectedBlog] = useState<Blog | null>(null);
@@ -208,6 +216,13 @@ export default function BlogsIndex({ blogs, filters }: Props) {
                 return row.original.published_date || '-';
             },
         },
+        ...(isAdmin ? [{
+            accessorKey: 'author_name',
+            header: 'Author',
+            cell: ({ row }) => {
+                return row.original.author_name || 'Unknown';
+            },
+        }] : []),
         {
             id: 'actions',
             header: 'Actions',
@@ -260,8 +275,15 @@ export default function BlogsIndex({ blogs, filters }: Props) {
                     <div>
                         <h1 className="text-2xl font-semibold">Blogs</h1>
                         <p className="text-muted-foreground">
-                            Manage your blog posts and articles
+                            {isAdmin 
+                                ? 'Manage all blog posts (all authors)' 
+                                : 'Manage your blog posts'}
                         </p>
+                        {isAdmin && (
+                            <p className="text-sm text-muted-foreground mt-1">
+                                Note: Frontend shows only published blogs from all authors
+                            </p>
+                        )}
                     </div>
                     <Button asChild>
                         <Link href="/dashboard/blogs/create">
@@ -295,6 +317,7 @@ export default function BlogsIndex({ blogs, filters }: Props) {
                                         {
                                             search: filters.search || undefined,
                                             status: value === 'all' ? undefined : value,
+                                            author: filters.author || undefined,
                                             page: 1,
                                         },
                                         { preserveState: true, preserveScroll: true },
@@ -311,6 +334,35 @@ export default function BlogsIndex({ blogs, filters }: Props) {
                                     <SelectItem value="archived">Archived</SelectItem>
                                 </SelectContent>
                             </Select>
+                            {isAdmin && authors && (
+                                <Select
+                                    value={filters.author || 'all'}
+                                    onValueChange={(value) => {
+                                        router.get(
+                                            '/dashboard/blogs',
+                                            {
+                                                search: filters.search || undefined,
+                                                status: filters.status || undefined,
+                                                author: value === 'all' ? undefined : value,
+                                                page: 1,
+                                            },
+                                            { preserveState: true, preserveScroll: true },
+                                        );
+                                    }}
+                                >
+                                    <SelectTrigger className="w-full sm:w-[180px]">
+                                        <SelectValue placeholder="Author" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Authors</SelectItem>
+                                        {authors.map((author) => (
+                                            <SelectItem key={author.id} value={author.id.toString()}>
+                                                {author.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
                         </div>
                     </CardContent>
                 </Card>
