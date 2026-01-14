@@ -30,6 +30,7 @@ import {
     Search,
     Calendar,
     BookOpen,
+    MapPin,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -97,6 +98,11 @@ export function AppSidebar() {
                 title: 'Transactions',
                 href: '/dashboard/transactions',
                 icon: Banknote,
+            },
+            {
+                title: 'Shipping Zones',
+                href: '/dashboard/shipping-zones',
+                icon: MapPin,
             },
             {
                 title: 'Moderation',

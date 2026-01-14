@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\Role as RoleEnum;
 use App\Http\Requests\Order\CheckoutRequest;
 use App\Http\Requests\Order\UpdateOrderStatusRequest;
 use App\Enums\TransactionStatus;
@@ -11,6 +12,7 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentMethod;
+use App\Models\ShippingZone;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\NewOrderPlaced;
@@ -239,6 +241,58 @@ class OrderController extends Controller
     }
 
     /**
+     * Calculate shipping charge based on address.
+     */
+    public function calculateShipping(Request $request): Response
+    {
+        $validated = $request->validate([
+            'city' => ['required', 'string', 'max:100'],
+            'area' => ['nullable', 'string', 'max:100'],
+            'subtotal' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $city = $validated['city'];
+        $area = $validated['area'] ?? null;
+        $subtotalInCents = (int)($validated['subtotal'] * 100);
+
+        // Find matching shipping zone
+        $zone = ShippingZone::active()
+            ->ordered()
+            ->get()
+            ->first(function ($zone) use ($city, $area) {
+                return $zone->matchesLocation($city, $area);
+            });
+
+        // If no specific zone found, use default (first active zone)
+        if (!$zone) {
+            $zone = ShippingZone::active()->ordered()->first();
+        }
+
+        if (!$zone) {
+            return response()->json([
+                'charge' => 0,
+                'charge_in_ksh' => 0,
+                'formatted_charge' => 'KShs 0.00',
+                'zone_name' => 'No shipping zone configured',
+                'is_free' => false,
+            ]);
+        }
+
+        $charge = $zone->calculateCharge($subtotalInCents);
+        $chargeInKsh = $charge / 100;
+        $isFree = $charge === 0;
+
+        return response()->json([
+            'charge' => $charge,
+            'charge_in_ksh' => $chargeInKsh,
+            'formatted_charge' => $isFree ? 'Free Shipping' : 'KShs ' . number_format($chargeInKsh, 2),
+            'zone_name' => $zone->name,
+            'is_free' => $isFree,
+            'free_shipping_threshold' => $zone->free_shipping_threshold_in_ksh,
+        ]);
+    }
+
+    /**
      * Show checkout page.
      */
     public function showCheckout(Request $request): InertiaResponse|RedirectResponse
@@ -291,24 +345,35 @@ class OrderController extends Controller
             ];
         });
 
-        // Calculate shipping options
-        $subtotalInKsh = $cart->subtotal / 100;
-        $freeShippingThreshold = 6000; // KShs 6,000
-        $flatRateShipping = 300; // KShs 300
-        $countrywideShipping = 900; // KShs 900
+        // Get all active shipping zones for display
+        $shippingZones = ShippingZone::active()->ordered()->get()->map(function ($zone) {
+            return [
+                'id' => $zone->id,
+                'name' => $zone->name,
+                'country' => $zone->country,
+                'cities' => $zone->cities ?? [],
+                'areas' => $zone->areas ?? [],
+                'charge' => $zone->charge,
+                'charge_in_ksh' => $zone->charge_in_ksh,
+                'formatted_charge' => $zone->formatted_charge,
+                'free_shipping_threshold' => $zone->free_shipping_threshold,
+                'free_shipping_threshold_in_ksh' => $zone->free_shipping_threshold_in_ksh,
+            ];
+        });
 
-        $shippingCharge = 0;
-        $shippingLabel = 'Free Shipping';
+        // Calculate default shipping (will be recalculated based on address)
+        $subtotalInKsh = $cart->subtotal / 100;
+        $defaultZone = ShippingZone::active()->ordered()->first();
         
-        if ($subtotalInKsh >= $freeShippingThreshold) {
-            $shippingCharge = 0;
-            $shippingLabel = 'Free Shipping';
-        } else {
-            $shippingCharge = $flatRateShipping;
-            $shippingLabel = 'KShs ' . number_format($flatRateShipping, 2);
+        $shippingCharge = 0;
+        $shippingLabel = 'Select address to calculate';
+        
+        if ($defaultZone) {
+            $shippingCharge = $defaultZone->calculateCharge($cart->subtotal);
+            $shippingLabel = $shippingCharge === 0 ? 'Free Shipping' : 'KShs ' . number_format($shippingCharge / 100, 2);
         }
 
-        $totalInKsh = $subtotalInKsh + $shippingCharge;
+        $totalInKsh = $subtotalInKsh + ($shippingCharge / 100);
 
         // Get payment methods
         $paymentMethods = PaymentMethod::active()->ordered()->get();
@@ -327,6 +392,7 @@ class OrderController extends Controller
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
             ],
             'paymentMethods' => $paymentMethods,
+            'shippingZones' => $shippingZones,
             'user' => $user ? [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -398,14 +464,15 @@ class OrderController extends Controller
                     'email_verified_at' => now(), // Auto-verify for guest checkout
                 ]);
                 
-                // Assign buyer role if roles exist
+                // Assign USER role to the new user
                 try {
-                    $buyerRole = Role::where('name', 'buyer')->first();
-                    if ($buyerRole) {
-                        $user->assignRole($buyerRole);
-                    }
+                    $user->assignRole(RoleEnum::USER->value);
                 } catch (\Exception $e) {
-                    // Roles might not be set up, continue anyway
+                    // Roles might not be set up, log and continue
+                    Log::warning('Failed to assign USER role during guest checkout', [
+                        'user_id' => $user->id,
+                        'error' => $e->getMessage(),
+                    ]);
                 }
                 
                 // Log in the new user
@@ -456,27 +523,25 @@ class OrderController extends Controller
                 // Calculate totals for this seller's items
                 $subtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
                 
-                // Calculate shipping cost based on selected method
-                $shippingMethod = $validated['shipping_method'] ?? 'free_delivery';
-                $subtotalInKsh = $subtotal / 100;
-                $shippingCost = 0;
+                // Calculate shipping cost based on address using shipping zones
+                $city = $validated['city'] ?? '';
+                $area = $validated['state'] ?? null;
                 
-                switch ($shippingMethod) {
-                    case 'free_delivery':
-                        $shippingCost = ($subtotalInKsh >= 6000) ? 0 : 30000; // 300 KShs in cents
-                        break;
-                    case 'store_pickup':
-                        $shippingCost = 0;
-                        break;
-                    case 'flat_rate':
-                        $shippingCost = 30000; // 300 KShs in cents
-                        break;
-                    case 'countrywide':
-                        $shippingCost = 99900; // 999 KShs in cents
-                        break;
-                    default:
-                        $shippingCost = 0;
+                // Find matching shipping zone
+                $zone = ShippingZone::active()
+                    ->ordered()
+                    ->get()
+                    ->first(function ($zone) use ($city, $area) {
+                        return $zone->matchesLocation($city, $area);
+                    });
+
+                // If no specific zone found, use default (first active zone)
+                if (!$zone) {
+                    $zone = ShippingZone::active()->ordered()->first();
                 }
+
+                // Calculate shipping cost
+                $shippingCost = $zone ? $zone->calculateCharge($subtotal) : 0;
                 
                 $total = $subtotal + $shippingCost;
                 $totalInKsh = $total / 100; // Convert to KShs
