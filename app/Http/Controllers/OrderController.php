@@ -20,9 +20,12 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Spatie\Permission\Models\Role;
+use App\Services\PesapalService;
 
 class OrderController extends Controller
 {
@@ -340,7 +343,7 @@ class OrderController extends Controller
     public function checkout(CheckoutRequest $request): Response|RedirectResponse
     {
         // Log all incoming request data for debugging
-        \Log::info('Checkout request received', [
+        Log::info('Checkout request received', [
             'all_data' => $request->all(),
             'has_terms_accepted' => $request->has('terms_accepted'),
             'terms_accepted_value' => $request->input('terms_accepted'),
@@ -397,7 +400,7 @@ class OrderController extends Controller
                 
                 // Assign buyer role if roles exist
                 try {
-                    $buyerRole = \Spatie\Permission\Models\Role::where('name', 'buyer')->first();
+                    $buyerRole = Role::where('name', 'buyer')->first();
                     if ($buyerRole) {
                         $user->assignRole($buyerRole);
                     }
@@ -443,7 +446,7 @@ class OrderController extends Controller
             $firstOrderNumber = null;
             $isPesapalPayment = ($validated['payment_method'] === 'pesapal' || $validated['payment_method'] === 'mpesa');
 
-            \Log::info('Starting checkout process', [
+            Log::info('Starting checkout process', [
                 'payment_method' => $validated['payment_method'],
                 'is_pesapal_payment' => $isPesapalPayment,
                 'sellers_count' => $itemsBySeller->count(),
@@ -531,7 +534,7 @@ class OrderController extends Controller
 
                 // Handle Pesapal and M-Pesa payments (M-Pesa goes through Pesapal)
                 if ($validated['payment_method'] === 'pesapal' || $validated['payment_method'] === 'mpesa') {
-                    \Log::info('Pesapal payment detected', [
+                    Log::info('Pesapal payment detected', [
                         'payment_method' => $validated['payment_method'],
                         'order_number' => $order->order_number,
                         'has_consumer_key' => !empty(config('services.pesapal.consumer_key')),
@@ -540,27 +543,27 @@ class OrderController extends Controller
                     
                     // Check if Pesapal credentials are configured
                     if (empty(config('services.pesapal.consumer_key')) || empty(config('services.pesapal.consumer_secret'))) {
-                        \Log::error('Pesapal: Credentials not configured');
+                        Log::error('Pesapal: Credentials not configured');
                         throw new \Exception('Pesapal payment gateway is not configured. Please contact support.');
                     }
 
-                    $pesapalService = app(\App\Services\PesapalService::class);
+                    $pesapalService = app(PesapalService::class);
                     
                     // Get access token first to verify credentials
-                    \Log::info('Pesapal: Attempting to get access token');
+                    Log::info('Pesapal: Attempting to get access token');
                     $accessToken = $pesapalService->getAccessToken();
                     if (!$accessToken) {
-                        \Log::error('Pesapal: Failed to get access token', [
+                        Log::error('Pesapal: Failed to get access token', [
                             'order_number' => $order->order_number,
                         ]);
                         throw new \Exception('Unable to connect to payment gateway. Please check your Pesapal credentials or try again later.');
                     }
-                    \Log::info('Pesapal: Access token obtained successfully');
+                    Log::info('Pesapal: Access token obtained successfully');
                     
                     // Register IPN if not already registered
                     $ipnId = $pesapalService->registerIPN(config('services.pesapal.ipn_url'));
                     if (!$ipnId) {
-                        \Log::warning('Pesapal: Failed to register IPN, continuing anyway', [
+                        Log::warning('Pesapal: Failed to register IPN, continuing anyway', [
                             'order_number' => $order->order_number,
                         ]);
                         // Continue without IPN - it might already be registered
@@ -613,7 +616,7 @@ class OrderController extends Controller
                             $firstOrderNumber = $order->order_number;
                         }
                         
-                        \Log::info('Pesapal: Order submitted successfully', [
+                        Log::info('Pesapal: Order submitted successfully', [
                             'order_number' => $order->order_number,
                             'redirect_url' => $pesapalRedirectUrl,
                         ]);
@@ -623,7 +626,7 @@ class OrderController extends Controller
                         continue;
                     } else {
                         // Pesapal submission failed
-                        \Log::error('Pesapal: Failed to submit order', [
+                        Log::error('Pesapal: Failed to submit order', [
                             'order_number' => $order->order_number,
                             'order_data' => $pesapalOrderData,
                         ]);
@@ -631,18 +634,28 @@ class OrderController extends Controller
                     }
                 }
 
-                // Notify the seller about the new order
-                $seller = User::find($sellerId);
-                if ($seller) {
-                    $seller->notify(new NewOrderPlaced($order));
-                }
-
                 $orderNumbers[] = $order->order_number;
             }
 
             DB::commit();
+            
+            // Send notifications after successful commit
+            // For Pesapal/M-Pesa, notifications will be sent after payment confirmation
+            if (!$isPesapalPayment) {
+                foreach ($itemsBySeller as $sellerId => $items) {
+                    $seller = User::find($sellerId);
+                    if ($seller) {
+                        $order = Order::where('seller_id', $sellerId)
+                            ->whereIn('order_number', $orderNumbers)
+                            ->first();
+                        if ($order) {
+                            $seller->notify(new NewOrderPlaced($order));
+                        }
+                    }
+                }
+            }
 
-            \Log::info('Checkout completed', [
+            Log::info('Checkout completed', [
                 'payment_method' => $validated['payment_method'],
                 'is_pesapal_payment' => $isPesapalPayment,
                 'has_pesapal_redirect' => !empty($pesapalRedirectUrl),
@@ -652,54 +665,26 @@ class OrderController extends Controller
 
             // If Pesapal or M-Pesa payment, redirect to Pesapal payment page
             if ($isPesapalPayment && !empty($pesapalRedirectUrl)) {
-                \Log::info('Redirecting to Pesapal', [
+                Log::info('Redirecting to Pesapal', [
                     'redirect_url' => $pesapalRedirectUrl,
                     'is_inertia' => $request->header('X-Inertia'),
-                    'is_inertia_version' => $request->header('X-Inertia-Version'),
                 ]);
                 
-                // For external redirects (Pesapal), return the redirect URL in Inertia response
-                // The frontend will handle the redirect manually
-                if ($request->header('X-Inertia')) {
-                    \Log::info('Returning redirect URL in Inertia response');
-                    // Return Inertia response with redirect URL that frontend can use
-                    return \Inertia\Inertia::render('checkout', [
-                        'redirect_url' => $pesapalRedirectUrl,
-                        'should_redirect' => true,
-                        'cart' => [
-                            'items' => [],
-                            'total_items' => 0,
-                            'subtotal' => 0,
-                            'subtotal_in_ksh' => 0,
-                            'formatted_subtotal' => 'KShs 0.00',
-                            'shipping_charge' => 0,
-                            'shipping_label' => 'Free Shipping',
-                            'total' => 0,
-                            'total_in_ksh' => 0,
-                            'formatted_total' => 'KShs 0.00',
-                        ],
-                        'paymentMethods' => [],
-                        'user' => $user ? [
-                            'name' => $user->name,
-                            'email' => $user->email,
-                        ] : null,
-                        'isGuest' => !$user,
-                    ]);
-                } else {
-                    \Log::info('Returning regular redirect (non-Inertia request)');
-                    return redirect($pesapalRedirectUrl);
-                }
+                // For external redirects (Pesapal), use Inertia's location method
+                // This properly handles external redirects for Inertia requests
+                Log::info('Returning Inertia external redirect');
+                return Inertia::location($pesapalRedirectUrl);
             }
             
             // If it's Pesapal payment but no redirect URL, something went wrong
             if ($isPesapalPayment && empty($pesapalRedirectUrl)) {
-                \Log::error('Pesapal payment selected but no redirect URL generated', [
+                Log::error('Pesapal payment selected but no redirect URL generated', [
                     'payment_method' => $validated['payment_method'],
                 ]);
                 return back()->with('error', 'Failed to initialize payment. Please try again or contact support.');
             }
             
-            \Log::info('No Pesapal redirect, proceeding with normal flow', [
+            Log::info('No Pesapal redirect, proceeding with normal flow', [
                 'payment_method' => $validated['payment_method'],
             ]);
 
@@ -710,11 +695,11 @@ class OrderController extends Controller
                 // For card payments, clear cart and mark order as pending payment
                 // Admin can manually confirm payment later
                 $cart->clear();
-                \Log::info('Card payment - cart cleared, order created with pending payment status');
+                Log::info('Card payment - cart cleared, order created with pending payment status');
             } else {
                 // For Pesapal/M-Pesa, don't clear cart yet - will be cleared after payment confirmation
                 // This prevents cart loss if user cancels payment
-                \Log::info('Pesapal/M-Pesa payment - cart kept until payment confirmation');
+                Log::info('Pesapal/M-Pesa payment - cart kept until payment confirmation');
             }
 
             $message = count($orderNumbers) === 1
@@ -730,7 +715,7 @@ class OrderController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             report($e);
-            \Log::error('Checkout error', [
+            Log::error('Checkout error', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
@@ -827,3 +812,5 @@ class OrderController extends Controller
         return back()->with('success', 'Order cancelled.');
     }
 }
+
+
