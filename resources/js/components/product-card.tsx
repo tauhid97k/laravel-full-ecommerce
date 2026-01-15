@@ -138,7 +138,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                         }}
                         className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                     >
-                        <div className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 shadow-lg">
+                        <div className="bg-[#A42062] hover:bg-[#6D182F] text-white px-6 py-3 rounded-full font-semibold flex items-center gap-2 shadow-lg">
                             <Eye className="h-5 w-5" />
                             <span>Quick View</span>
                         </div>
