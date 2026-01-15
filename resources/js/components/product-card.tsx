@@ -149,9 +149,9 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                 <div className="p-4 space-y-3">
                     {/* Origin and Type */}
                     <div className="flex justify-center items-center gap-2 text-sm">
-                        <span className="text-green-600 font-medium">{origin}</span>
+                        <span className="text-[#B4BB6B] font-medium">{origin}</span>
                         <span className="text-gray-400">•</span>
-                        <span className="text-red-600 font-medium">{wineType}</span>
+                        <span className="text-[#A42062] font-medium">{wineType}</span>
                     </div>
 
                     {/* Product Name */}
@@ -163,7 +163,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
 
                     {/* Price and Discount */}
                     <div className="flex justify-center items-center gap-2">
-                        <span className="text-lg font-semibold text-pink-600">
+                        <span className="text-lg font-semibold text-[#A42062]">
                             {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
                         </span>
                         {discountPercentage && (
@@ -220,7 +220,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                         <Button
                             onClick={handleAddToCart}
                             disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                            className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 bg-[#FFD89B] hover:bg-orange-600 text-[#6D182F] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <ShoppingCart className="h-4 w-4 mr-2" />
                             {isAdding ? 'Adding...' : 'Add to Cart'}
