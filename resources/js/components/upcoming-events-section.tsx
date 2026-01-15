@@ -95,7 +95,7 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
 
             if (response.ok && data.success) {
                 toast.success(data.message || 'Event added to cart');
-                
+
                 // Refresh cart count in header
                 fetch('/cart/count')
                     .then(res => res.json())
@@ -169,6 +169,9 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                             1024: {
                                 slidesPerView: 3,
                             },
+                            1280: {
+                                slidesPerView: 4,
+                            },
                         }}
                         className="!pb-12"
                     >
@@ -197,7 +200,7 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
 
                                         {/* Event Content */}
                                         <div className="p-6 flex-1 flex flex-col">
-                                            <h3 className="text-xl font-bold text-gray-900 mb-4">
+                                            <h3 className="text-lg font-bold text-gray-900 mb-4 h-12 line-clamp-2">
                                                 {event.title}
                                             </h3>
 
@@ -233,9 +236,9 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                                                     handleAddToCart(event, 1);
                                                 }}
                                                 disabled={!event.is_available || addingEventId === event.id}
-                                                className="w-full bg-[#F4A460] hover:bg-[#E9967A] text-[#8B4513] font-semibold mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                                                className="w-full bg-[#F4A460] hover:bg-[#E9967A] text-[#6D182F] font-bold mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
                                             >
-                                                <ShoppingCart className="h-4 w-4 mr-2" />
+                                                <ShoppingCart className="size-4 mr-2" />
                                                 {addingEventId === event.id ? 'Adding...' : 'Add to Cart'}
                                             </Button>
                                         </div>

@@ -148,7 +148,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                 {/* Product Details */}
                 <div className="p-4 space-y-3">
                     {/* Origin and Type */}
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex justify-center items-center gap-2 text-sm">
                         <span className="text-green-600 font-medium">{origin}</span>
                         <span className="text-gray-400">•</span>
                         <span className="text-red-600 font-medium">{wineType}</span>
@@ -156,13 +156,13 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
 
                     {/* Product Name */}
                     <Link href={`/products/${product.slug}`}>
-                        <h3 className="text-base font-bold text-gray-900 line-clamp-2 hover:text-[#6D182F] transition-colors">
+                        <h3 className="text-base text-center h-12 line-clamp-2 font-bold text-gray-900 hover:text-[#6D182F] transition-colors">
                             {product.name}
                         </h3>
                     </Link>
 
                     {/* Price and Discount */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex justify-center items-center gap-2">
                         <span className="text-lg font-semibold text-pink-600">
                             {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
                         </span>
