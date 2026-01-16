@@ -26,6 +26,7 @@ interface Category {
     meta_description: string | null;
     parent_id: number | null;
     is_active: boolean;
+    is_featured: boolean;
     image_url: string | null;
 }
 
@@ -53,6 +54,7 @@ export default function CategoriesEdit({ category, categories }: Props) {
         meta_description: category.meta_description || '',
         parent_id: category.parent_id?.toString() || '',
         is_active: category.is_active,
+        is_featured: category.is_featured || false,
         image: null as File | null,
         remove_image: false,
     });

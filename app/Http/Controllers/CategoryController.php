@@ -19,7 +19,7 @@ class CategoryController extends Controller
     public function index(Request $request): Response
     {
         $categories = Category::query()
-            ->select(['id', 'name', 'slug', 'description', 'parent_id', 'is_active', 'created_at'])
+            ->select(['id', 'name', 'slug', 'description', 'parent_id', 'is_active', 'is_featured', 'created_at'])
             ->with(['parent:id,name,slug', 'media'])
             ->withCount('products')
             ->when($request->filled('search'), function ($query) use ($request) {
@@ -89,6 +89,7 @@ class CategoryController extends Controller
             'meta_description' => $validated['meta_description'] ?? null,
             'parent_id' => $validated['parent_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
+            'is_featured' => $validated['is_featured'] ?? false,
         ]);
 
         // Handle image upload
@@ -149,6 +150,7 @@ class CategoryController extends Controller
             'meta_description' => $validated['meta_description'] ?? null,
             'parent_id' => $validated['parent_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
+            'is_featured' => $validated['is_featured'] ?? false,
         ]);
 
         // Handle image: upload new or remove existing

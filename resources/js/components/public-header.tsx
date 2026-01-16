@@ -11,10 +11,16 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { home, logout } from '@/routes';
 import { Link, usePage } from '@inertiajs/react';
-import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Bell, HelpCircle, LogOut } from 'lucide-react';
+import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Bell, HelpCircle, LogOut, ChevronDown } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useEffect, useState } from 'react';
 import { type SharedData } from '@/types';
+
+interface FeaturedCategory {
+    id: number;
+    name: string;
+    slug: string;
+}
 
 interface PublicHeaderProps {
     onCartClick?: () => void;
@@ -23,6 +29,7 @@ interface PublicHeaderProps {
 export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [cartCount, setCartCount] = useState(0);
     const [isSticky, setIsSticky] = useState(false);
+    const [featuredCategories, setFeaturedCategories] = useState<FeaturedCategory[]>([]);
     const { auth } = usePage<SharedData>().props;
     const user = auth?.user;
 
@@ -43,6 +50,14 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
         return () => {
             window.removeEventListener('cart-updated', handleCartUpdate as EventListener);
         };
+    }, []);
+
+    useEffect(() => {
+        // Fetch featured categories
+        fetch('/api/featured-categories')
+            .then(res => res.json())
+            .then(data => setFeaturedCategories(data || []))
+            .catch(() => {});
     }, []);
 
     useEffect(() => {
@@ -227,12 +242,31 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                 {/* Navigation Links */}
                 <nav className="scrollbar-hide flex justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-4 md:gap-8">
                     <Link href="/shop" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
-                    <Link href="#" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine</Link>
-                    <Link href="/wine-lounge" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine Lounge</Link>
-                    <Link href="#" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Spirits & Beers</Link>
-                    <Link href="#" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Mixers</Link>
-                    <Link href="/events" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
+                    
+                    {/* Featured Categories Dropdown */}
+                    {featuredCategories.length > 0 && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F] flex items-center gap-1 focus:outline-none">
+                                Featured Categories
+                                <ChevronDown className="h-4 w-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="center" className="w-56">
+                                {featuredCategories.map((category) => (
+                                    <DropdownMenuItem key={category.id} asChild>
+                                        <Link 
+                                            href={`/shop?category=${category.id}`}
+                                            className="cursor-pointer w-full"
+                                        >
+                                            {category.name}
+                                        </Link>
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                    
                     <Link href="/blogs" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
+                    <Link href="/events" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
                 </nav>
             </div>
         </header>

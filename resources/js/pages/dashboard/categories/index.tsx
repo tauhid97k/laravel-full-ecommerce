@@ -33,6 +33,7 @@ interface Category {
     description: string | null;
     parent_id: number | null;
     is_active: boolean;
+    is_featured: boolean;
     created_at: string;
     image_url: string | null;
     products_count: number;
@@ -139,6 +140,17 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                     variant={row.original.is_active ? 'default' : 'secondary'}
                 >
                     {row.original.is_active ? 'Active' : 'Inactive'}
+                </Badge>
+            ),
+        },
+        {
+            accessorKey: 'is_featured',
+            header: 'Featured',
+            cell: ({ row }) => (
+                <Badge
+                    variant={row.original.is_featured ? 'default' : 'outline'}
+                >
+                    {row.original.is_featured ? 'Featured' : 'Not Featured'}
                 </Badge>
             ),
         },

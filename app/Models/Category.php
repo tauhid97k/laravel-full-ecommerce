@@ -23,12 +23,14 @@ class Category extends Model implements HasMedia
         'meta_description',
         'parent_id',
         'is_active',
+        'is_featured',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'is_featured' => 'boolean',
         ];
     }
 
@@ -88,6 +90,14 @@ class Category extends Model implements HasMedia
     public function scopeOrdered($query)
     {
         return $query->orderBy('name');
+    }
+
+    /**
+     * Scope: Featured categories
+     */
+    public function scopeFeatured($query)
+    {
+        return $query->where('is_featured', true);
     }
 
     // ==================== RELATIONSHIPS ====================

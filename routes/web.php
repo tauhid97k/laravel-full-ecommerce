@@ -796,4 +796,16 @@ Route::get('/refund', function () {
 // Public API: Get testimonials
 Route::get('/api/testimonials', [TestimonialController::class, 'index'])->name('api.testimonials');
 
+// API: Featured Categories
+Route::get('/api/featured-categories', function () {
+    $categories = \App\Models\Category::query()
+        ->select('id', 'name', 'slug')
+        ->where('is_featured', true)
+        ->where('is_active', true)
+        ->ordered()
+        ->get();
+    
+    return response()->json($categories);
+})->name('api.featured-categories');
+
 require __DIR__.'/settings.php';

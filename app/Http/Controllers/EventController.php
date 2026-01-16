@@ -26,7 +26,6 @@ class EventController extends Controller
             ->upcoming()
             ->orderBy('event_date', 'asc')
             ->orderBy('start_time', 'asc')
-            ->limit($request->get('limit', 10))
             ->get()
             ->map(function ($event) {
                 return [

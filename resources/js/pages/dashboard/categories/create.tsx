@@ -43,6 +43,7 @@ export default function CategoriesCreate({ categories }: Props) {
         meta_description: '',
         parent_id: '',
         is_active: true,
+        is_featured: false,
         image: null as File | null,
     });
 
@@ -239,6 +240,19 @@ export default function CategoriesCreate({ categories }: Props) {
                                             checked={data.is_active}
                                             onCheckedChange={(checked) =>
                                                 setData('is_active', checked)
+                                            }
+                                        />
+                                    </div>
+
+                                    <div className="flex items-center justify-between">
+                                        <Label htmlFor="is_featured">
+                                            Featured (Show in menu)
+                                        </Label>
+                                        <Switch
+                                            id="is_featured"
+                                            checked={data.is_featured}
+                                            onCheckedChange={(checked) =>
+                                                setData('is_featured', checked)
                                             }
                                         />
                                     </div>

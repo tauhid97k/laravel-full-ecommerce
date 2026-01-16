@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Clock, MapPin, ShoppingCart } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import type { Swiper as SwiperType } from 'swiper';
-import { toast } from 'sonner';
+import { EventCard } from '@/components/event-card';
 
 interface Event {
     id: number;
@@ -30,7 +29,6 @@ interface UpcomingEventsSectionProps {
 
 export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProps) {
     const swiperRef = useRef<SwiperType | null>(null);
-    const [addingEventId, setAddingEventId] = useState<number | null>(null);
     const [isClient, setIsClient] = useState(() => typeof window !== 'undefined');
     const [swiperReady, setSwiperReady] = useState(false);
     const [swiperModules, setSwiperModules] = useState<{
@@ -61,74 +59,6 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
             console.error('Failed to load Swiper:', error);
         });
     }, [isClient, swiperModules]);
-
-    const handleAddToCart = async (event: Event, quantity: number = 1) => {
-        if (!event.is_available) {
-            toast.error('This event is not available for booking');
-            return;
-        }
-
-        if (addingEventId === event.id) return;
-
-        setAddingEventId(event.id);
-
-        try {
-            const csrfToken = document
-                .querySelector('meta[name="csrf-token"]')
-                ?.getAttribute('content');
-
-            const response = await fetch('/cart/event', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken || '',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify({
-                    event_id: event.id,
-                    quantity: quantity,
-                }),
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                toast.success(data.message || 'Event added to cart');
-
-                // Refresh cart count in header
-                fetch('/cart/count')
-                    .then(res => res.json())
-                    .then(data => {
-                        // Dispatch custom event to update header
-                        window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: data.count } }));
-                    })
-                    .catch(() => {});
-            } else {
-                toast.error(data.message || 'Failed to add event to cart');
-            }
-        } catch (error) {
-            toast.error('Failed to add event to cart. Please try again.');
-        } finally {
-            setAddingEventId(null);
-        }
-    };
-
-    const formatDate = (dateString: string) => {
-        const date = new Date(dateString);
-        const day = date.getDate();
-        const month = date.toLocaleString('en-US', { month: 'short' }).toUpperCase();
-        const year = date.getFullYear();
-        return { day, month, year };
-    };
-
-    const formatTime = (timeString: string) => {
-        const [hours, minutes] = timeString.split(':');
-        const hour = parseInt(hours);
-        const ampm = hour >= 12 ? 'PM' : 'AM';
-        const displayHour = hour % 12 || 12;
-        return `${displayHour}:${minutes} ${ampm}`;
-    };
 
     if (events.length === 0) {
         return null;
@@ -175,77 +105,11 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                         }}
                         className="!pb-12"
                     >
-                        {events.map((event) => {
-                            const { day, month, year } = formatDate(event.event_date);
-                            return (
-                                <swiperModules.SwiperSlide key={event.id}>
-                                    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-lg hover:shadow-xl transition-shadow h-full flex flex-col">
-                                        {/* Event Image */}
-                                        <div className="relative h-48 overflow-hidden">
-                                            <img
-                                                src={event.featured_image_url || `/images/events/${event.slug}.png`}
-                                                alt={event.title}
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                    (e.target as HTMLImageElement).src =
-                                                        'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=300&fit=crop';
-                                                }}
-                                            />
-                                            {/* Date Badge */}
-                                            <div className="absolute top-4 left-4 bg-white rounded-lg px-3 py-2 shadow-md">
-                                                <div className="text-2xl font-bold text-gray-900">{day}</div>
-                                                <div className="text-xs text-gray-600">{month} {year}</div>
-                                            </div>
-                                        </div>
-
-                                        {/* Event Content */}
-                                        <div className="p-6 flex-1 flex flex-col">
-                                            <h3 className="text-lg font-bold text-gray-900 mb-4 h-12 line-clamp-2">
-                                                {event.title}
-                                            </h3>
-
-                                            {/* Time */}
-                                            <div className="flex items-center gap-2 text-gray-600 mb-2">
-                                                <Clock className="h-4 w-4" />
-                                                <span className="text-sm">
-                                                    {formatTime(event.start_time)} - {formatTime(event.end_time)}
-                                                </span>
-                                            </div>
-
-                                            {/* Location */}
-                                            <div className="flex items-center gap-2 text-gray-600 mb-4">
-                                                <MapPin className="h-4 w-4" />
-                                                <span className="text-sm">
-                                                    {event.venue || event.location}
-                                                </span>
-                                            </div>
-
-                                            {/* Price */}
-                                            <div className="mb-4">
-                                                <span className="text-sm text-gray-500">Price</span>
-                                                <div className="text-xl font-bold text-[#6D182F]">
-                                                    {event.formatted_price_per_ticket}
-                                                </div>
-                                            </div>
-
-                                            {/* Add to Cart Button */}
-                                            <Button
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    e.stopPropagation();
-                                                    handleAddToCart(event, 1);
-                                                }}
-                                                disabled={!event.is_available || addingEventId === event.id}
-                                                className="w-full bg-[#F4A460] hover:bg-[#E9967A] text-[#6D182F] font-bold mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
-                                            >
-                                                <ShoppingCart className="size-4 mr-2" />
-                                                {addingEventId === event.id ? 'Adding...' : 'Add to Cart'}
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </swiperModules.SwiperSlide>
-                            );
-                        })}
+                        {events.map((event) => (
+                            <swiperModules.SwiperSlide key={event.id}>
+                                <EventCard event={event} />
+                            </swiperModules.SwiperSlide>
+                        ))}
                             </swiperModules.Swiper>
 
                             {/* Custom Navigation Buttons */}
@@ -291,75 +155,9 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                     ) : (
                         // Fallback grid for SSR
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {events.map((event) => {
-                                const { day, month, year } = formatDate(event.event_date);
-                                return (
-                                    <div key={event.id} className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-lg hover:shadow-xl transition-shadow h-full flex flex-col">
-                                        {/* Event Image */}
-                                        <div className="relative h-48 overflow-hidden">
-                                            <img
-                                                src={event.featured_image_url || `/images/events/${event.slug}.png`}
-                                                alt={event.title}
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                    (e.target as HTMLImageElement).src =
-                                                        'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400&h=300&fit=crop';
-                                                }}
-                                            />
-                                            {/* Date Badge */}
-                                            <div className="absolute top-4 left-4 bg-white rounded-lg px-3 py-2 shadow-md">
-                                                <div className="text-2xl font-bold text-gray-900">{day}</div>
-                                                <div className="text-xs text-gray-600">{month} {year}</div>
-                                            </div>
-                                        </div>
-
-                                        {/* Event Content */}
-                                        <div className="p-6 flex-1 flex flex-col">
-                                            <h3 className="text-xl font-bold text-gray-900 mb-4">
-                                                {event.title}
-                                            </h3>
-
-                                            {/* Time */}
-                                            <div className="flex items-center gap-2 text-gray-600 mb-2">
-                                                <Clock className="h-4 w-4" />
-                                                <span className="text-sm">
-                                                    {formatTime(event.start_time)} - {formatTime(event.end_time)}
-                                                </span>
-                                            </div>
-
-                                            {/* Location */}
-                                            <div className="flex items-center gap-2 text-gray-600 mb-4">
-                                                <MapPin className="h-4 w-4" />
-                                                <span className="text-sm">
-                                                    {event.venue || event.location}
-                                                </span>
-                                            </div>
-
-                                            {/* Price */}
-                                            <div className="mb-4">
-                                                <span className="text-sm text-gray-500">Price</span>
-                                                <div className="text-xl font-bold text-[#6D182F]">
-                                                    {event.formatted_price_per_ticket}
-                                                </div>
-                                            </div>
-
-                                            {/* Add to Cart Button */}
-                                            <Button
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    e.stopPropagation();
-                                                    handleAddToCart(event, 1);
-                                                }}
-                                                disabled={!event.is_available || addingEventId === event.id}
-                                                className="w-full bg-[#F4A460] hover:bg-[#E9967A] text-[#8B4513] font-semibold mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
-                                            >
-                                                <ShoppingCart className="h-4 w-4 mr-2" />
-                                                {addingEventId === event.id ? 'Adding...' : 'Add to Cart'}
-                                            </Button>
-                                        </div>
-                                    </div>
-                                );
-                            })}
+                            {events.map((event) => (
+                                <EventCard key={event.id} event={event} />
+                            ))}
                         </div>
                     )}
                 </div>

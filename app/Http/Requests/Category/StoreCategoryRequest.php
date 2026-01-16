@@ -25,6 +25,7 @@ class StoreCategoryRequest extends FormRequest
             'meta_description' => ['nullable', 'string', 'max:160'],
             'parent_id' => ['nullable', 'exists:categories,id'],
             'is_active' => ['boolean'],
+            'is_featured' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
         ];
     }

@@ -28,6 +28,7 @@ class UpdateCategoryRequest extends FormRequest
             'meta_description' => ['nullable', 'string', 'max:160'],
             'parent_id' => ['nullable', 'exists:categories,id', Rule::notIn([$categoryId])],
             'is_active' => ['boolean'],
+            'is_featured' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
         ];
