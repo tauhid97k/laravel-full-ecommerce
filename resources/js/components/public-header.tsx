@@ -242,31 +242,19 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                 {/* Navigation Links */}
                 <nav className="scrollbar-hide flex justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-4 md:gap-8">
                     <Link href="/shop" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
-                    
+
                     {/* Featured Categories Dropdown */}
                     {featuredCategories.length > 0 && (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F] flex items-center gap-1 focus:outline-none">
-                                Featured Categories
-                                <ChevronDown className="h-4 w-4" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="center" className="w-56">
-                                {featuredCategories.map((category) => (
-                                    <DropdownMenuItem key={category.id} asChild>
-                                        <Link 
-                                            href={`/shop?category=${category.id}`}
-                                            className="cursor-pointer w-full"
-                                        >
-                                            {category.name}
-                                        </Link>
-                                    </DropdownMenuItem>
-                                ))}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        featuredCategories.map((category) => (
+                            <Link href={`/shop?category=${category.id}`} className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">
+                                {category.name}
+                            </Link>
+                        ))
                     )}
-                    
-                    <Link href="/blogs" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
+
+                    <Link href="/about" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">About</Link>
                     <Link href="/events" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
+                    <Link href="/blogs" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
                 </nav>
             </div>
         </header>

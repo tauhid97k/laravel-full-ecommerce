@@ -19,7 +19,7 @@ class CategoryController extends Controller
     public function index(Request $request): Response
     {
         $categories = Category::query()
-            ->select(['id', 'name', 'slug', 'description', 'parent_id', 'is_active', 'is_featured', 'created_at'])
+            ->select(['id', 'name', 'slug', 'description', 'meta_description', 'parent_id', 'is_active', 'is_featured', 'created_at'])
             ->with(['parent:id,name,slug', 'media'])
             ->withCount('products')
             ->when($request->filled('search'), function ($query) use ($request) {
@@ -31,6 +31,9 @@ class CategoryController extends Controller
             })
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('is_active', $request->get('status') === 'active');
+            })
+            ->when($request->filled('featured'), function ($query) use ($request) {
+                $query->where('is_featured', $request->get('featured') === 'true');
             })
             ->ordered()
             ->paginate($request->get('per_page', 10))
@@ -47,6 +50,7 @@ class CategoryController extends Controller
             'filters' => [
                 'search' => $request->get('search', ''),
                 'status' => $request->get('status', ''),
+                'featured' => $request->get('featured', ''),
             ],
         ]);
     }

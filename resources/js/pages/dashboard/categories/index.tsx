@@ -22,7 +22,7 @@ import { type BreadcrumbItem } from '@/types';
 import { PaginatedData } from '@/types/pagination';
 import { Head, Link, router } from '@inertiajs/react';
 import { ColumnDef } from '@tanstack/react-table';
-import { ArrowLeft, Edit, MoreVertical, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit, MoreVertical, Plus, Trash2, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDebounceCallback } from 'usehooks-ts';
 
@@ -31,6 +31,7 @@ interface Category {
     name: string;
     slug: string;
     description: string | null;
+    meta_description: string | null;
     parent_id: number | null;
     is_active: boolean;
     is_featured: boolean;
@@ -49,6 +50,7 @@ interface Props {
     filters: {
         search: string;
         status: string;
+        featured: string;
     };
 }
 
@@ -61,7 +63,11 @@ export default function CategoriesIndex({ categories, filters }: Props) {
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
             '/dashboard/categories',
-            { search: value || undefined, status: filters.status || undefined },
+            { 
+                search: value || undefined, 
+                status: filters.status || undefined,
+                featured: filters.featured || undefined,
+            },
             { preserveState: true, preserveScroll: true, replace: true },
         );
     }, 300);
@@ -72,8 +78,48 @@ export default function CategoriesIndex({ categories, filters }: Props) {
             {
                 search: filters.search || undefined,
                 status: value === 'all' ? undefined : value,
+                featured: filters.featured || undefined,
             },
             { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
+
+    const handleFeaturedChange = (value: string) => {
+        router.get(
+            '/dashboard/categories',
+            {
+                search: filters.search || undefined,
+                status: filters.status || undefined,
+                featured: value === 'all' ? undefined : value,
+            },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
+
+    const handleToggleFeatured = (category: Category) => {
+        router.put(
+            `/dashboard/categories/${category.slug}`,
+            {
+                name: category.name,
+                description: category.description || '',
+                meta_description: category.meta_description || '',
+                parent_id: category.parent_id?.toString() || '',
+                is_active: category.is_active,
+                is_featured: !category.is_featured,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    toast.success(
+                        category.is_featured 
+                            ? 'Category removed from featured' 
+                            : 'Category marked as featured'
+                    );
+                },
+                onError: (errors) => {
+                    toast.error('Failed to update featured status');
+                },
+            },
         );
     };
 
@@ -147,11 +193,26 @@ export default function CategoriesIndex({ categories, filters }: Props) {
             accessorKey: 'is_featured',
             header: 'Featured',
             cell: ({ row }) => (
-                <Badge
-                    variant={row.original.is_featured ? 'default' : 'outline'}
-                >
-                    {row.original.is_featured ? 'Featured' : 'Not Featured'}
-                </Badge>
+                <div className="flex items-center gap-2">
+                    <Badge
+                        variant={row.original.is_featured ? 'default' : 'outline'}
+                        className={row.original.is_featured ? 'bg-yellow-500 hover:bg-yellow-600' : ''}
+                    >
+                        <Star className={`h-3 w-3 mr-1 ${row.original.is_featured ? 'fill-white' : ''}`} />
+                        {row.original.is_featured ? 'Featured' : 'Not Featured'}
+                    </Badge>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={() => handleToggleFeatured(row.original)}
+                        title={row.original.is_featured ? 'Remove from featured' : 'Mark as featured'}
+                    >
+                        <Star 
+                            className={`h-4 w-4 ${row.original.is_featured ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`} 
+                        />
+                    </Button>
+                </div>
             ),
         },
         {
@@ -172,6 +233,12 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                                 <Edit />
                                 Edit
                             </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onClick={() => handleToggleFeatured(row.original)}
+                        >
+                            <Star className={row.original.is_featured ? 'fill-yellow-500 text-yellow-500' : ''} />
+                            {row.original.is_featured ? 'Remove from Featured' : 'Mark as Featured'}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             variant="destructive"
@@ -241,6 +308,25 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                                     </SelectItem>
                                     <SelectItem value="inactive">
                                         Inactive
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <Select
+                                value={filters.featured || 'all'}
+                                onValueChange={handleFeaturedChange}
+                            >
+                                <SelectTrigger className="w-full sm:w-40">
+                                    <SelectValue placeholder="Featured" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">
+                                        All Categories
+                                    </SelectItem>
+                                    <SelectItem value="true">
+                                        Featured Only
+                                    </SelectItem>
+                                    <SelectItem value="false">
+                                        Not Featured
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
