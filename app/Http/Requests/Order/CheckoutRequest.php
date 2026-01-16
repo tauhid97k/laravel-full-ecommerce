@@ -33,7 +33,7 @@ class CheckoutRequest extends FormRequest
             'postcode' => ['nullable', 'string', 'max:20'],
             'create_account' => ['nullable', 'boolean'],
             'payment_method' => ['required', 'string', 'in:mpesa,card,pesapal'],
-            'shipping_method' => ['required', 'string', 'in:free_delivery,store_pickup,flat_rate,countrywide'],
+            'shipping_method' => ['required', 'string', 'in:store_pickup,flat_rate,countrywide'],
             'terms_accepted' => ['required', 'accepted'],
             'age_confirmed' => ['required', 'accepted'],
         ];

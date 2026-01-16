@@ -523,25 +523,73 @@ class OrderController extends Controller
                 // Calculate totals for this seller's items
                 $subtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
                 
-                // Calculate shipping cost based on address using shipping zones
+                // Calculate shipping cost based on selected shipping method
+                $shippingMethod = $validated['shipping_method'] ?? 'countrywide';
                 $city = $validated['city'] ?? '';
                 $area = $validated['state'] ?? null;
+                $shippingCost = 0;
                 
-                // Find matching shipping zone
-                $zone = ShippingZone::active()
-                    ->ordered()
-                    ->get()
-                    ->first(function ($zone) use ($city, $area) {
-                        return $zone->matchesLocation($city, $area);
-                    });
-
-                // If no specific zone found, use default (first active zone)
-                if (!$zone) {
-                    $zone = ShippingZone::active()->ordered()->first();
+                // Store pickup is always free
+                if ($shippingMethod === 'store_pickup') {
+                    $shippingCost = 0;
                 }
+                // Flat rate delivery
+                elseif ($shippingMethod === 'flat_rate') {
+                    // Flat rate eligible areas in Nairobi
+                    $flatRateAreas = [
+                        'westlands', 'nairobi cbd', 'kileleshwa', 'lavington', 'karen', 'parklands',
+                        'kiambu rd', 'gigiri', 'ruaka', 'kitisuru', 'lower kabete', 'muthaiga',
+                        'ngara', 'upperhill', 'city stadium', 'knh', 'south b', 'south c',
+                        'nyayo stadium', 'waiyaki way', 'runda', 'industrial area', 'thika rd'
+                    ];
+                    
+                    $cityLower = strtolower($city);
+                    $areaLower = strtolower($area ?? '');
+                    
+                    // Check if in Nairobi and eligible area
+                    $isEligible = false;
+                    if (str_contains($cityLower, 'nairobi')) {
+                        $isEligible = collect($flatRateAreas)->contains(function ($eligibleArea) use ($areaLower) {
+                            return str_contains($areaLower, $eligibleArea) || str_contains($eligibleArea, $areaLower);
+                        });
+                    }
+                    
+                    if ($isEligible) {
+                        // Free shipping for orders >= 6000, otherwise 300
+                        $shippingCost = $subtotal >= 600000 ? 0 : 30000; // 300 in cents
+                    } else {
+                        // Not eligible, try zone-based calculation
+                        $zone = ShippingZone::active()
+                            ->ordered()
+                            ->get()
+                            ->first(function ($zone) use ($city, $area) {
+                                return $zone->matchesLocation($city, $area);
+                            });
+                        $shippingCost = $zone ? $zone->calculateCharge($subtotal) : 30000; // Default to 300
+                    }
+                }
+                // Countrywide delivery - use zone-based calculation with default 999
+                else {
+                    // Find matching shipping zone
+                    $zone = ShippingZone::active()
+                        ->ordered()
+                        ->get()
+                        ->first(function ($zone) use ($city, $area) {
+                            return $zone->matchesLocation($city, $area);
+                        });
 
-                // Calculate shipping cost
-                $shippingCost = $zone ? $zone->calculateCharge($subtotal) : 0;
+                    // If no specific zone found, use default (first active zone)
+                    if (!$zone) {
+                        $zone = ShippingZone::active()->ordered()->first();
+                    }
+
+                    // Calculate shipping cost from zone, or use default 999
+                    if ($zone) {
+                        $shippingCost = $zone->calculateCharge($subtotal);
+                    } else {
+                        $shippingCost = 99900; // Default countrywide charge: 999 in cents
+                    }
+                }
                 
                 $total = $subtotal + $shippingCost;
                 $totalInKsh = $total / 100; // Convert to KShs
