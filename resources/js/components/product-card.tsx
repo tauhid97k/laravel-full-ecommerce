@@ -156,18 +156,18 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
 
                     {/* Product Name */}
                     <Link href={`/products/${product.slug}`}>
-                        <h3 className="text-sm md:text-base text-center h-8 md:h-12 line-clamp-2 font-bold text-gray-900 hover:text-[#6D182F] transition-colors">
+                        <h3 className="text-sm md:text-base text-center h-10 md:h-12 line-clamp-2 font-bold text-gray-900 hover:text-[#6D182F] transition-colors">
                             {product.name}
                         </h3>
                     </Link>
 
                     {/* Price and Discount */}
-                    <div className="flex md:flex-row flex-col justify-center items-center gap-2">
+                    <div className="flex justify-center items-center gap-2">
                         <span className="text-xs md:text-lg font-semibold text-[#A42062]">
                             {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
                         </span>
                         {discountPercentage && (
-                            <span className="text-sm font-medium text-gray-600">
+                            <span className="md:text-sm text-xs font-medium text-gray-600">
                                 {discountPercentage}% Off
                             </span>
                         )}
@@ -222,7 +222,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                             disabled={isAdding || !product.stock_count || product.stock_count === 0}
                             className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-[#6D182F] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            <ShoppingCart className="h-4 w-4 mr-2" />
+                            <ShoppingCart className="h-4 w-4 md:mr-2" />
                             <span className="hidden md:inline-block text-xs md:text-base">{isAdding ? 'Adding...' : 'Add to Cart'}</span>
                         </Button>
                     </div>
