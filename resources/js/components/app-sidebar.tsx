@@ -105,11 +105,6 @@ export function AppSidebar() {
                 icon: MapPin,
             },
             {
-                title: 'Moderation',
-                href: '/dashboard/moderation',
-                icon: ShieldCheck,
-            },
-            {
                 title: 'Activities',
                 href: '/dashboard/activities',
                 icon: Activity,
