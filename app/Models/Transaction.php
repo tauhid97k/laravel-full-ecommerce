@@ -99,7 +99,7 @@ class Transaction extends Model
      */
     public function getFormattedAmountAttribute(): string
     {
-        return '৳' . number_format($this->amount_in_taka, 2);
+        return 'KShs ' . number_format($this->amount_in_taka, 2);
     }
 
     /**
@@ -115,7 +115,7 @@ class Transaction extends Model
      */
     public function getFormattedRefundAmountAttribute(): ?string
     {
-        return $this->refund_amount ? '৳' . number_format($this->refund_amount_in_taka, 2) : null;
+        return $this->refund_amount ? 'KShs ' . number_format($this->refund_amount_in_taka, 2) : null;
     }
 
     // ==================== SCOPES ====================

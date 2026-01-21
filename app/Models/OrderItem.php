@@ -52,7 +52,7 @@ class OrderItem extends Model
      */
     public function getFormattedUnitPriceAttribute(): string
     {
-        return '৳' . number_format($this->unit_price_in_taka, 2);
+        return 'KShs ' . number_format($this->unit_price_in_taka, 2);
     }
 
     /**
@@ -60,7 +60,7 @@ class OrderItem extends Model
      */
     public function getFormattedTotalAttribute(): string
     {
-        return '৳' . number_format($this->total_in_taka, 2);
+        return 'KShs ' . number_format($this->total_in_taka, 2);
     }
 
     // ==================== RELATIONSHIPS ====================

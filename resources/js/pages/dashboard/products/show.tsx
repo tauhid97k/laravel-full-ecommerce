@@ -138,7 +138,7 @@ export default function ShowProduct({ product, reviews }: Props) {
         },
         {
             title: 'Revenue',
-            value: product.formatted_total_revenue || '৳0.00',
+            value: product.formatted_total_revenue || 'KShs 0.00',
             icon: DollarSign,
             description: 'Total earnings',
             isPrice: true,

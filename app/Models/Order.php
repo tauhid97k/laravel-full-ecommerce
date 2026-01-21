@@ -91,7 +91,7 @@ class Order extends Model
      */
     public function getFormattedSubtotalAttribute(): string
     {
-        return '৳' . number_format($this->subtotal_in_taka, 2);
+        return 'KShs ' . number_format($this->subtotal_in_taka, 2);
     }
 
     /**
@@ -99,7 +99,7 @@ class Order extends Model
      */
     public function getFormattedShippingCostAttribute(): string
     {
-        return '৳' . number_format($this->shipping_cost_in_taka, 2);
+        return 'KShs ' . number_format($this->shipping_cost_in_taka, 2);
     }
 
     /**
@@ -107,7 +107,7 @@ class Order extends Model
      */
     public function getFormattedTotalAttribute(): string
     {
-        return '৳' . number_format($this->total_in_taka, 2);
+        return 'KShs ' . number_format($this->total_in_taka, 2);
     }
 
     /**

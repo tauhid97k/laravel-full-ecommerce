@@ -119,7 +119,7 @@ class Product extends Model implements HasMedia
      */
     public function getFormattedPriceAttribute(): string
     {
-        return '৳' . number_format($this->price_in_taka, 2);
+        return 'KShs ' . number_format($this->price_in_taka, 2);
     }
 
     /**
@@ -127,7 +127,7 @@ class Product extends Model implements HasMedia
      */
     public function getFormattedDiscountedPriceAttribute(): string
     {
-        return '৳' . number_format($this->discounted_price_in_taka, 2);
+        return 'KShs ' . number_format($this->discounted_price_in_taka, 2);
     }
 
     /**
@@ -138,7 +138,7 @@ class Product extends Model implements HasMedia
         if (!$this->hasDiscount()) {
             return null;
         }
-        return '৳' . number_format($this->discount_amount_in_taka, 2);
+        return 'KShs ' . number_format($this->discount_amount_in_taka, 2);
     }
 
     /**
@@ -438,12 +438,12 @@ class Product extends Model implements HasMedia
         if ($featured) {
             return $featured->getUrl();
         }
-        
+
         $firstImage = $this->getFirstMedia('images');
         if ($firstImage) {
             return $firstImage->getUrl();
         }
-        
+
         return null;
     }
 

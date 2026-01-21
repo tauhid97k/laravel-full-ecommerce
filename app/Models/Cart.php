@@ -108,7 +108,7 @@ class Cart extends Model
      */
     public function getFormattedSubtotalAttribute(): string
     {
-        return '৳' . number_format($this->subtotal_in_taka, 2);
+        return 'KShs ' . number_format($this->subtotal_in_taka, 2);
     }
 
     /**

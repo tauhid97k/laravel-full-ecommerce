@@ -390,7 +390,7 @@ export default function CreateProduct({ categories }: Props) {
                                                     }
                                                 >
                                                     <FieldLabel htmlFor="price">
-                                                        Price (৳){' '}
+                                                        Price (KShs){' '}
                                                         <span className="text-destructive">
                                                             *
                                                         </span>
@@ -469,7 +469,7 @@ export default function CreateProduct({ categories }: Props) {
                                                                 Percentage (%)
                                                             </SelectItem>
                                                             <SelectItem value="flat">
-                                                                Flat Amount (৳)
+                                                                Flat Amount (KShs)
                                                             </SelectItem>
                                                         </SelectContent>
                                                     </Select>
@@ -494,7 +494,7 @@ export default function CreateProduct({ categories }: Props) {
                                                                 .discount_type ===
                                                             'percentage'
                                                                 ? 'Discount Percentage (%)'
-                                                                : 'Discount Amount (৳)'}
+                                                                : 'Discount Amount (KShs)'}
                                                         </FieldLabel>
                                                         <Input
                                                             id="discount_value"
@@ -555,8 +555,7 @@ export default function CreateProduct({ categories }: Props) {
                                                                     Original:
                                                                 </span>
                                                                 <span className="line-through">
-                                                                    ৳
-                                                                    {priceValue.toFixed(
+                                                                    KShs {priceValue.toFixed(
                                                                         2,
                                                                     )}
                                                                 </span>
@@ -566,8 +565,7 @@ export default function CreateProduct({ categories }: Props) {
                                                                     Discount:
                                                                 </span>
                                                                 <span className="text-destructive">
-                                                                    -৳
-                                                                    {discountAmount.toFixed(
+                                                                    -KShs {discountAmount.toFixed(
                                                                         2,
                                                                     )}
                                                                 </span>
@@ -577,8 +575,7 @@ export default function CreateProduct({ categories }: Props) {
                                                                     Final Price:
                                                                 </span>
                                                                 <span className="text-primary">
-                                                                    ৳
-                                                                    {discountedPrice.toFixed(
+                                                                    KShs {discountedPrice.toFixed(
                                                                         2,
                                                                     )}
                                                                 </span>

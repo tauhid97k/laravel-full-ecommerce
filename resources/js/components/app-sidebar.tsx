@@ -19,7 +19,6 @@ import {
     LayoutGrid,
     Package,
     Shield,
-    ShieldCheck,
     ShoppingCart,
     Star,
     User,

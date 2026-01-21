@@ -191,10 +191,10 @@ class ProductController extends Controller
         }
 
         $product->load(['categories:id,name,slug', 'media', 'moderator:id,name', 'seller:id,name,username,avatar', 'seller.roles:id,name']);
-        
+
         // Calculate total revenue from order items
         $totalRevenue = $product->orderItems()->sum('total');
-        
+
         $product->featured_image_url = $product->featured_image_url;
         $product->image_urls = $product->image_urls;
         $product->price_in_taka = $product->price_in_taka;
@@ -204,7 +204,7 @@ class ProductController extends Controller
         $product->formatted_discount_amount = $product->formatted_discount_amount;
         $product->discount_percentage = $product->discount_percentage;
         $product->total_revenue = $totalRevenue;
-        $product->formatted_total_revenue = '৳' . number_format($totalRevenue / 100, 2);
+        $product->formatted_total_revenue = 'KShs ' . number_format($totalRevenue / 100, 2);
         $product->average_rating = $product->average_rating;
         $product->review_count = $product->review_count;
         $product->rating_distribution = $product->rating_distribution;
@@ -341,7 +341,7 @@ class ProductController extends Controller
         if ($request->hasFile('images')) {
             $images = $request->file('images');
             $hasFeatured = $product->getFirstMedia('featured') !== null;
-            
+
             foreach ($images as $index => $image) {
                 if ($index === 0 && !$hasFeatured) {
                     // First new image becomes featured if none exists
