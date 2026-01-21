@@ -17,17 +17,17 @@ const PinterestIcon = ({ className }: { className?: string }) => (
 export function PublicFooter() {
     return (
         <footer className="bg-[#141313] text-white">
-            <div className="container mx-auto max-w-6xl px-4 py-12">
+            <div className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
                 {/* Top Section */}
-                <div className="grid grid-cols-1 gap-8 border-b border-white/20 pb-8 lg:grid-cols-5">
+                <div className="grid grid-cols-1 gap-6 md:gap-8 border-b border-white/20 pb-6 md:pb-8 lg:grid-cols-5">
                     {/* Left Side - Company Information */}
-                    <div className="space-y-4 lg:col-span-2">
+                    <div className="space-y-3 md:space-y-4 lg:col-span-2">
                         {/* Logo */}
                         <Link href={home()} className="inline-block">
                             <img
                                 src="/images/white-logo.png"
                                 alt="Logo"
-                                className="h-auto w-20"
+                                className="h-auto w-16 md:w-20"
                             />
                         </Link>
 
@@ -39,7 +39,7 @@ export function PublicFooter() {
                         </p>
 
                         {/* Contact Information */}
-                        <div className="space-y-3">
+                        <div className="space-y-2 md:space-y-3">
                             <div className="flex items-start gap-3">
                                 <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-white" />
                                 <span className="text-sm text-white/90">
@@ -62,7 +62,7 @@ export function PublicFooter() {
                     </div>
 
                     {/* Right Side - Navigation Links */}
-                    <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:col-span-3">
+                    <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:col-span-3">
                         {/* Shop Column */}
                         <div>
                             <h3 className="mb-4 font-bold text-white">Shop</h3>
@@ -211,58 +211,58 @@ export function PublicFooter() {
                 </div>
 
                 {/* Bottom Section */}
-                <div className="flex flex-col items-center justify-between gap-6 pt-8 md:flex-row">
+                <div className="flex flex-col items-center justify-between gap-4 md:gap-6 pt-6 md:pt-8 md:flex-row">
                     {/* Left Side */}
-                    <div className="flex flex-col items-center gap-6 md:flex-row">
-                        <div className="flex flex-col gap-3">
+                    <div className="flex flex-col items-center gap-4 md:gap-6 md:flex-row">
+                        <div className="flex flex-col gap-2 md:gap-3">
                             <span className="text-sm font-medium text-white">
                                 We Accept
                             </span>
-                            <div className="inline-block rounded-sm bg-white p-2">
+                            <div className="inline-block rounded-sm bg-white p-1.5 md:p-2">
                                 <img
                                     src="/images/payment-method.png"
                                     alt="Visa"
-                                    className="h-10 w-auto"
+                                    className="h-8 md:h-10 w-auto"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* Right Side - Social Media */}
-                    <div className="flex flex-col items-center gap-3 md:items-end">
+                    <div className="flex flex-col items-center gap-2 md:gap-3 md:items-end">
                         <span className="text-sm font-medium text-white">
                             Follow Us
                         </span>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 md:gap-3">
                             {/* Twitter/X */}
                             <a
                                 href="#"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
                             >
-                                <Twitter className="h-5 w-5 text-[#1B2430]" />
+                                <Twitter className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
                             </a>
                             {/* Instagram */}
                             <a
                                 href="#"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
                             >
-                                <Instagram className="h-5 w-5 text-[#1B2430]" />
+                                <Instagram className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
                             </a>
                             {/* Pinterest */}
                             <a
                                 href="#"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
                             >
-                                <PinterestIcon className="h-5 w-5 text-[#1B2430]" />
+                                <PinterestIcon className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
                             </a>
                         </div>
                     </div>
                 </div>
-                <div className="flex flex-col items-center gap-4 text-sm text-white/90 md:flex-row mt-6">
+                <div className="flex flex-col items-center gap-3 md:gap-4 text-xs md:text-sm text-white/90 md:flex-row mt-4 md:mt-6">
                     <div>
                         © 2024 California Wines by Rose. All rights reserved.
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 md:gap-4 flex-wrap justify-center">
                         <Link
                             href="/terms"
                             className="transition-colors hover:text-white"

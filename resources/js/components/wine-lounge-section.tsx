@@ -27,7 +27,7 @@ export function WineLoungeSection() {
     ];
 
     return (
-        <section className="py-12 lg:py-16 relative overflow-hidden">
+        <section className="py-8 md:py-12 lg:py-16 relative overflow-hidden">
             {/* Decorative Grape Leaf */}
             <div className="absolute top-0 right-0 w-64 h-64 opacity-5 pointer-events-none">
                 <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -40,21 +40,21 @@ export function WineLoungeSection() {
                 </svg>
             </div>
 
-            <div className="bg-white container mx-auto p-12 rounded-lg">
+            <div className="bg-white container mx-auto px-4 py-8 md:p-8 lg:p-12 rounded-lg">
                 {/* Section Header */}
-                <div className="text-center mb-12">
-                    <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3">
+                <div className="text-center mb-8 md:mb-12">
+                    <h2 className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-gray-900 mb-3">
                         Wine Lounge Experience
                     </h2>
-                    <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                    <p className="text-base md:text-lg text-gray-600 max-w-2xl mx-auto">
                         Reserve your table for an unforgettable wine tasting experience
                     </p>
                 </div>
 
                 {/* Two Column Layout */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12 items-center">
                     {/* Left Column - Image */}
-                    <div className="relative h-[400px] lg:h-[500px] rounded-lg overflow-hidden shadow-lg">
+                    <div className="relative h-[300px] md:h-[400px] lg:h-[500px] rounded-lg overflow-hidden shadow-lg">
                         <img
                             src="/images/wine-lounge.png"
                             alt="Wine Lounge"
@@ -63,19 +63,19 @@ export function WineLoungeSection() {
                     </div>
 
                     {/* Right Column - Content */}
-                    <div className="space-y-6">
+                    <div className="space-y-4 md:space-y-6">
                         {/* Heading */}
-                        <h3 className="text-2xl md:text-3xl lg:text-5xl font-bold text-gray-900">
+                        <h3 className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-gray-900">
                             Experience the Essence of Wine Culture
                         </h3>
 
                         {/* Description */}
-                        <p className="text-lg text-gray-600 leading-relaxed">
+                        <p className="text-base md:text-lg text-gray-600 leading-relaxed">
                             Step into our exclusive Wine Lounge—where sophistication meets flavor. Enjoy curated tastings, intimate gatherings, and a journey through California's finest wines right here in Kenya.
                         </p>
 
                         {/* Key Features */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 pt-2 md:pt-4">
                             {features.map((feature, index) => {
                                 const Icon = feature.icon;
                                 return (
@@ -97,10 +97,10 @@ export function WineLoungeSection() {
                         </div>
 
                         {/* CTA Button */}
-                        <div className="pt-4">
+                        <div className="pt-2 md:pt-4">
                             <Button
                                 asChild
-                                className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold rounded-full"
+                                className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-6 md:px-8 py-4 md:py-6 text-base md:text-lg font-semibold rounded-full w-full sm:w-auto"
                             >
                                 <Link href="/wine-lounge">
                                     Book a Table Now!

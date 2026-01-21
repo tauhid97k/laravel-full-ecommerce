@@ -1,4 +1,4 @@
-import { Gift, Truck, Wine, Percent, ChevronRight } from 'lucide-react';
+import { Gift, Truck, Wine, Percent } from 'lucide-react';
 
 const offers = [
     {
@@ -25,53 +25,35 @@ const offers = [
 
 export function FeaturesSection() {
     return (
-        <section className="py-8 lg:py-10" style={{background: `linear-gradient(180deg, #A42062 0%, #6D182F 100%)`}}>
+        <section className="py-6 md:py-8 lg:py-10" style={{background: `linear-gradient(180deg, #A42062 0%, #6D182F 100%)`}}>
             <div className="container mx-auto px-4">
-                <div className="flex flex-wrap items-center justify-center gap-2 lg:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-center justify-items-center gap-3 md:gap-4">
                     {offers.map((offer, index) => {
                         const Icon = offer.icon;
                         return (
-                            <div key={index} className="flex items-center gap-2 lg:gap-4">
-                                {/* Offer Box */}
-                                <div
-                                    className="px-4 py-3 lg:px-6 lg:py-4 flex items-center gap-3 lg:gap-4 min-w-[200px] lg:min-w-[240px]"
-                                    style={{
-                                        borderRadius: '14px',
-                                        border: '1.5px solid rgba(255, 255, 255, 0.20)',
-                                        background: 'rgba(255, 255, 255, 0.10)',
-                                    }}
-                                >
-                                    {/* Icon */}
-                                    <div className="flex-shrink-0">
-                                        <Icon className="w-6 h-6 lg:w-8 lg:h-8 text-white" />
-                                    </div>
-
-                                    {/* Text Content */}
-                                    <div className="flex flex-col">
-                                        <span className="text-white text-sm lg:text-base font-semibold whitespace-nowrap">
-                                            {offer.mainText}
-                                        </span>
-                                        <span className="text-[#FFA500] text-xs lg:text-sm font-bold">
-                                            {offer.promoText}
-                                        </span>
-                                    </div>
+                            <div
+                                key={index}
+                                className="px-4 py-3 md:px-5 md:py-4 flex items-center gap-3 w-full sm:w-auto"
+                                style={{
+                                    borderRadius: '14px',
+                                    border: '1.5px solid rgba(255, 255, 255, 0.20)',
+                                    background: 'rgba(255, 255, 255, 0.10)',
+                                }}
+                            >
+                                {/* Icon */}
+                                <div className="flex-shrink-0">
+                                    <Icon className="w-6 h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 text-white" />
                                 </div>
 
-                                {/* Arrow Separator (not after last item) */}
-                                {index < offers.length - 1 && (
-                                    <div className="flex-shrink-0">
-                                        <div
-                                            className="p-2 lg:p-3"
-                                            style={{
-                                                borderRadius: '14px',
-                                                border: '1.5px solid rgba(255, 255, 255, 0.20)',
-                                                background: 'rgba(255, 255, 255, 0.10)',
-                                            }}
-                                        >
-                                            <ChevronRight className="w-4 h-4 lg:w-5 lg:h-5 text-white" />
-                                        </div>
-                                    </div>
-                                )}
+                                {/* Text Content */}
+                                <div className="flex flex-col">
+                                    <span className="text-white text-sm md:text-base font-semibold whitespace-nowrap">
+                                        {offer.mainText}
+                                    </span>
+                                    <span className="text-[#FFA500] text-xs md:text-sm font-bold">
+                                        {offer.promoText}
+                                    </span>
+                                </div>
                             </div>
                         );
                     })}

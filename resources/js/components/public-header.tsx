@@ -11,7 +11,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { home, logout } from '@/routes';
 import { Link, usePage } from '@inertiajs/react';
-import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Bell, HelpCircle, LogOut, ChevronDown } from 'lucide-react';
+import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Bell, HelpCircle, LogOut, Menu, X } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useEffect, useState } from 'react';
 import { type SharedData } from '@/types';
@@ -30,6 +30,8 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [cartCount, setCartCount] = useState(0);
     const [isSticky, setIsSticky] = useState(false);
     const [featuredCategories, setFeaturedCategories] = useState<FeaturedCategory[]>([]);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const { auth } = usePage<SharedData>().props;
     const user = auth?.user;
 
@@ -80,7 +82,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
         >
             <div className="container mx-auto px-4">
                 {/* Top Section */}
-                <div className="flex items-center justify-between gap-4 py-4">
+                <div className="flex items-center justify-between gap-2 py-3 md:gap-4 md:py-4">
                     {/* Logo Section */}
                     <Link
                         href={home()}
@@ -89,30 +91,30 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                         <img
                             src="/images/logo.png"
                             alt="Logo"
-                            className="h-auto w-20"
+                            className="h-auto w-16 md:w-20"
                         />
                     </Link>
 
                     {/* Contact Info */}
-                    <div className="hidden flex-shrink-0 items-center gap-3 md:flex">
+                    <div className="hidden flex-shrink-0 items-center gap-2 lg:flex">
                         <div className="flex items-center gap-2 rounded-full border-2 border-white bg-[#A8B870] p-2">
-                            <Phone className="h-5 w-5 text-white" />
+                            <Phone className="h-4 w-4 text-white lg:h-5 lg:w-5" />
                         </div>
                         <div className="flex flex-col">
                             <span className="text-xs text-white">Call Us</span>
-                            <span className="text-sm font-bold text-white">
+                            <span className="text-xs font-bold text-white lg:text-sm">
                                 (+254) 0700004499
                             </span>
                         </div>
                     </div>
 
-                    {/* Search Bar */}
-                    <div className="mx-2 hidden max-w-2xl flex-1 md:flex lg:mx-4">
+                    {/* Search Bar - Desktop */}
+                    <div className="mx-2 hidden max-w-2xl flex-1 lg:flex lg:mx-4">
                         <div className="relative w-full">
                             <Input
                                 type="text"
                                 placeholder="Search by wine, spirits, beers, mixer..."
-                                className="w-full rounded-full border-white bg-white pr-12"
+                                className="w-full rounded-full border-white bg-white pr-12 text-sm"
                             />
                             <Button
                                 className="absolute top-1/2 right-2 size-6 -translate-y-1/2 rounded-full bg-primary hover:bg-[#D8B0C0]/90"
@@ -124,17 +126,26 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                     </div>
 
                     {/* Right Icons */}
-                    <div className="flex flex-shrink-0 items-center gap-3">
+                    <div className="flex flex-shrink-0 items-center gap-1 md:gap-3">
+                        {/* Mobile Search Toggle */}
+                        <button
+                            onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
+                            className="flex lg:hidden items-center justify-center p-2"
+                            aria-label="Toggle search"
+                        >
+                            <Search className="h-6 w-6 text-white" />
+                        </button>
+
                         {/* WhatsApp */}
-                        <div className="hidden items-center gap-2 md:flex">
+                        <div className="hidden items-center gap-2 lg:flex">
                             <div className="flex items-center gap-2 rounded-full p-2">
-                                <FaWhatsapp className="size-8 text-green-600" />
+                                <FaWhatsapp className="size-6 lg:size-8 text-green-600" />
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-xs text-white">
                                     WhatsApp
                                 </span>
-                                <span className="text-sm font-semibold text-white">
+                                <span className="text-xs font-semibold text-white lg:text-sm">
                                     0700004499
                                 </span>
                             </div>
@@ -145,7 +156,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <button className="flex items-center justify-center cursor-pointer focus:outline-none">
-                                        <Avatar className="h-10 w-10 border-2 border-white cursor-pointer hover:opacity-80 transition-opacity">
+                                        <Avatar className="size-6 md:size-10 border-2 border-white cursor-pointer hover:opacity-80 transition-opacity">
                                             <AvatarImage src={user.avatar} alt={user.name} />
                                             <AvatarFallback className="bg-[#6D182F] text-white text-sm font-semibold">
                                                 {user.name?.charAt(0)?.toUpperCase() || 'U'}
@@ -220,42 +231,111 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                             </DropdownMenu>
                         ) : (
                             <Link href="/login">
-                                <UserCircle className="size-8 text-white" />
+                                <UserCircle className="size-6 md:size-8 text-white" />
                             </Link>
                         )}
 
                         {/* Shopping Cart */}
                         <button
                             onClick={onCartClick}
-                            className="relative flex size-12 items-center justify-center cursor-pointer"
+                            className="relative flex size-10 md:size-12 items-center justify-center cursor-pointer"
                         >
-                            <ShoppingCart className="size-8 text-white" />
+                            <ShoppingCart className="size-6 md:size-8 text-white" />
                             {cartCount > 0 && (
                                 <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-xs bg-primary font-bold text-white">
                                     {cartCount > 99 ? '99+' : cartCount}
                                 </span>
                             )}
                         </button>
+
+                        {/* Mobile Menu Toggle */}
+                        <button
+                            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                            className="flex lg:hidden items-center justify-center p-2"
+                            aria-label="Toggle menu"
+                        >
+                            {mobileMenuOpen ? (
+                                <X className="h-6 w-6 text-white" />
+                            ) : (
+                                <Menu className="h-6 w-6 text-white" />
+                            )}
+                        </button>
                     </div>
                 </div>
 
-                {/* Navigation Links */}
-                <nav className="scrollbar-hide flex justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-4 md:gap-8">
-                    <Link href="/shop" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
+                {/* Mobile Search Bar */}
+                {mobileSearchOpen && (
+                    <div className="pb-3 lg:hidden">
+                        <div className="relative w-full">
+                            <Input
+                                type="text"
+                                placeholder="Search wines, spirits, beers..."
+                                className="w-full rounded-full border-white bg-white pr-12 text-sm"
+                            />
+                            <Button
+                                className="absolute top-1/2 right-2 size-6 -translate-y-1/2 rounded-full bg-primary hover:bg-[#D8B0C0]/90"
+                                size="sm"
+                            >
+                                <Search className="h-4 w-4 text-white" />
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Desktop Navigation Links */}
+                <nav className="hidden lg:flex scrollbar-hide justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-4 md:gap-6 lg:gap-8">
+                    <Link href="/shop" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
 
                     {/* Featured Categories Dropdown */}
                     {featuredCategories.length > 0 && (
                         featuredCategories.map((category) => (
-                            <Link href={`/shop?category=${category.id}`} className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">
+                            <Link key={category.id} href={`/shop?category=${category.id}`} className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">
                                 {category.name}
                             </Link>
                         ))
                     )}
 
-                    <Link href="/about" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">About</Link>
-                    <Link href="/events" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
-                    <Link href="/blogs" className="text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
+                    <Link href="/about" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">About</Link>
+                    <Link href="/events" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
+                    <Link href="/blogs" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
                 </nav>
+
+                {/* Mobile Navigation Menu */}
+                {mobileMenuOpen && (
+                    <nav className="lg:hidden border-t border-[#6D182F]/30 py-4">
+                        <div className="flex flex-col space-y-3">
+                            <Link href="/shop" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">Shop</Link>
+
+                            {featuredCategories.length > 0 && (
+                                featuredCategories.map((category) => (
+                                    <Link key={category.id} href={`/shop?category=${category.id}`} className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">
+                                        {category.name}
+                                    </Link>
+                                ))
+                            )}
+
+                            <Link href="/about" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">About</Link>
+                            <Link href="/events" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">Events</Link>
+                            <Link href="/blogs" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">Blog</Link>
+
+                            {/* Mobile Contact Info */}
+                            <div className="border-t border-[#6D182F]/30 pt-3 mt-2">
+                                <div className="flex items-center gap-2 px-2 py-2">
+                                    <Phone className="h-5 w-5 text-white" />
+                                    <span className="text-sm font-semibold text-white">
+                                        (+254) 0700004499
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2 px-2 py-2">
+                                    <FaWhatsapp className="size-5 text-green-600" />
+                                    <span className="text-sm font-semibold text-white">
+                                        0700004499
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+                )}
             </div>
         </header>
     );
