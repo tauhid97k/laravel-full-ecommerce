@@ -1,4 +1,4 @@
-import { Link, usePage, router } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { type SharedData } from '@/types';
 import {
     DropdownMenu,
@@ -15,7 +15,6 @@ import {
     LayoutDashboard,
     User,
     Package,
-    Heart,
     MapPin,
     CreditCard,
     Bell,
@@ -88,12 +87,6 @@ export function UserHeader() {
                                     <Link href="/user/orders" className="cursor-pointer">
                                         <Package className="mr-2 h-4 w-4" />
                                         Orders
-                                    </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                    <Link href="/user/wishlist" className="cursor-pointer">
-                                        <Heart className="mr-2 h-4 w-4" />
-                                        Wishlist
                                     </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>

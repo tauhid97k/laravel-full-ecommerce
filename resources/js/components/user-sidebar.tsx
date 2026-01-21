@@ -4,7 +4,6 @@ import {
     LayoutDashboard,
     User,
     Package,
-    Heart,
     MapPin,
     CreditCard,
     Bell,
@@ -26,19 +25,19 @@ const menuItems = [
     { href: '/user/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/user/profile', label: 'My Profile', icon: User },
     { href: '/user/orders', label: 'Orders', icon: Package },
-    { href: '/user/wishlist', label: 'Wishlist', icon: Heart },
     { href: '/user/addresses', label: 'Addresses', icon: MapPin },
     { href: '/user/payments', label: 'Payments', icon: CreditCard },
     { href: '/user/notifications', label: 'Notifications', icon: Bell },
     { href: '/user/support', label: 'Support', icon: HelpCircle },
 ];
 
-export function UserSidebar() {
-    const page = usePage<SharedData>();
-    const currentUrl = page.url;
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+interface SidebarContentProps {
+    currentUrl: string;
+    onItemClick: () => void;
+}
 
-    const SidebarContent = () => (
+function SidebarContent({ currentUrl, onItemClick }: SidebarContentProps) {
+    return (
         <>
             <h2 className="text-lg font-bold text-gray-900 mb-4 px-2">My Account</h2>
             <nav className="space-y-1">
@@ -50,7 +49,7 @@ export function UserSidebar() {
                         <Link
                             key={item.href}
                             href={item.href}
-                            onClick={() => setIsMobileMenuOpen(false)}
+                            onClick={onItemClick}
                             className={cn(
                                 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
                                 isActive
@@ -66,13 +65,19 @@ export function UserSidebar() {
             </nav>
         </>
     );
+}
+
+export function UserSidebar() {
+    const page = usePage<SharedData>();
+    const currentUrl = page.url;
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     return (
         <>
             {/* Desktop Sidebar */}
             <aside className="hidden md:block w-64 flex-shrink-0">
                 <div className="bg-white rounded-lg border shadow-sm p-4 sticky top-8">
-                    <SidebarContent />
+                    <SidebarContent currentUrl={currentUrl} onItemClick={() => {}} />
                 </div>
             </aside>
 
@@ -90,7 +95,7 @@ export function UserSidebar() {
                             <SheetTitle>My Account</SheetTitle>
                         </SheetHeader>
                         <div className="mt-6">
-                            <SidebarContent />
+                            <SidebarContent currentUrl={currentUrl} onItemClick={() => setIsMobileMenuOpen(false)} />
                         </div>
                     </SheetContent>
                 </Sheet>

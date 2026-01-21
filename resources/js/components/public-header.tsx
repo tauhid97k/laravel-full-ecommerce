@@ -11,7 +11,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { home, logout } from '@/routes';
 import { Link, usePage } from '@inertiajs/react';
-import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, Heart, MapPin, CreditCard, Bell, HelpCircle, LogOut, Menu, X } from 'lucide-react';
+import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, MapPin, CreditCard, Bell, HelpCircle, LogOut, Menu, X } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useEffect, useState } from 'react';
 import { type SharedData } from '@/types';
@@ -188,12 +188,6 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                         <Link href="/user/orders" className="cursor-pointer">
                                             <Package className="mr-2 h-4 w-4" />
                                             Orders
-                                        </Link>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem asChild>
-                                        <Link href="/user/wishlist" className="cursor-pointer">
-                                            <Heart className="mr-2 h-4 w-4" />
-                                            Wishlist
                                         </Link>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem asChild>
