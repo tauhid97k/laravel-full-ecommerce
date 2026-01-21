@@ -4,6 +4,8 @@ import { type Product } from '@/types/models';
 import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
+import type { Swiper as SwiperClass, SwiperSlide as SwiperSlideClass } from 'swiper/react';
+import type { Navigation } from 'swiper/modules';
 
 interface ExploreWinesSectionProps {
     products: Product[];
@@ -14,18 +16,16 @@ type FilterType = 'all' | 'reds' | 'whites' | 'rose' | 'sweet' | 'sparkling';
 export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     const [activeFilter, setActiveFilter] = useState<FilterType>('all');
     const swiperRef = useRef<SwiperType | null>(null);
-    // Initialize as true if window exists (client-side), false for SSR
-    const [isClient, setIsClient] = useState(() => typeof window !== 'undefined');
     const [swiperError, setSwiperError] = useState(false);
     const [swiperReady, setSwiperReady] = useState(false);
     const [swiperModules, setSwiperModules] = useState<{
-        Swiper: any;
-        SwiperSlide: any;
-        Navigation: any;
+        Swiper: typeof SwiperClass;
+        SwiperSlide: typeof SwiperSlideClass;
+        Navigation: typeof Navigation;
     } | null>(null);
 
     useEffect(() => {
-        if (!isClient || swiperModules) return;
+        if (typeof window === 'undefined' || swiperModules) return;
 
         // Dynamically import Swiper only on client side - load all together
         Promise.all([
@@ -47,7 +47,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
             console.error('Failed to load Swiper:', error);
             setSwiperError(true);
         });
-    }, [isClient, swiperModules]);
+    }, [swiperModules]);
 
     // Filter products based on active filter - memoized for performance
     const filteredProducts = useMemo(() => {
@@ -77,7 +77,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
     // Update Swiper when filter changes
     useEffect(() => {
-        if (isClient && swiperRef.current && !swiperError && swiperModules) {
+        if (typeof window !== 'undefined' && swiperRef.current && !swiperError && swiperModules) {
             const timer = setTimeout(() => {
                 if (swiperRef.current && swiperRef.current.el) {
                     try {
@@ -96,11 +96,11 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
             }, 300);
             return () => clearTimeout(timer);
         }
-    }, [activeFilter, filteredProducts.length, isClient, swiperError, swiperModules]);
+    }, [activeFilter, filteredProducts.length, swiperError, swiperModules]);
 
     // Handle window resize
     useEffect(() => {
-        if (!isClient || swiperError) return;
+        if (typeof window === 'undefined' || swiperError) return;
 
         const handleResize = () => {
             if (swiperRef.current) {
@@ -118,7 +118,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
 
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
-    }, [isClient, swiperError]);
+    }, [swiperError]);
 
     const filters: Array<{ key: FilterType; label: string }> = [
         { key: 'all', label: 'All Wines' },
@@ -138,7 +138,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
     };
 
     // Fallback to grid if Swiper fails or not loaded
-    const useGridFallback = swiperError || !isClient || !swiperReady || !swiperModules;
+    const useGridFallback = swiperError || typeof window === 'undefined' || !swiperReady || !swiperModules;
 
     return (
         <section className="pb-12 lg:pb-16">
@@ -173,7 +173,7 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                     <div className="relative mb-8 w-full">
                         {useGridFallback ? (
                             // Fallback grid layout
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                                 {filteredProducts.map((product) => (
                                     <ProductCard key={product.id} product={product} />
                                 ))}
@@ -183,13 +183,13 @@ export function ExploreWinesSection({ products }: ExploreWinesSectionProps) {
                             swiperModules && (
                                 <>
                                     <swiperModules.Swiper
-                                    onSwiper={(swiper) => {
+                                    onSwiper={(swiper: SwiperType) => {
                                         swiperRef.current = swiper;
                                         // Let Swiper initialize naturally - don't force update immediately
                                     }}
                                     modules={[swiperModules.Navigation]}
                                     spaceBetween={24}
-                                    slidesPerView={1}
+                                    slidesPerView={2}
                                     breakpoints={{
                                         640: {
                                             slidesPerView: 2,

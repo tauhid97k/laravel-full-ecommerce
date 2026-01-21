@@ -114,7 +114,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                 }`}
             >
                 {/* Product Image with Quick View */}
-                <div className="relative h-64 w-full overflow-hidden bg-gray-100 group">
+                <div className="relative h-32 lg:h-64 w-full overflow-hidden bg-gray-100 group">
                     <Link href={`/products/${product.slug}`} className="block">
                         {product.featured_image_url ? (
                             <img
@@ -146,24 +146,24 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                 </div>
 
                 {/* Product Details */}
-                <div className="p-4 space-y-3">
+                <div className="p-2 md:p-4 space-y-3">
                     {/* Origin and Type */}
-                    <div className="flex justify-center items-center gap-2 text-sm">
+                    <div className="flex md:flex-row flex-col justify-center items-center gap-1 md:gap-2 text-sm">
                         <span className="text-[#B4BB6B] font-medium">{origin}</span>
-                        <span className="text-gray-400">•</span>
+                        <span className="text-gray-400 hidden md:inline-block">•</span>
                         <span className="text-[#A42062] font-medium">{wineType}</span>
                     </div>
 
                     {/* Product Name */}
                     <Link href={`/products/${product.slug}`}>
-                        <h3 className="text-base text-center h-12 line-clamp-2 font-bold text-gray-900 hover:text-[#6D182F] transition-colors">
+                        <h3 className="text-sm md:text-base text-center h-8 md:h-12 line-clamp-2 font-bold text-gray-900 hover:text-[#6D182F] transition-colors">
                             {product.name}
                         </h3>
                     </Link>
 
                     {/* Price and Discount */}
-                    <div className="flex justify-center items-center gap-2">
-                        <span className="text-lg font-semibold text-[#A42062]">
+                    <div className="flex md:flex-row flex-col justify-center items-center gap-2">
+                        <span className="text-xs md:text-lg font-semibold text-[#A42062]">
                             {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
                         </span>
                         {discountPercentage && (
@@ -174,7 +174,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                     </div>
 
                     {/* Quantity Selector and Add to Cart */}
-                    <div className="flex items-center gap-2 pt-2">
+                    <div className="flex items-center gap-2 md:pt-2">
                         {/* Quantity Selector */}
                         <div className="flex items-center border border-gray-300 rounded-md">
                             <button
@@ -201,7 +201,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                                     e.preventDefault();
                                     e.stopPropagation();
                                 }}
-                                className="w-10 text-center text-sm font-medium border-0 focus:outline-none focus:ring-0"
+                                className="w-4 md:w-10 text-center text-sm font-medium border-0 focus:outline-none focus:ring-0"
                             />
                             <button
                                 onClick={(e) => {
@@ -223,7 +223,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                             className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-[#6D182F] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <ShoppingCart className="h-4 w-4 mr-2" />
-                            {isAdding ? 'Adding...' : 'Add to Cart'}
+                            <span className="hidden md:inline-block text-xs md:text-base">{isAdding ? 'Adding...' : 'Add to Cart'}</span>
                         </Button>
                     </div>
                 </div>

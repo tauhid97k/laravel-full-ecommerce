@@ -2,6 +2,8 @@ import { ProductCard } from '@/components/product-card';
 import { type Product } from '@/types/models';
 import { useEffect, useRef, useState } from 'react';
 import type { Swiper as SwiperType } from 'swiper';
+import type { Swiper as SwiperClass, SwiperSlide as SwiperSlideClass } from 'swiper/react';
+import type { Navigation } from 'swiper/modules';
 
 interface ProductCarouselProps {
     title?: string;
@@ -15,18 +17,16 @@ export function ProductCarousel({
     products,
 }: ProductCarouselProps) {
     const swiperRef = useRef<SwiperType | null>(null);
-    // Initialize as true if window exists (client-side), false for SSR
-    const [isClient, setIsClient] = useState(() => typeof window !== 'undefined');
     const [swiperError, setSwiperError] = useState(false);
     const [swiperReady, setSwiperReady] = useState(false);
     const [swiperModules, setSwiperModules] = useState<{
-        Swiper: any;
-        SwiperSlide: any;
-        Navigation: any;
+        Swiper: typeof SwiperClass;
+        SwiperSlide: typeof SwiperSlideClass;
+        Navigation: typeof Navigation;
     } | null>(null);
 
     useEffect(() => {
-        if (!isClient || swiperModules) return;
+        if (typeof window === 'undefined' || swiperModules) return;
 
         // Dynamically import Swiper only on client side - load all together
         Promise.all([
@@ -48,11 +48,11 @@ export function ProductCarousel({
             console.error('Failed to load Swiper:', error);
             setSwiperError(true);
         });
-    }, [isClient, swiperModules]);
+    }, [swiperModules]);
 
     // Update Swiper after it's initialized and DOM is ready
     useEffect(() => {
-        if (isClient && swiperRef.current && !swiperError && swiperModules) {
+        if (typeof window !== 'undefined' && swiperRef.current && !swiperError && swiperModules) {
             const timer = setTimeout(() => {
                 if (swiperRef.current && swiperRef.current.el) {
                     try {
@@ -70,11 +70,11 @@ export function ProductCarousel({
             }, 300);
             return () => clearTimeout(timer);
         }
-    }, [products.length, isClient, swiperError, swiperModules]);
+    }, [products.length, swiperError, swiperModules]);
 
     // Handle window resize
     useEffect(() => {
-        if (!isClient || swiperError) return;
+        if (typeof window === 'undefined' || swiperError) return;
 
         const handleResize = () => {
             if (swiperRef.current) {
@@ -92,14 +92,14 @@ export function ProductCarousel({
 
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
-    }, [isClient, swiperError]);
+    }, [swiperError]);
 
     if (!products || products.length === 0) {
         return null;
     }
 
     // Fallback to grid if Swiper fails or not loaded
-    const useGridFallback = swiperError || !isClient || !swiperReady || !swiperModules;
+    const useGridFallback = swiperError || typeof window === 'undefined' || !swiperReady || !swiperModules;
 
     return (
         <section className="py-12 lg:py-16">
@@ -118,7 +118,7 @@ export function ProductCarousel({
                 <div className="relative w-full">
                     {useGridFallback ? (
                         // Fallback grid layout
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                             {products.map((product, index) => (
                                 <ProductCard
                                     key={product.id}
@@ -132,13 +132,13 @@ export function ProductCarousel({
                         swiperModules && (
                             <>
                                 <swiperModules.Swiper
-                                onSwiper={(swiper) => {
+                                onSwiper={(swiper: SwiperType) => {
                                     swiperRef.current = swiper;
                                     // Let Swiper initialize naturally - don't force update immediately
                                 }}
                                 modules={[swiperModules.Navigation]}
                                 spaceBetween={24}
-                                slidesPerView={1}
+                                slidesPerView={2}
                                 breakpoints={{
                                     640: {
                                         slidesPerView: 2,
