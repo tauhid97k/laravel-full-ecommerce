@@ -4,8 +4,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthCardLayout from '@/layouts/auth/auth-card-layout';
 import { home } from '@/routes';
-import { LogIn, Lock, Mail } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { LogIn, Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 
 interface ManagementLoginProps {
     status?: string;
@@ -13,6 +13,7 @@ interface ManagementLoginProps {
 }
 
 export default function ManagementLogin({ status, canResetPassword }: ManagementLoginProps) {
+    const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -67,13 +68,25 @@ export default function ManagementLogin({ status, canResetPassword }: Management
                         <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                         <Input
                             id="password"
-                            type="password"
+                            type={showPassword ? 'text' : 'password'}
                             value={data.password}
-                            className="pl-10"
+                            className="pl-10 pr-10"
                             autoComplete="current-password"
                             onChange={(e) => setData('password', e.target.value)}
                             required
                         />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                            tabIndex={-1}
+                        >
+                            {showPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                            ) : (
+                                <Eye className="h-4 w-4" />
+                            )}
+                        </button>
                     </div>
                     {errors.password && (
                         <p className="mt-1 text-sm text-red-600">{errors.password}</p>

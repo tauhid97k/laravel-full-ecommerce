@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product, type Category } from '@/types/models';
 import { useState, useCallback, useMemo } from 'react';
-import { Filter, X, MapPin, Tag, DollarSign, Star, ChevronDown, ChevronUp } from 'lucide-react';
+import { Filter, X, MapPin, Tag, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
 import Pagination from '@/components/ui/pagination';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
@@ -37,7 +37,6 @@ interface ShopProps {
         region: string;
         min_price: string;
         max_price: string;
-        min_rating: string;
         sort: string;
     };
 }
@@ -49,7 +48,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
         min: filters.min_price ? parseFloat(filters.min_price) : priceRange.min,
         max: filters.max_price ? parseFloat(filters.max_price) : priceRange.max,
     });
-    const [selectedRating, setSelectedRating] = useState<string>(filters.min_rating || '');
     const [sortBy, setSortBy] = useState<string>(filters.sort || 'best_selling');
     const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
@@ -57,7 +55,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
     const [isRegionOpen, setIsRegionOpen] = useState(true);
     const [isCategoryOpen, setIsCategoryOpen] = useState(true);
     const [isPriceOpen, setIsPriceOpen] = useState(true);
-    const [isRatingOpen, setIsRatingOpen] = useState(true);
 
     // Helper function to build filter params
     const buildFilterParams = useCallback((overrides?: {
@@ -65,7 +62,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
         region?: string;
         min_price?: number;
         max_price?: number;
-        min_rating?: string;
         sort?: string;
     }) => {
         const params: Record<string, string> = {};
@@ -73,7 +69,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
         const reg = overrides?.region !== undefined ? overrides.region : selectedRegion;
         const minPrice = overrides?.min_price !== undefined ? overrides.min_price : priceRangeState.min;
         const maxPrice = overrides?.max_price !== undefined ? overrides.max_price : priceRangeState.max;
-        const rating = overrides?.min_rating !== undefined ? overrides.min_rating : selectedRating;
         const sort = overrides?.sort !== undefined ? overrides.sort : sortBy;
 
         if (cat) params.category = cat;
@@ -84,11 +79,10 @@ export default function Shop({ products, categories, regions, priceRange, filter
         if (maxPrice < priceRange.max || Math.abs(maxPrice - priceRange.max) > 0.01) {
             params.max_price = maxPrice.toString();
         }
-        if (rating) params.min_rating = rating;
         if (sort !== 'best_selling') params.sort = sort;
 
         return params;
-    }, [selectedCategory, selectedRegion, priceRangeState, selectedRating, sortBy, priceRange]);
+    }, [selectedCategory, selectedRegion, priceRangeState, sortBy, priceRange]);
 
     const applyFilters = useCallback(() => {
         const params = buildFilterParams();
@@ -102,7 +96,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
         setSelectedCategory('');
         setSelectedRegion('');
         setPriceRangeState({ min: priceRange.min, max: priceRange.max });
-        setSelectedRating('');
         setSortBy('best_selling');
         router.get('/shop', {}, { preserveState: false });
     }, [priceRange]);
@@ -118,10 +111,9 @@ export default function Shop({ products, categories, regions, priceRange, filter
             selectedCategory ||
             selectedRegion ||
             priceRangeState.min > priceRange.min ||
-            priceRangeState.max < priceRange.max ||
-            selectedRating
+            priceRangeState.max < priceRange.max
         );
-    }, [selectedCategory, selectedRegion, priceRangeState, selectedRating, priceRange]);
+    }, [selectedCategory, selectedRegion, priceRangeState, priceRange]);
 
     // Format currency
     const formatCurrency = (amount: number) => {
@@ -149,9 +141,8 @@ export default function Shop({ products, categories, regions, priceRange, filter
         if (selectedCategory) count++;
         if (selectedRegion) count++;
         if (priceRangeState.min > priceRange.min || priceRangeState.max < priceRange.max) count++;
-        if (selectedRating) count++;
         return count;
-    }, [selectedCategory, selectedRegion, priceRangeState, selectedRating, priceRange]);
+    }, [selectedCategory, selectedRegion, priceRangeState, priceRange]);
 
     return (
         <PublicLayout>
@@ -256,22 +247,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                                     e.preventDefault();
                                                     setPriceRangeState({ min: priceRange.min, max: priceRange.max });
                                                     const params = buildFilterParams({ min_price: priceRange.min, max_price: priceRange.max });
-                                                    router.get('/shop', params, { preserveState: false, preserveScroll: true });
-                                                }}
-                                                className="ml-2 hover:bg-[#6D182F]/20 rounded-full p-0.5"
-                                            >
-                                                <X className="h-3 w-3" />
-                                            </button>
-                                        </Badge>
-                                    )}
-                                    {selectedRating && (
-                                        <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
-                                            {selectedRating}+ Stars
-                                            <button
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    setSelectedRating('');
-                                                    const params = buildFilterParams({ min_rating: '' });
                                                     router.get('/shop', params, { preserveState: false, preserveScroll: true });
                                                 }}
                                                 className="ml-2 hover:bg-[#6D182F]/20 rounded-full p-0.5"
@@ -476,70 +451,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                         <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg border border-gray-200">
                                             <span className="font-medium text-gray-700">Full Range:</span> {formatCurrency(priceRange.min)} - {formatCurrency(priceRange.max)}
                                         </div>
-                                    </div>
-                                </CollapsibleContent>
-                            </Collapsible>
-
-                            <Separator />
-
-                            {/* Filter by Rating */}
-                            <Collapsible open={isRatingOpen} onOpenChange={setIsRatingOpen}>
-                                <CollapsibleTrigger className="w-full flex items-center justify-between py-2 hover:bg-gray-50 rounded-lg px-2 -mx-2 transition-colors">
-                                    <div className="flex items-center gap-3">
-                                        <Star className="h-5 w-5 text-[#6D182F]" />
-                                        <h3 className="font-semibold text-gray-900 text-base">Rating</h3>
-                                    </div>
-                                    {isRatingOpen ? (
-                                        <ChevronUp className="h-4 w-4 text-gray-500" />
-                                    ) : (
-                                        <ChevronDown className="h-4 w-4 text-gray-500" />
-                                    )}
-                                </CollapsibleTrigger>
-                                <CollapsibleContent className="pt-3">
-                                    <div className="space-y-2.5">
-                                        {[4, 3, 2, 1].map((rating) => {
-                                            const isSelected = selectedRating === rating.toString();
-                                            return (
-                                                <label
-                                                    key={rating}
-                                                    className={`flex items-center gap-3 cursor-pointer p-2 rounded-lg transition-all ${
-                                                        isSelected
-                                                            ? 'bg-[#6D182F]/10 border border-[#6D182F]/20'
-                                                            : 'hover:bg-gray-50'
-                                                    }`}
-                                                >
-                                                    <input
-                                                        type="radio"
-                                                        name="rating"
-                                                        value={rating.toString()}
-                                                        checked={isSelected}
-                                                        onChange={(e) => {
-                                                            setSelectedRating(e.target.value);
-                                                            const params = buildFilterParams({ min_rating: e.target.value });
-                                                            router.get('/shop', params, { preserveState: false, preserveScroll: true });
-                                                        }}
-                                                        className="w-4 h-4 text-[#6D182F] border-gray-300 focus:ring-2 focus:ring-[#6D182F] focus:ring-offset-2 cursor-pointer"
-                                                    />
-                                                    <div className="flex items-center gap-2 flex-1">
-                                                        <div className="flex items-center gap-0.5">
-                                                            {[...Array(5)].map((_, i) => (
-                                                                <Star
-                                                                    key={i}
-                                                                    className={`h-4 w-4 ${
-                                                                        i < rating
-                                                                            ? 'fill-yellow-400 text-yellow-400'
-                                                                            : 'fill-gray-200 text-gray-200'
-                                                                    }`}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                        <span className={`text-sm ${isSelected ? 'text-[#6D182F] font-medium' : 'text-gray-700'}`}>
-                                                            {rating} & above
-                                                        </span>
-                                                    </div>
-                                                </label>
-                                            );
-                                        })}
                                     </div>
                                 </CollapsibleContent>
                             </Collapsible>
