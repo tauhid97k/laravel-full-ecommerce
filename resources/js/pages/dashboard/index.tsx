@@ -378,7 +378,7 @@ export default function Dashboard({
                                     <span className="text-muted-foreground">
                                         Low Stock Products
                                     </span>
-                                    <span className="font-medium text-orange-600">
+                                    <span className="font-medium text-[#A42062]">
                                         {stats.products.low_stock.toLocaleString()}
                                     </span>
                                 </div>

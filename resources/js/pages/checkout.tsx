@@ -49,10 +49,10 @@ interface CheckoutProps {
 
 export default function Checkout({ cart, paymentMethods, user, isGuest = false, redirect_url, should_redirect }: CheckoutProps) {
     const { flash } = usePage().props as { flash?: { success?: string; error?: string } };
-    
+
     // Separate state for checkbox to prevent form reset
     const [ageConfirmed, setAgeConfirmed] = useState(false);
-    
+
     const { data, setData, post, processing, errors, transform } = useForm({
         email: user?.email || '',
         phone: '',
@@ -71,20 +71,20 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
     });
 
     const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-    
+
     // Shipping calculation state
     const [shippingCharge, setShippingCharge] = useState('KShs 0.00');
     const [shippingChargeInCents, setShippingChargeInCents] = useState(0);
     const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
     const [shippingZoneName, setShippingZoneName] = useState('');
     const [isFlatRateEligible, setIsFlatRateEligible] = useState(false);
-    
+
     // Calculate subtotal in KShs for shipping calculation
     const subtotalInKsh = cart.items.reduce((sum, item) => {
         const unitPriceInKsh = parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
         return sum + (unitPriceInKsh * item.quantity);
     }, 0);
-    
+
     // Flat rate eligible areas (Nairobi areas)
     const flatRateAreas = [
         'westlands', 'nairobi cbd', 'kileleshwa', 'lavington', 'karen', 'parklands',
@@ -92,22 +92,22 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
         'ngara', 'upperhill', 'city stadium', 'knh', 'south b', 'south c',
         'nyayo stadium', 'waiyaki way', 'runda', 'industrial area', 'thika rd'
     ];
-    
+
     // Check if current address is eligible for flat rate
     const checkFlatRateEligibility = (city: string, area: string) => {
         const cityLower = city.toLowerCase();
         const areaLower = area.toLowerCase();
-        
+
         // Check if in Nairobi
         if (cityLower.includes('nairobi')) {
             // Check if area matches flat rate areas
-            return flatRateAreas.some(eligibleArea => 
+            return flatRateAreas.some(eligibleArea =>
                 areaLower.includes(eligibleArea) || eligibleArea.includes(areaLower)
             );
         }
         return false;
     };
-    
+
     // Function to calculate shipping from zones
     const calculateZoneShipping = (defaultCharge: number = 0) => {
         if (!data.city || subtotalInKsh <= 0) {
@@ -118,9 +118,9 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             }
             return;
         }
-        
+
         setIsCalculatingShipping(true);
-        
+
         const csrfToken = document
             .querySelector('meta[name="csrf-token"]')
             ?.getAttribute('content');
@@ -130,7 +130,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             city: data.city,
             subtotal: subtotalInKsh.toString(),
         });
-        
+
         if (data.state) {
             params.append('area', data.state);
         }
@@ -150,7 +150,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                     // Use zone charge if available, otherwise use default
                     const charge = result.charge > 0 ? result.charge : defaultCharge;
                     const chargeInKsh = charge / 100;
-                    
+
                     setShippingCharge(charge === 0 ? 'Free Shipping' : `KShs ${chargeInKsh.toFixed(2)}`);
                     setShippingChargeInCents(charge);
                     setShippingZoneName(result.zone_name || '');
@@ -176,7 +176,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                 setIsCalculatingShipping(false);
             });
     };
-    
+
     // Calculate shipping based on selected method and address
     useEffect(() => {
         // Store pickup is always free
@@ -229,7 +229,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             calculateZoneShipping(99900); // Default 999 in cents
         }
     }, [data.shipping_method, data.city, data.state, subtotalInKsh]);
-    
+
     // Calculate total with dynamic shipping
     const totalWithShipping = subtotalInKsh + (shippingChargeInCents / 100);
     const formattedTotal = `KShs ${totalWithShipping.toFixed(2)}`;
@@ -250,7 +250,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             age_confirmed: ageConfirmed,
             data: data,
         });
-        
+
         if (!ageConfirmed) {
             console.log('Age not confirmed, stopping submission');
             alert('Please confirm that you are 18 years or older and accept the Terms & Conditions.');
@@ -280,7 +280,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             console.log('Transformed data:', JSON.stringify(transformed, null, 2));
             return transformed;
         });
-        
+
         post('/checkout', {
             preserveScroll: true,
             onStart: () => {
@@ -293,7 +293,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                 console.error('Checkout errors:', errors);
                 console.error('Detailed errors:', JSON.stringify(errors, null, 2));
                 setIsProcessingPayment(false);
-                
+
                 // Show error in a more visible way
                 if (errors.message) {
                     alert('Error: ' + errors.message);
@@ -309,11 +309,11 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             },
             onSuccess: (page) => {
                 console.log('Request successful', page);
-                
+
                 // For payment redirects (M-Pesa and Pesapal), check if we got a redirect URL
                 if (isPaymentRedirect) {
                     console.log('Payment redirect expected, checking for redirect URL...');
-                    
+
                     // Check if we have a redirect URL in the response props
                     if (page?.props?.redirect_url) {
                         console.log('Found redirect URL in props:', page.props.redirect_url);
@@ -322,7 +322,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                         window.location.href = page.props.redirect_url;
                         return;
                     }
-                    
+
                     // If redirect URL not found, wait a moment and check again
                     setTimeout(() => {
                         if (window.location.pathname === '/checkout' && isProcessingPayment) {
@@ -412,7 +412,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                     {isGuest && (
                                         <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                             <p className="text-sm text-blue-800 mb-2">
-                                                <strong>Guest Checkout:</strong> We'll automatically create an account for you using your email. 
+                                                <strong>Guest Checkout:</strong> We'll automatically create an account for you using your email.
                                                 If you already have an account,{' '}
                                                 <Link href="/login" className="font-semibold underline hover:text-blue-900">
                                                     log in here
@@ -428,7 +428,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                             </Link>
                                         </div>
                                     )}
-                                    
+
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -630,8 +630,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                     <div className="space-y-4 mb-6">
                                         {/* M-Pesa Payment */}
                                         <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                            data.payment_method === 'mpesa' 
-                                                ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                            data.payment_method === 'mpesa'
+                                                ? 'border-[#6D182F] bg-[#6D182F]/5'
                                                 : 'border-gray-200 hover:border-[#6D182F]'
                                         }`}>
                                             <input
@@ -657,8 +657,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
                                         {/* Pesapal Payment */}
                                         <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                            data.payment_method === 'pesapal' 
-                                                ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                            data.payment_method === 'pesapal'
+                                                ? 'border-[#6D182F] bg-[#6D182F]/5'
                                                 : 'border-gray-200 hover:border-[#6D182F]'
                                         }`}>
                                             <input
@@ -684,8 +684,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
                                         {/* Credit Card Payment */}
                                         <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                            data.payment_method === 'card' 
-                                                ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                            data.payment_method === 'card'
+                                                ? 'border-[#6D182F] bg-[#6D182F]/5'
                                                 : 'border-gray-200 hover:border-[#6D182F]'
                                         }`}>
                                             <input
@@ -755,10 +755,10 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                     disabled={processing || !ageConfirmed || isProcessingPayment}
                                     className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {isProcessingPayment 
-                                        ? 'Redirecting to Payment...' 
-                                        : processing 
-                                        ? 'Placing Order...' 
+                                    {isProcessingPayment
+                                        ? 'Redirecting to Payment...'
+                                        : processing
+                                        ? 'Placing Order...'
                                         : 'Place Order'}
                                 </Button>
                             </div>
@@ -770,7 +770,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                         {/* Cart Summary */}
                         <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-4">
                             <h2 className="text-xl font-bold text-gray-900 mb-4">Cart Summary</h2>
-                            
+
                             {/* Product List */}
                             <div className="space-y-4 mb-6 pb-6 border-b">
                                 {cart.items.map((item) => (
@@ -837,12 +837,12 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                         {/* Delivery Method Selection */}
                         <div className="bg-white rounded-lg border border-gray-200 p-6">
                             <h2 className="text-xl font-bold text-gray-900 mb-4">Select Delivery Method</h2>
-                            
+
                             <div className="space-y-3">
                                 {/* Store Pickup */}
                                 <label className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                    data.shipping_method === 'store_pickup' 
-                                        ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                    data.shipping_method === 'store_pickup'
+                                        ? 'border-[#6D182F] bg-[#6D182F]/5'
                                         : 'border-gray-200 hover:border-[#6D182F]'
                                 }`}>
                                     <input
@@ -868,8 +868,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
                                 {/* Flat Rate Delivery */}
                                 <label className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                    data.shipping_method === 'flat_rate' 
-                                        ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                    data.shipping_method === 'flat_rate'
+                                        ? 'border-[#6D182F] bg-[#6D182F]/5'
                                         : 'border-gray-200 hover:border-[#6D182F]'
                                 }`}>
                                     <input
@@ -895,7 +895,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                             )}
                                         </span>
                                         {data.shipping_method === 'flat_rate' && !isFlatRateEligible && data.city && (
-                                            <span className="text-xs text-orange-600 block mt-1">
+                                            <span className="text-xs text-[#A42062] block mt-1">
                                                 * Not eligible for flat rate. Please select countrywide delivery or contact us.
                                             </span>
                                         )}
@@ -904,8 +904,8 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
                                 {/* Countrywide Delivery */}
                                 <label className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                    data.shipping_method === 'countrywide' 
-                                        ? 'border-[#6D182F] bg-[#6D182F]/5' 
+                                    data.shipping_method === 'countrywide'
+                                        ? 'border-[#6D182F] bg-[#6D182F]/5'
                                         : 'border-gray-200 hover:border-[#6D182F]'
                                 }`}>
                                     <input
@@ -938,7 +938,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                     </div>
                                 </label>
                             </div>
-                            
+
                             {/* Address Display */}
                             {data.city && (
                                 <div className="mt-4 p-3 bg-gray-50 rounded-lg">

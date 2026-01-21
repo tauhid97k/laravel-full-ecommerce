@@ -35,7 +35,7 @@ const notificationColors: Record<string, string> = {
     comment_replied: 'text-green-500 bg-green-500/10',
     user_followed: 'text-purple-500 bg-purple-500/10',
     content_approved: 'text-emerald-500 bg-emerald-500/10',
-    content_rejected: 'text-orange-500 bg-orange-500/10',
+    content_rejected: 'text-[#A42062] bg-[#A42062]/10',
     system: 'text-zinc-500 bg-zinc-500/10',
 };
 

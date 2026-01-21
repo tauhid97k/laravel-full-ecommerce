@@ -1,10 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { ProductCard } from '@/components/product-card';
 import { X, ShoppingCart, Minus, Plus, Trash2, Calendar, MapPin, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import { type Product } from '@/types/models';
 
 interface CartItem {
     id: number;
@@ -47,7 +45,7 @@ interface CartDrawerProps {
     cartTotal?: string;
 }
 
-export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KShs 0.00', cartTotal = 'KShs 0.00' }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 0.00' }: CartDrawerProps) {
     const [items, setItems] = useState<CartItem[]>(cartItems);
     const [isUpdating, setIsUpdating] = useState<Record<number, boolean>>({});
     const prevCartItemsRef = useRef<string>('');
@@ -60,7 +58,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
             product_id: item.product_id,
             event_id: item.event_id,
         })));
-        
+
         if (prevCartItemsRef.current !== currentSerialized) {
             prevCartItemsRef.current = currentSerialized;
             setItems(cartItems);
@@ -95,8 +93,8 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
 
             if (response.ok && data.success) {
                 // Update local state
-                setItems(prev => prev.map(item => 
-                    item.id === itemId 
+                setItems(prev => prev.map(item =>
+                    item.id === itemId
                         ? { ...item, quantity: newQuantity, formatted_total: data.item.formatted_total }
                         : item
                 ));
@@ -114,7 +112,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
             } else {
                 toast.error(data.message || 'Failed to update cart');
             }
-        } catch (error) {
+        } catch {
             toast.error('Failed to update cart. Please try again.');
         } finally {
             setIsUpdating(prev => ({ ...prev, [itemId]: false }));
@@ -142,7 +140,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
 
             if (response.ok && data.success) {
                 setItems(prev => prev.filter(item => item.id !== itemId));
-                
+
                 // Refresh cart count
                 fetch('/cart/count')
                     .then(res => res.json())
@@ -152,13 +150,13 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                     .catch(() => {});
 
                 toast.success('Item removed from cart');
-                
+
                 // Reload cart data
                 router.reload({ only: ['cart'] });
             } else {
                 toast.error(data.message || 'Failed to remove item');
             }
-        } catch (error) {
+        } catch {
             toast.error('Failed to remove item. Please try again.');
         } finally {
             setIsUpdating(prev => ({ ...prev, [itemId]: false }));
@@ -182,16 +180,17 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
         <>
             {/* Backdrop */}
             <div
-                className={`fixed inset-0 bg-black/50 z-40 transition-all duration-300 ease-in-out ${
-                    isOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'
+                className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ease-in-out ${
+                    isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
                 }`}
                 onClick={onClose}
+                aria-hidden="true"
             />
 
             {/* Drawer */}
             <div
-                className={`fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl z-50 flex flex-col transform transition-all duration-300 ease-in-out ${
-                    isOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'
+                className={`fixed right-0 top-0 h-full w-[90vw] sm:w-[450px] md:max-w-md bg-white shadow-2xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out ${
+                    isOpen ? 'translate-x-0' : 'translate-x-full'
                 }`}
             >
                 {/* Header */}
@@ -240,7 +239,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                                                 <p className="text-sm text-gray-600 mt-1">
                                                     {item.formatted_unit_price}
                                                 </p>
-                                                
+
                                                 {/* Quantity Controls */}
                                                 <div className="flex items-center gap-4 mt-3">
                                                     <div className="flex items-center gap-2 border border-gray-300 rounded-md">
@@ -262,7 +261,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                                                             <Plus className="h-4 w-4" />
                                                         </button>
                                                     </div>
-                                                    
+
                                                     <button
                                                         onClick={() => removeItem(item.id)}
                                                         disabled={isUpdating[item.id]}
@@ -271,7 +270,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </div>
-                                                
+
                                                 <p className="text-sm font-semibold text-gray-900 mt-2">
                                                     {item.formatted_total}
                                                 </p>
@@ -322,7 +321,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                                                 <p className="text-sm text-gray-600 mt-1">
                                                     {item.event.formatted_price_per_ticket} per ticket
                                                 </p>
-                                                
+
                                                 {/* Quantity Controls */}
                                                 <div className="flex items-center gap-4 mt-3">
                                                     <div className="flex items-center gap-2 border border-gray-300 rounded-md">
@@ -344,7 +343,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                                                             <Plus className="h-4 w-4" />
                                                         </button>
                                                     </div>
-                                                    
+
                                                     <button
                                                         onClick={() => removeItem(item.id)}
                                                         disabled={isUpdating[item.id]}
@@ -353,7 +352,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartSubtotal = 'KS
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </div>
-                                                
+
                                                 <p className="text-sm font-semibold text-gray-900 mt-2">
                                                     {item.formatted_total}
                                                 </p>

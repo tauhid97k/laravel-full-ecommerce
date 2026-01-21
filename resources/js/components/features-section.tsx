@@ -1,4 +1,4 @@
-import { Gift, Truck, Wine, Percent } from 'lucide-react';
+import { Gift, Percent, Truck, Wine } from 'lucide-react';
 
 const offers = [
     {
@@ -25,35 +25,54 @@ const offers = [
 
 export function FeaturesSection() {
     return (
-        <section className="py-6 md:py-8 lg:py-10" style={{background: `linear-gradient(180deg, #A42062 0%, #6D182F 100%)`}}>
+        <section
+            className="py-6 md:py-8 lg:py-10"
+            style={{
+                background: `linear-gradient(180deg, #A42062 0%, #6D182F 100%)`,
+            }}
+        >
             <div className="container mx-auto px-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-center justify-items-center gap-3 md:gap-4">
+                <div className="max-w-7xl mx-auto grid grid-cols-1 items-center justify-items-center gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
                     {offers.map((offer, index) => {
                         const Icon = offer.icon;
                         return (
                             <div
                                 key={index}
-                                className="px-4 py-3 md:px-5 md:py-4 flex items-center gap-3 w-full sm:w-auto"
+                                className="flex w-full justify-between items-center gap-3 px-4 py-3 md:px-5 md:py-4"
                                 style={{
                                     borderRadius: '14px',
                                     border: '1.5px solid rgba(255, 255, 255, 0.20)',
                                     background: 'rgba(255, 255, 255, 0.10)',
                                 }}
                             >
-                                {/* Icon */}
-                                <div className="flex-shrink-0">
-                                    <Icon className="w-6 h-6 md:w-7 md:h-7 lg:w-8 lg:h-8 text-white" />
-                                </div>
+                                <div className="flex items-center gap-3">
+                                    {/* Icon */}
+                                    <div className="flex-shrink-0">
+                                        <Icon className="h-6 w-6 text-white md:h-7 md:w-7 lg:h-8 lg:w-8" />
+                                    </div>
 
-                                {/* Text Content */}
-                                <div className="flex flex-col">
-                                    <span className="text-white text-sm md:text-base font-semibold whitespace-nowrap">
-                                        {offer.mainText}
-                                    </span>
-                                    <span className="text-[#FFA500] text-xs md:text-sm font-bold">
-                                        {offer.promoText}
-                                    </span>
+                                    {/* Text Content */}
+                                    <div className="flex flex-col">
+                                        <span className="text-sm font-semibold whitespace-nowrap text-white md:text-base">
+                                            {offer.mainText}
+                                        </span>
+                                        <span className="text-xs font-bold text-[#FFD862] md:text-sm">
+                                            {offer.promoText}
+                                        </span>
+                                    </div>
                                 </div>
+                                <svg
+                                    width="28"
+                                    height="12"
+                                    viewBox="0 0 28 12"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M27.4904 5.31498L27.4895 5.31406L22.4328 0.281803C22.054 -0.0951806 21.4413 -0.0937777 21.0642 0.285093C20.6872 0.663916 20.6886 1.27664 21.0675 1.65367L24.4625 5.03226H0.967742C0.433258 5.03226 0 5.46552 0 6C0 6.53448 0.433258 6.96774 0.967742 6.96774H24.4624L21.0675 10.3463C20.6887 10.7234 20.6872 11.3361 21.0643 11.7149C21.4413 12.0938 22.0541 12.0951 22.4329 11.7182L27.4895 6.68594L27.4904 6.68502C27.8694 6.30673 27.8682 5.69202 27.4904 5.31498Z"
+                                        fill="white"
+                                    />
+                                </svg>
                             </div>
                         );
                     })}

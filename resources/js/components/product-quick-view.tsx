@@ -58,7 +58,7 @@ export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewP
 
             if (response.ok && data.success) {
                 toast.success(data.message || 'Product added to cart');
-                
+
                 // Refresh cart count in header
                 fetch('/cart/count')
                     .then(res => res.json())
@@ -83,7 +83,7 @@ export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewP
 
     // Get origin from categories (region categories)
     const regionCategories = ['california', 'washington', 'oregon', 'new york', 'virginia'];
-    const origin = product.categories?.find(cat => 
+    const origin = product.categories?.find(cat =>
         regionCategories.includes(cat.name.toLowerCase())
     )?.name || product.categories?.[0]?.name || 'California';
 
@@ -104,7 +104,7 @@ export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewP
                 <DialogHeader>
                     <DialogTitle className="sr-only">Quick View: {product.name}</DialogTitle>
                 </DialogHeader>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Product Image */}
                     <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
@@ -196,7 +196,7 @@ export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewP
                             <Button
                                 onClick={handleAddToCart}
                                 disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                                className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex-1 bg-[#FFD862] hover:bg-[#CA943E] text-[#6D182F] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <ShoppingCart className="h-4 w-4 mr-2" />
                                 {isAdding ? 'Adding...' : 'Add to Cart'}

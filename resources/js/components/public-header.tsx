@@ -300,43 +300,113 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                     <Link href="/blogs" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
                 </nav>
 
-                {/* Mobile Navigation Menu */}
-                {mobileMenuOpen && (
-                    <nav className="lg:hidden border-t border-[#6D182F]/30 py-4">
-                        <div className="flex flex-col space-y-3">
-                            <Link href="/shop" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">Shop</Link>
+            </div>
+
+            {/* Mobile Menu Overlay */}
+            {mobileMenuOpen && (
+                <div
+                    className="fixed inset-0 bg-black/50 z-40 lg:hidden transition-opacity duration-300 ease-in-out"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-hidden="true"
+                />
+            )}
+
+            {/* Mobile Navigation Drawer */}
+            <nav
+                className={`fixed left-0 top-0 h-full w-[80vw] sm:w-[320px] bg-[#B4BB6B] shadow-2xl z-50 lg:hidden transform transition-transform duration-300 ease-in-out ${
+                    mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+                }`}
+            >
+                <div className="flex flex-col h-full">
+                    {/* Drawer Header */}
+                    <div className="flex items-center justify-between p-4 border-b border-[#6D182F]/30">
+                        <img
+                            src="/images/logo.png"
+                            alt="Logo"
+                            className="h-auto w-16"
+                        />
+                        <button
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="p-2 hover:bg-[#6D182F]/10 rounded-full transition-colors"
+                            aria-label="Close menu"
+                        >
+                            <X className="h-6 w-6 text-white" />
+                        </button>
+                    </div>
+
+                    {/* Menu Items */}
+                    <div className="flex-1 overflow-y-auto py-4">
+                        <div className="flex flex-col space-y-1 px-2">
+                            <Link
+                                href="/shop"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Shop
+                            </Link>
 
                             {featuredCategories.length > 0 && (
                                 featuredCategories.map((category) => (
-                                    <Link key={category.id} href={`/shop?category=${category.id}`} className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">
+                                    <Link
+                                        key={category.id}
+                                        href={`/shop?category=${category.id}`}
+                                        className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                    >
                                         {category.name}
                                     </Link>
                                 ))
                             )}
 
-                            <Link href="/about" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">About</Link>
-                            <Link href="/events" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">Events</Link>
-                            <Link href="/blogs" className="text-base font-bold text-white transition-colors hover:text-[#6D182F] px-2 py-2">Blog</Link>
+                            <Link
+                                href="/about"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                About
+                            </Link>
+                            <Link
+                                href="/events"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Events
+                            </Link>
+                            <Link
+                                href="/blogs"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Blog
+                            </Link>
+                        </div>
 
-                            {/* Mobile Contact Info */}
-                            <div className="border-t border-[#6D182F]/30 pt-3 mt-2">
-                                <div className="flex items-center gap-2 px-2 py-2">
+                        {/* Mobile Contact Info */}
+                        <div className="border-t border-[#6D182F]/30 mt-4 pt-4 px-2">
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-3 px-4 py-2">
                                     <Phone className="h-5 w-5 text-white" />
-                                    <span className="text-sm font-semibold text-white">
-                                        (+254) 0700004499
-                                    </span>
+                                    <div className="flex flex-col">
+                                        <span className="text-xs text-white/80">Call Us</span>
+                                        <span className="text-sm font-semibold text-white">
+                                            (+254) 0700004499
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className="flex items-center gap-2 px-2 py-2">
+                                <div className="flex items-center gap-3 px-4 py-2">
                                     <FaWhatsapp className="size-5 text-green-600" />
-                                    <span className="text-sm font-semibold text-white">
-                                        0700004499
-                                    </span>
+                                    <div className="flex flex-col">
+                                        <span className="text-xs text-white/80">WhatsApp</span>
+                                        <span className="text-sm font-semibold text-white">
+                                            0700004499
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </nav>
-                )}
-            </div>
+                    </div>
+                </div>
+            </nav>
         </header>
     );
 }
