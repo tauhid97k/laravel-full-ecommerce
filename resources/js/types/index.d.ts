@@ -21,6 +21,7 @@ export interface NavItem {
     icon?: LucideIcon | null;
     isActive?: boolean;
     badge?: number | string | null;
+    items?: NavItem[];
 }
 
 export interface SharedData {

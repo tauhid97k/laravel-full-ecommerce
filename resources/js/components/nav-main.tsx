@@ -3,10 +3,19 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarMenuSub,
+    SidebarMenuSubButton,
+    SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { resolveUrl } from '@/lib/utils';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 
 export function NavMain({ items = [] }: { items: NavItem[] }) {
     const page = usePage();
@@ -24,34 +33,88 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
         return currentPath.startsWith(url);
     };
 
+    const isParentActive = (item: NavItem) => {
+        if (isActive(item.href)) return true;
+        if (item.items) {
+            return item.items.some(subItem => isActive(subItem.href));
+        }
+        return false;
+    };
+
     return (
         <SidebarGroup className="px-2 py-0">
             {/* <SidebarGroupLabel>Platform</SidebarGroupLabel> */}
             <SidebarMenu>
-                {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={isActive(item.href)}
-                            tooltip={{ children: item.title }}
-                        >
-                            <Link href={item.href} prefetch>
-                                {item.icon && <item.icon />}
-                                <span className="flex-1">{item.title}</span>
-                                {item.badge != null && item.badge !== 0 && (
-                                    <span
-                                        className={`ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-medium ${isActive(item.href) ? 'bg-white text-black dark:bg-white dark:text-black' : 'bg-primary text-white dark:bg-primary dark:text-white'}`}
-                                    >
-                                        {typeof item.badge === 'number' &&
-                                        item.badge > 99
-                                            ? '99+'
-                                            : item.badge}
-                                    </span>
-                                )}
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
+                {items.map((item) => {
+                    const hasSubItems = item.items && item.items.length > 0;
+                    const parentActive = isParentActive(item);
+
+                    if (hasSubItems) {
+                        return (
+                            <Collapsible
+                                key={item.title}
+                                asChild
+                                defaultOpen={parentActive}
+                                className="group/collapsible"
+                            >
+                                <SidebarMenuItem>
+                                    <CollapsibleTrigger asChild>
+                                        <SidebarMenuButton
+                                            tooltip={{ children: item.title }}
+                                            isActive={parentActive}
+                                        >
+                                            {item.icon && <item.icon />}
+                                            <span className="flex-1">{item.title}</span>
+                                            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                                        </SidebarMenuButton>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent>
+                                        <SidebarMenuSub>
+                                            {item.items!.map((subItem) => (
+                                                <SidebarMenuSubItem key={subItem.title}>
+                                                    <SidebarMenuSubButton
+                                                        asChild
+                                                        isActive={isActive(subItem.href)}
+                                                    >
+                                                        <Link href={subItem.href} prefetch>
+                                                            {subItem.icon && <subItem.icon />}
+                                                            <span>{subItem.title}</span>
+                                                        </Link>
+                                                    </SidebarMenuSubButton>
+                                                </SidebarMenuSubItem>
+                                            ))}
+                                        </SidebarMenuSub>
+                                    </CollapsibleContent>
+                                </SidebarMenuItem>
+                            </Collapsible>
+                        );
+                    }
+
+                    return (
+                        <SidebarMenuItem key={item.title}>
+                            <SidebarMenuButton
+                                asChild
+                                isActive={isActive(item.href)}
+                                tooltip={{ children: item.title }}
+                            >
+                                <Link href={item.href} prefetch>
+                                    {item.icon && <item.icon />}
+                                    <span className="flex-1">{item.title}</span>
+                                    {item.badge != null && item.badge !== 0 && (
+                                        <span
+                                            className={`ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-medium ${isActive(item.href) ? 'bg-white text-black dark:bg-white dark:text-black' : 'bg-primary text-white dark:bg-primary dark:text-white'}`}
+                                        >
+                                            {typeof item.badge === 'number' &&
+                                            item.badge > 99
+                                                ? '99+'
+                                                : item.badge}
+                                        </span>
+                                    )}
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    );
+                })}
             </SidebarMenu>
         </SidebarGroup>
     );

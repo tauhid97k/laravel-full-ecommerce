@@ -13,7 +13,6 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PaymentMethodController;
-use App\Http\Controllers\Dashboard\ShippingZoneController;
 use App\Http\Controllers\TableReservationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventBookingController;
@@ -597,14 +596,6 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
     Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
     Route::delete('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
 
-    // Shipping Zones (Admin)
-    Route::get('shipping-zones', [ShippingZoneController::class, 'index'])->name('shipping-zones.index');
-    Route::get('shipping-zones/create', [ShippingZoneController::class, 'create'])->name('shipping-zones.create');
-    Route::post('shipping-zones', [ShippingZoneController::class, 'store'])->name('shipping-zones.store');
-    Route::get('shipping-zones/{shippingZone}/edit', [ShippingZoneController::class, 'edit'])->name('shipping-zones.edit');
-    Route::put('shipping-zones/{shippingZone}', [ShippingZoneController::class, 'update'])->name('shipping-zones.update');
-    Route::delete('shipping-zones/{shippingZone}', [ShippingZoneController::class, 'destroy'])->name('shipping-zones.destroy');
-
     // Blogs
     Route::get('blogs', [BlogController::class, 'dashboardIndex'])->name('dashboard.blogs.index');
     Route::get('blogs/create', [BlogController::class, 'create'])->name('dashboard.blogs.create');
@@ -804,7 +795,7 @@ Route::get('/api/featured-categories', function () {
         ->where('is_active', true)
         ->ordered()
         ->get();
-    
+
     return response()->json($categories);
 })->name('api.featured-categories');
 

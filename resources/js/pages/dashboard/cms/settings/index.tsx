@@ -72,9 +72,9 @@ export default function CmsSettingsIndex({ settings, currentGroup, groups }: Pro
 
                 <form onSubmit={handleSubmit}>
                     <Tabs defaultValue={defaultGroup} className="space-y-4 w-full">
-                        <TabsList>
+                        <TabsList className="w-full">
                             {groups.map(group => (
-                                <TabsTrigger key={group} value={group}>
+                                <TabsTrigger key={group} value={group} className="py-3">
                                     {group.charAt(0).toUpperCase() + group.slice(1)}
                                 </TabsTrigger>
                             ))}

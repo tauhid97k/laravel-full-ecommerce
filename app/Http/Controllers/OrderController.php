@@ -12,7 +12,6 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentMethod;
-use App\Models\ShippingZone;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\NewOrderPlaced;
@@ -255,34 +254,10 @@ class OrderController extends Controller
             'subtotal' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $city = $validated['city'];
-        $area = $validated['area'] ?? null;
         $subtotalInCents = (int)($validated['subtotal'] * 100);
 
-        // Find matching shipping zone
-        $zone = ShippingZone::active()
-            ->ordered()
-            ->get()
-            ->first(function ($zone) use ($city, $area) {
-                return $zone->matchesLocation($city, $area);
-            });
-
-        // If no specific zone found, use default (first active zone)
-        if (!$zone) {
-            $zone = ShippingZone::active()->ordered()->first();
-        }
-
-        if (!$zone) {
-            return response()->json([
-                'charge' => 0,
-                'charge_in_ksh' => 0,
-                'formatted_charge' => 'KShs 0.00',
-                'zone_name' => 'No shipping zone configured',
-                'is_free' => false,
-            ]);
-        }
-
-        $charge = $zone->calculateCharge($subtotalInCents);
+        // Fixed shipping charge (300 KShs = 30000 cents)
+        $charge = 30000;
         $chargeInKsh = $charge / 100;
         $isFree = $charge === 0;
 
@@ -290,9 +265,8 @@ class OrderController extends Controller
             'charge' => $charge,
             'charge_in_ksh' => $chargeInKsh,
             'formatted_charge' => $isFree ? 'Free Shipping' : 'KShs ' . number_format($chargeInKsh, 2),
-            'zone_name' => $zone->name,
+            'zone_name' => 'Standard Shipping',
             'is_free' => $isFree,
-            'free_shipping_threshold' => $zone->free_shipping_threshold_in_ksh,
         ]);
     }
 
@@ -349,33 +323,10 @@ class OrderController extends Controller
             ];
         });
 
-        // Get all active shipping zones for display
-        $shippingZones = ShippingZone::active()->ordered()->get()->map(function ($zone) {
-            return [
-                'id' => $zone->id,
-                'name' => $zone->name,
-                'country' => $zone->country,
-                'cities' => $zone->cities ?? [],
-                'areas' => $zone->areas ?? [],
-                'charge' => $zone->charge,
-                'charge_in_ksh' => $zone->charge_in_ksh,
-                'formatted_charge' => $zone->formatted_charge,
-                'free_shipping_threshold' => $zone->free_shipping_threshold,
-                'free_shipping_threshold_in_ksh' => $zone->free_shipping_threshold_in_ksh,
-            ];
-        });
-
-        // Calculate default shipping (will be recalculated based on address)
+        // Calculate default shipping - fixed at 300 KShs
         $subtotalInKsh = $cart->subtotal / 100;
-        $defaultZone = ShippingZone::active()->ordered()->first();
-
-        $shippingCharge = 0;
-        $shippingLabel = 'Select address to calculate';
-
-        if ($defaultZone) {
-            $shippingCharge = $defaultZone->calculateCharge($cart->subtotal);
-            $shippingLabel = $shippingCharge === 0 ? 'Free Shipping' : 'KShs ' . number_format($shippingCharge / 100, 2);
-        }
+        $shippingCharge = 30000; // 300 KShs in cents
+        $shippingLabel = 'KShs ' . number_format($shippingCharge / 100, 2);
 
         $totalInKsh = $subtotalInKsh + ($shippingCharge / 100);
 
@@ -389,14 +340,13 @@ class OrderController extends Controller
                 'subtotal' => $cart->subtotal,
                 'subtotal_in_ksh' => $subtotalInKsh,
                 'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
-                'shipping_charge' => $shippingCharge * 100, // In cents
+                'shipping_charge' => $shippingCharge, // In cents
                 'shipping_label' => $shippingLabel,
                 'total' => $totalInKsh * 100, // In cents
                 'total_in_ksh' => $totalInKsh,
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
             ],
             'paymentMethods' => $paymentMethods,
-            'shippingZones' => $shippingZones,
             'user' => $user ? [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -562,37 +512,13 @@ class OrderController extends Controller
                         // Free shipping for orders >= 6000, otherwise 300
                         $shippingCost = $subtotal >= 600000 ? 0 : 30000; // 300 in cents
                     } else {
-                        // Not eligible, try zone-based calculation
-                        $zone = ShippingZone::active()
-                            ->ordered()
-                            ->get()
-                            ->first(function ($zone) use ($city, $area) {
-                                return $zone->matchesLocation($city, $area);
-                            });
-                        $shippingCost = $zone ? $zone->calculateCharge($subtotal) : 30000; // Default to 300
+                        // Not eligible for flat rate, use standard shipping
+                        $shippingCost = 30000; // Default to 300
                     }
                 }
-                // Countrywide delivery - use zone-based calculation with default 999
+                // Countrywide delivery - fixed rate
                 else {
-                    // Find matching shipping zone
-                    $zone = ShippingZone::active()
-                        ->ordered()
-                        ->get()
-                        ->first(function ($zone) use ($city, $area) {
-                            return $zone->matchesLocation($city, $area);
-                        });
-
-                    // If no specific zone found, use default (first active zone)
-                    if (!$zone) {
-                        $zone = ShippingZone::active()->ordered()->first();
-                    }
-
-                    // Calculate shipping cost from zone, or use default 999
-                    if ($zone) {
-                        $shippingCost = $zone->calculateCharge($subtotal);
-                    } else {
-                        $shippingCost = 99900; // Default countrywide charge: 999 in cents
-                    }
+                    $shippingCost = 99900; // Default countrywide charge: 999 in cents
                 }
 
                 $total = $subtotal + $shippingCost;

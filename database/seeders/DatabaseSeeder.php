@@ -16,7 +16,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesPermissionsSeeder::class,
             PaymentMethodSeeder::class,
-            ShippingZoneSeeder::class,
+            CmsSettingsSeeder::class,
+            CmsSectionsSeeder::class,
             CategorySeeder::class,
             ProductSeeder::class,
             OrderSeeder::class,

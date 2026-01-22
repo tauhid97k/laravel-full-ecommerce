@@ -1,30 +1,50 @@
 import { Button } from '@/components/ui/button';
 import { Wine, Package, Heart, MapPin } from 'lucide-react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+import type { CmsData } from '@/types/cms';
+import type { LucideIcon } from 'lucide-react';
+
+interface FeatureData {
+    icon: string;
+    title: string;
+    description: string;
+}
+
+const iconMap: Record<string, LucideIcon> = {
+    Wine,
+    Package,
+    Heart,
+    MapPin,
+};
 
 export function WineLoungeSection() {
-    const features = [
-        {
-            icon: Wine,
-            title: 'Expert Sommeliers',
-            description: 'Guided tastings from certified wine experts.',
-        },
-        {
-            icon: Package,
-            title: 'Premium Selection',
-            description: 'Handpicked California wines and gourmet pairings.',
-        },
-        {
-            icon: Heart,
-            title: 'Intimate Ambience',
-            description: 'Cozy, refined, and perfect for small gatherings.',
-        },
-        {
-            icon: MapPin,
-            title: 'Prime Location',
-            description: 'Easily accessible in the heart of Nairobi.',
-        },
+    const { cms } = usePage<{ cms?: CmsData }>().props;
+    const section = cms?.sections?.wine_lounge;
+
+    const content = section?.content as { heading?: string; features?: FeatureData[] } | undefined;
+
+    const title = section?.title || 'Wine Lounge Experience';
+    const subtitle = section?.subtitle || 'Reserve your table for an unforgettable wine tasting experience';
+    const heading = content?.heading || 'Experience the Essence of Wine Culture';
+    const description = section?.description || 'Step into our exclusive Wine Lounge—where sophistication meets flavor. Enjoy curated tastings, intimate gatherings, and a journey through California\'s finest wines right here in Kenya.';
+    // Use public image if CMS image doesn't exist or is from storage
+    const cmsImage = section?.image;
+    const image = (cmsImage && !cmsImage.includes('/storage/')) ? cmsImage : '/images/wine-lounge.png';
+    const ctaButton = section?.cta_buttons?.[0] || { label: 'Book a Table Now!', url: '/wine-lounge' };
+
+    const defaultFeatures: FeatureData[] = [
+        { icon: 'Wine', title: 'Expert Sommeliers', description: 'Guided tastings from certified wine experts.' },
+        { icon: 'Package', title: 'Premium Selection', description: 'Handpicked California wines and gourmet pairings.' },
+        { icon: 'Heart', title: 'Intimate Ambience', description: 'Cozy, refined, and perfect for small gatherings.' },
+        { icon: 'MapPin', title: 'Prime Location', description: 'Easily accessible in the heart of Nairobi.' },
     ];
+
+    const featuresData = content?.features || defaultFeatures;
+    const features = featuresData.map((feature: FeatureData) => ({
+        icon: iconMap[feature.icon] || Wine,
+        title: feature.title,
+        description: feature.description,
+    }));
 
     return (
         <section className="py-8 md:py-12 lg:py-16 relative overflow-hidden">
@@ -44,10 +64,10 @@ export function WineLoungeSection() {
                 {/* Section Header */}
                 <div className="text-center mb-8 md:mb-12">
                     <h2 className="text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-gray-900 mb-3">
-                        Wine Lounge Experience
+                        {title}
                     </h2>
                     <p className="text-base md:text-lg text-gray-600 max-w-2xl mx-auto">
-                        Reserve your table for an unforgettable wine tasting experience
+                        {subtitle}
                     </p>
                 </div>
 
@@ -56,7 +76,7 @@ export function WineLoungeSection() {
                     {/* Left Column - Image */}
                     <div className="relative h-[300px] md:h-[400px] lg:h-[500px] rounded-lg overflow-hidden shadow-lg">
                         <img
-                            src="/images/wine-lounge.png"
+                            src={image}
                             alt="Wine Lounge"
                             className="w-full h-full object-cover"
                         />
@@ -66,17 +86,17 @@ export function WineLoungeSection() {
                     <div className="space-y-4 md:space-y-6">
                         {/* Heading */}
                         <h3 className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-gray-900">
-                            Experience the Essence of Wine Culture
+                            {heading}
                         </h3>
 
                         {/* Description */}
                         <p className="text-base md:text-lg text-gray-600 leading-relaxed">
-                            Step into our exclusive Wine Lounge—where sophistication meets flavor. Enjoy curated tastings, intimate gatherings, and a journey through California's finest wines right here in Kenya.
+                            {description}
                         </p>
 
                         {/* Key Features */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 pt-2 md:pt-4">
-                            {features.map((feature, index) => {
+                            {features.map((feature, index: number) => {
                                 const Icon = feature.icon;
                                 return (
                                     <div key={index} className="flex items-start gap-4">
@@ -102,8 +122,8 @@ export function WineLoungeSection() {
                                 asChild
                                 className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-6 md:px-8 py-4 md:py-6 text-base md:text-lg font-semibold rounded-full w-full sm:w-auto"
                             >
-                                <Link href="/wine-lounge">
-                                    Book a Table Now!
+                                <Link href={ctaButton.url}>
+                                    {ctaButton.label}
                                 </Link>
                             </Button>
                         </div>

@@ -76,7 +76,6 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
     const [shippingCharge, setShippingCharge] = useState('KShs 0.00');
     const [shippingChargeInCents, setShippingChargeInCents] = useState(0);
     const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
-    const [shippingZoneName, setShippingZoneName] = useState('');
     const [isFlatRateEligible, setIsFlatRateEligible] = useState(false);
 
     // Calculate subtotal in KShs for shipping calculation
@@ -153,13 +152,11 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
                     setShippingCharge(charge === 0 ? 'Free Shipping' : `KShs ${chargeInKsh.toFixed(2)}`);
                     setShippingChargeInCents(charge);
-                    setShippingZoneName(result.zone_name || '');
                 } else if (defaultCharge > 0) {
                     // Use default countrywide charge
                     const chargeInKsh = defaultCharge / 100;
                     setShippingCharge(`KShs ${chargeInKsh.toFixed(2)}`);
                     setShippingChargeInCents(defaultCharge);
-                    setShippingZoneName('Countrywide');
                 }
             })
             .catch(error => {
@@ -183,7 +180,6 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
         if (data.shipping_method === 'store_pickup') {
             setShippingCharge('KShs 0.00');
             setShippingChargeInCents(0);
-            setShippingZoneName('Store Pickup');
             setIsFlatRateEligible(false);
             return;
         }
@@ -197,7 +193,6 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                 setShippingCharge('KShs 999.00');
                 setShippingChargeInCents(99900);
             }
-            setShippingZoneName('');
             setIsFlatRateEligible(false);
             return;
         }
@@ -211,14 +206,12 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             if (eligibleForFlatRate && subtotalInKsh < 6000) {
                 setShippingCharge('KShs 300.00');
                 setShippingChargeInCents(30000);
-                setShippingZoneName('Nairobi Flat Rate');
             } else if (eligibleForFlatRate && subtotalInKsh >= 6000) {
                 // Free shipping for orders above 6000 in eligible areas
                 setShippingCharge('Free Shipping');
                 setShippingChargeInCents(0);
-                setShippingZoneName('Nairobi (Free Shipping)');
             } else {
-                // Not eligible for flat rate, use zone-based calculation
+                // Not eligible for flat rate, use standard shipping
                 calculateZoneShipping(30000); // Default to 300 if zone not found
             }
             return;
@@ -814,11 +807,6 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                         )}
                                     </span>
                                 </div>
-                                {shippingZoneName && (
-                                    <div className="text-xs text-gray-500 italic">
-                                        Zone: {shippingZoneName}
-                                    </div>
-                                )}
                             </div>
 
                             {/* Payable Total */}
@@ -930,11 +918,6 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                                 data.shipping_method === 'countrywide' ? shippingCharge : 'KShs 999.00'
                                             )}
                                         </span>
-                                        {data.shipping_method === 'countrywide' && shippingZoneName && (
-                                            <span className="text-xs text-gray-500 block mt-1">
-                                                Zone: {shippingZoneName}
-                                            </span>
-                                        )}
                                     </div>
                                 </label>
                             </div>

@@ -120,13 +120,26 @@ class CmsService
             ->get();
 
         return $sections->map(function ($section) {
+            // Handle content - if it's a string, try to decode it
+            $content = $section->content;
+            if (is_string($content) && !empty($content)) {
+                // Check if it's HTML or JSON
+                if (strpos($content, '<') === false) {
+                    // Likely JSON, try to decode
+                    $decoded = json_decode($content, true);
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        $content = $decoded;
+                    }
+                }
+            }
+
             return [
                 'key' => $section->key,
                 'name' => $section->name,
                 'title' => $section->title,
                 'subtitle' => $section->subtitle,
                 'description' => $section->description,
-                'content' => $section->content,
+                'content' => $content,
                 'image' => $section->image ? asset('storage/' . $section->image) : null,
                 'background_image' => $section->background_image ? asset('storage/' . $section->background_image) : null,
                 'cta_buttons' => $section->cta_buttons ?? [],
@@ -141,7 +154,7 @@ class CmsService
     public static function getSection(string $key, string $page = 'home'): ?array
     {
         $section = Section::findByKey($key, $page);
-        
+
         if (!$section) {
             return null;
         }
@@ -181,7 +194,7 @@ class CmsService
     public static function getSeoData(string $pageIdentifier): array
     {
         $seo = PageSeo::getForPage($pageIdentifier);
-        
+
         if (!$seo) {
             // Return default SEO from settings
             return [

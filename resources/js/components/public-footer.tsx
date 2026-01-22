@@ -1,6 +1,7 @@
 import { home } from '@/routes';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Instagram, Mail, MapPin, Phone, Twitter } from 'lucide-react';
+import type { CmsData } from '@/types/cms';
 
 // Pinterest Icon Component
 const PinterestIcon = ({ className }: { className?: string }) => (
@@ -15,6 +16,16 @@ const PinterestIcon = ({ className }: { className?: string }) => (
 );
 
 export function PublicFooter() {
+    const { cms } = usePage<{ cms?: CmsData }>().props;
+
+    // Get footer content from CMS or use defaults
+    const description = cms?.settings?.footer_description || "Kenya's premier destination for premium wines and unforgettable wine experiences. Curating the world's finest selections since 2010.";
+    const address = cms?.settings?.contact_address || 'Vino Luxe Lounge, Westlands';
+    const phone = cms?.settings?.contact_phone || '+254 700 004499';
+    const email = cms?.settings?.contact_email || 'info@californiawineskenya.com';
+    const copyright = cms?.settings?.footer_copyright || `© ${new Date().getFullYear()} California Wines Kenya. All rights reserved.`;
+    const logo = cms?.settings?.site_logo_white || '/images/white-logo.png';
+
     return (
         <footer className="bg-[#141313] text-white">
             <div className="container mx-auto max-w-6xl px-4 py-8 md:py-12">
@@ -25,7 +36,7 @@ export function PublicFooter() {
                         {/* Logo */}
                         <Link href={home()} className="inline-block">
                             <img
-                                src="/images/white-logo.png"
+                                src={logo}
                                 alt="Logo"
                                 className="h-auto w-16 md:w-20"
                             />
@@ -33,9 +44,7 @@ export function PublicFooter() {
 
                         {/* Description */}
                         <p className="text-sm leading-relaxed text-white/90">
-                            Kenya's premier destination for premium wines and
-                            unforgettable wine experiences. Curating the world's
-                            finest selections since 2010.
+                            {description}
                         </p>
 
                         {/* Contact Information */}
@@ -43,19 +52,19 @@ export function PublicFooter() {
                             <div className="flex items-start gap-3">
                                 <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-white" />
                                 <span className="text-sm text-white/90">
-                                    Vino Luxe Lounge, Westlands
+                                    {address}
                                 </span>
                             </div>
                             <div className="flex items-center gap-3">
                                 <Phone className="h-5 w-5 flex-shrink-0 text-white" />
                                 <span className="text-sm text-white/90">
-                                    +254 700 004499
+                                    {phone}
                                 </span>
                             </div>
                             <div className="flex items-center gap-3">
                                 <Mail className="h-5 w-5 flex-shrink-0 text-white" />
                                 <span className="text-sm text-white/90">
-                                    info@californiawineskenya.com
+                                    {email}
                                 </span>
                             </div>
                         </div>
@@ -260,7 +269,7 @@ export function PublicFooter() {
                 </div>
                 <div className="flex flex-col items-center gap-3 md:gap-4 text-xs md:text-sm text-white/90 md:flex-row mt-4 md:mt-6">
                     <div>
-                        © 2024 California Wines by Rose. All rights reserved.
+                        {copyright}
                     </div>
                     <div className="flex items-center gap-3 md:gap-4 flex-wrap justify-center">
                         <Link

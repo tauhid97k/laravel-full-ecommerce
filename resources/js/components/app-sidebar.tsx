@@ -29,7 +29,7 @@ import {
     Search,
     Calendar,
     BookOpen,
-    MapPin,
+    Globe,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -99,11 +99,6 @@ export function AppSidebar() {
                 icon: Banknote,
             },
             {
-                title: 'Shipping Zones',
-                href: '/dashboard/shipping-zones',
-                icon: MapPin,
-            },
-            {
                 title: 'Activities',
                 href: '/dashboard/activities',
                 icon: Activity,
@@ -115,29 +110,36 @@ export function AppSidebar() {
                 badge: unreadCount > 0 ? unreadCount : null,
             },
             {
-                title: 'CMS Settings',
+                title: 'CMS',
                 href: '/dashboard/cms/settings',
-                icon: Settings,
-            },
-            {
-                title: 'CMS Sections',
-                href: '/dashboard/cms/sections',
-                icon: FileText,
-            },
-            {
-                title: 'CMS Menus',
-                href: '/dashboard/cms/menus',
-                icon: Menu,
-            },
-            {
-                title: 'CMS FAQs',
-                href: '/dashboard/cms/faqs',
-                icon: HelpCircle,
-            },
-            {
-                title: 'SEO Management',
-                href: '/dashboard/cms/seo',
-                icon: Search,
+                icon: Globe,
+                items: [
+                    {
+                        title: 'Site Settings',
+                        href: '/dashboard/cms/settings',
+                        icon: Settings,
+                    },
+                    {
+                        title: 'Sections',
+                        href: '/dashboard/cms/sections',
+                        icon: FileText,
+                    },
+                    {
+                        title: 'Menus',
+                        href: '/dashboard/cms/menus',
+                        icon: Menu,
+                    },
+                    {
+                        title: 'FAQs',
+                        href: '/dashboard/cms/faqs',
+                        icon: HelpCircle,
+                    },
+                    {
+                        title: 'SEO',
+                        href: '/dashboard/cms/seo',
+                        icon: Search,
+                    },
+                ],
             },
         ],
         [unreadCount],

@@ -15,6 +15,7 @@ import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package
 import { FaWhatsapp } from 'react-icons/fa';
 import { useEffect, useState } from 'react';
 import { type SharedData } from '@/types';
+import type { CmsData } from '@/types/cms';
 
 interface FeaturedCategory {
     id: number;
@@ -32,8 +33,12 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [featuredCategories, setFeaturedCategories] = useState<FeaturedCategory[]>([]);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-    const { auth } = usePage<SharedData>().props;
+    const { auth, cms } = usePage<SharedData & { cms?: CmsData }>().props;
     const user = auth?.user;
+
+    // Get contact info from CMS or use defaults
+    const contactPhone = cms?.settings?.contact_phone || '+254 700 004499';
+    const contactWhatsapp = cms?.settings?.contact_whatsapp || '0700004499';
 
     useEffect(() => {
         // Fetch initial cart count
@@ -103,7 +108,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                         <div className="flex flex-col">
                             <span className="text-xs text-white">Call Us</span>
                             <span className="text-xs font-bold text-white lg:text-sm">
-                                (+254) 0700004499
+                                {contactPhone}
                             </span>
                         </div>
                     </div>
@@ -146,7 +151,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                     WhatsApp
                                 </span>
                                 <span className="text-xs font-semibold text-white lg:text-sm">
-                                    0700004499
+                                    {contactWhatsapp}
                                 </span>
                             </div>
                         </div>
@@ -383,7 +388,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                     <div className="flex flex-col">
                                         <span className="text-xs text-white/80">Call Us</span>
                                         <span className="text-sm font-semibold text-white">
-                                            (+254) 0700004499
+                                            {contactPhone}
                                         </span>
                                     </div>
                                 </div>
@@ -392,7 +397,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                     <div className="flex flex-col">
                                         <span className="text-xs text-white/80">WhatsApp</span>
                                         <span className="text-sm font-semibold text-white">
-                                            0700004499
+                                            {contactWhatsapp}
                                         </span>
                                     </div>
                                 </div>

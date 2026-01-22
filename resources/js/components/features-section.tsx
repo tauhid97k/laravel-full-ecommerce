@@ -1,29 +1,73 @@
 import { Gift, Percent, Truck, Wine } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import type { CmsData } from '@/types/cms';
+import type { LucideIcon } from 'lucide-react';
 
-const offers = [
+const defaultOffers: OfferData[] = [
     {
-        icon: Gift,
+        icon: 'Gift',
         mainText: 'Buy 1 Get 2nd',
         promoText: '50% Off',
     },
     {
-        icon: Truck,
+        icon: 'Truck',
         mainText: 'Free Delivery',
         promoText: 'Orders 5000+',
     },
     {
-        icon: Wine,
+        icon: 'Wine',
         mainText: 'Unwind With Wine',
         promoText: 'Fridays Ksh 550/Glass',
     },
     {
-        icon: Percent,
+        icon: 'Percent',
         mainText: 'Get 5% OFF',
         promoText: 'Your First Order',
     },
 ];
 
+const iconMap: Record<string, LucideIcon> = {
+    Gift,
+    Truck,
+    Wine,
+    Percent,
+};
+
+interface OfferData {
+    icon?: string;
+    main_text?: string;
+    promo_text?: string;
+    mainText?: string;
+    promoText?: string;
+}
+
 export function FeaturesSection() {
+    const { cms } = usePage<{ cms?: CmsData }>().props;
+    const section = cms?.sections?.features;
+
+    // Use CMS content or fallback to default
+    // Ensure offersData is always an array
+    let offersData: OfferData[] = defaultOffers;
+    if (section?.content) {
+        if (Array.isArray(section.content)) {
+            offersData = section.content as OfferData[];
+        } else if (typeof section.content === 'string') {
+            try {
+                const parsed = JSON.parse(section.content);
+                if (Array.isArray(parsed)) {
+                    offersData = parsed as OfferData[];
+                }
+            } catch (e) {
+                console.warn('Failed to parse features content:', e);
+            }
+        }
+    }
+
+    const offers = offersData.map((offer: OfferData) => ({
+        icon: (offer.icon && iconMap[offer.icon]) || Gift,
+        mainText: offer.main_text || offer.mainText || '',
+        promoText: offer.promo_text || offer.promoText || '',
+    }));
     return (
         <section
             className="py-6 md:py-8 lg:py-10"
@@ -33,7 +77,7 @@ export function FeaturesSection() {
         >
             <div className="container mx-auto px-4">
                 <div className="max-w-7xl mx-auto grid grid-cols-1 items-center justify-items-center gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-                    {offers.map((offer, index) => {
+                    {offers.map((offer, index: number) => {
                         const Icon = offer.icon;
                         return (
                             <div
