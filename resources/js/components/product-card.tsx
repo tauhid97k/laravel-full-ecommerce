@@ -222,8 +222,8 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                             disabled={isAdding || !product.stock_count || product.stock_count === 0}
                             className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-[#6D182F] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            <ShoppingCart className="h-4 w-4 md:mr-2" />
-                            <span className="hidden md:inline-block text-xs md:text-base">{isAdding ? 'Adding...' : 'Add to Cart'}</span>
+                            <ShoppingCart className="size-3 md:mr-0.5" />
+                            <span className="hidden md:inline-block text-xs md:text-sm">{isAdding ? 'Adding...' : 'Add to Cart'}</span>
                         </Button>
                     </div>
                 </div>
