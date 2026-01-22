@@ -29,7 +29,10 @@ class ProductController extends Controller
                 'views_count', 'created_at'
             ])
             ->with(['media', 'categories:id,name,slug', 'seller:id,name'])
-            ->where('user_id', $user->id)
+            // Only filter by user_id for non-admin users
+            ->when(!$user->hasRole(['ADMIN', 'SUPER']), function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->get('search');
                 $query->where(function ($q) use ($search) {
@@ -57,7 +60,7 @@ class ProductController extends Controller
                 };
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate($request->get('per_page', 25))
             ->withQueryString();
 
         // Transform products with computed attributes

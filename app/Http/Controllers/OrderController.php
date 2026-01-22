@@ -88,7 +88,10 @@ class OrderController extends Controller
                 'shipping_city', 'tracking_number', 'created_at'
             ])
             ->with(['buyer:id,name,email', 'items:id,order_id,product_id,product_name,quantity,unit_price,total'])
-            ->where('seller_id', $user->id)
+            // Only filter by seller_id for non-admin users
+            ->when(!$user->hasRole(['ADMIN', 'SUPER']), function ($query) use ($user) {
+                $query->where('seller_id', $user->id);
+            })
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->get('search');
                 $query->where(function ($q) use ($search) {
@@ -104,7 +107,7 @@ class OrderController extends Controller
                 $query->where('payment_status', $request->get('payment'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate($request->get('per_page', 25))
             ->withQueryString();
 
         // Transform with computed attributes
@@ -120,14 +123,15 @@ class OrderController extends Controller
         });
 
         // Get counts for tabs
+        $isAdmin = $user->hasRole(['ADMIN', 'SUPER']);
         $counts = [
-            'all' => Order::where('seller_id', $user->id)->count(),
-            'pending' => Order::where('seller_id', $user->id)->pending()->count(),
-            'confirmed' => Order::where('seller_id', $user->id)->confirmed()->count(),
-            'processing' => Order::where('seller_id', $user->id)->processing()->count(),
-            'shipped' => Order::where('seller_id', $user->id)->shipped()->count(),
-            'delivered' => Order::where('seller_id', $user->id)->delivered()->count(),
-            'cancelled' => Order::where('seller_id', $user->id)->cancelled()->count(),
+            'all' => $isAdmin ? Order::count() : Order::where('seller_id', $user->id)->count(),
+            'pending' => $isAdmin ? Order::pending()->count() : Order::where('seller_id', $user->id)->pending()->count(),
+            'confirmed' => $isAdmin ? Order::confirmed()->count() : Order::where('seller_id', $user->id)->confirmed()->count(),
+            'processing' => $isAdmin ? Order::processing()->count() : Order::where('seller_id', $user->id)->processing()->count(),
+            'shipped' => $isAdmin ? Order::shipped()->count() : Order::where('seller_id', $user->id)->shipped()->count(),
+            'delivered' => $isAdmin ? Order::delivered()->count() : Order::where('seller_id', $user->id)->delivered()->count(),
+            'cancelled' => $isAdmin ? Order::cancelled()->count() : Order::where('seller_id', $user->id)->cancelled()->count(),
         ];
 
         return Inertia::render('dashboard/orders/index', [
@@ -298,7 +302,7 @@ class OrderController extends Controller
     public function showCheckout(Request $request): InertiaResponse|RedirectResponse
     {
         $user = $request->user();
-        
+
         // Get cart for user or guest
         if ($user) {
             $cart = Cart::where('user_id', $user->id)->first();
@@ -322,7 +326,7 @@ class OrderController extends Controller
         $items = $cart->items->map(function ($item) {
             $unitPriceInKsh = $item->unit_price / 100;
             $totalInKsh = $item->total / 100;
-            
+
             return [
                 'id' => $item->id,
                 'product_id' => $item->product_id,
@@ -364,10 +368,10 @@ class OrderController extends Controller
         // Calculate default shipping (will be recalculated based on address)
         $subtotalInKsh = $cart->subtotal / 100;
         $defaultZone = ShippingZone::active()->ordered()->first();
-        
+
         $shippingCharge = 0;
         $shippingLabel = 'Select address to calculate';
-        
+
         if ($defaultZone) {
             $shippingCharge = $defaultZone->calculateCharge($cart->subtotal);
             $shippingLabel = $shippingCharge === 0 ? 'Free Shipping' : 'KShs ' . number_format($shippingCharge / 100, 2);
@@ -416,7 +420,7 @@ class OrderController extends Controller
             'has_age_confirmed' => $request->has('age_confirmed'),
             'age_confirmed_value' => $request->input('age_confirmed'),
         ]);
-        
+
         $user = $request->user();
         $validated = $request->validated();
 
@@ -435,15 +439,15 @@ class OrderController extends Controller
         // Handle guest checkout - check if user exists or create account
         if (!$user) {
             $email = $validated['email'];
-            
+
             // Check if user exists with this email
             $existingUser = User::where('email', $email)->first();
-            
+
             if ($existingUser) {
                 // User exists - log them in
                 Auth::login($existingUser);
                 $user = $existingUser;
-                
+
                 // Merge guest cart into user cart
                 if ($cart->session_id) {
                     $userCart = Cart::firstOrCreate(['user_id' => $user->id]);
@@ -456,14 +460,14 @@ class OrderController extends Controller
                 // Create new account automatically
                 $fullName = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
                 $password = Str::random(12); // Generate random password
-                
+
                 $user = User::create([
                     'name' => $fullName ?: $validated['email'],
                     'email' => $email,
                     'password' => Hash::make($password),
                     'email_verified_at' => now(), // Auto-verify for guest checkout
                 ]);
-                
+
                 // Assign USER role to the new user
                 try {
                     $user->assignRole(RoleEnum::USER->value);
@@ -474,10 +478,10 @@ class OrderController extends Controller
                         'error' => $e->getMessage(),
                     ]);
                 }
-                
+
                 // Log in the new user
                 Auth::login($user);
-                
+
                 // Transfer guest cart to user
                 if ($cart->session_id) {
                     $cart->update([
@@ -522,13 +526,13 @@ class OrderController extends Controller
             foreach ($itemsBySeller as $sellerId => $items) {
                 // Calculate totals for this seller's items
                 $subtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
-                
+
                 // Calculate shipping cost based on selected shipping method
                 $shippingMethod = $validated['shipping_method'] ?? 'countrywide';
                 $city = $validated['city'] ?? '';
                 $area = $validated['state'] ?? null;
                 $shippingCost = 0;
-                
+
                 // Store pickup is always free
                 if ($shippingMethod === 'store_pickup') {
                     $shippingCost = 0;
@@ -542,10 +546,10 @@ class OrderController extends Controller
                         'ngara', 'upperhill', 'city stadium', 'knh', 'south b', 'south c',
                         'nyayo stadium', 'waiyaki way', 'runda', 'industrial area', 'thika rd'
                     ];
-                    
+
                     $cityLower = strtolower($city);
                     $areaLower = strtolower($area ?? '');
-                    
+
                     // Check if in Nairobi and eligible area
                     $isEligible = false;
                     if (str_contains($cityLower, 'nairobi')) {
@@ -553,7 +557,7 @@ class OrderController extends Controller
                             return str_contains($areaLower, $eligibleArea) || str_contains($eligibleArea, $areaLower);
                         });
                     }
-                    
+
                     if ($isEligible) {
                         // Free shipping for orders >= 6000, otherwise 300
                         $shippingCost = $subtotal >= 600000 ? 0 : 30000; // 300 in cents
@@ -590,7 +594,7 @@ class OrderController extends Controller
                         $shippingCost = 99900; // Default countrywide charge: 999 in cents
                     }
                 }
-                
+
                 $total = $subtotal + $shippingCost;
                 $totalInKsh = $total / 100; // Convert to KShs
 
@@ -653,7 +657,7 @@ class OrderController extends Controller
                         'has_consumer_key' => !empty(config('services.pesapal.consumer_key')),
                         'has_consumer_secret' => !empty(config('services.pesapal.consumer_secret')),
                     ]);
-                    
+
                     // Check if Pesapal credentials are configured
                     if (empty(config('services.pesapal.consumer_key')) || empty(config('services.pesapal.consumer_secret'))) {
                         Log::error('Pesapal: Credentials not configured');
@@ -661,7 +665,7 @@ class OrderController extends Controller
                     }
 
                     $pesapalService = app(PesapalService::class);
-                    
+
                     // Get access token first to verify credentials
                     Log::info('Pesapal: Attempting to get access token');
                     $accessToken = $pesapalService->getAccessToken();
@@ -672,7 +676,7 @@ class OrderController extends Controller
                         throw new \Exception('Unable to connect to payment gateway. Please check your Pesapal credentials or try again later.');
                     }
                     Log::info('Pesapal: Access token obtained successfully');
-                    
+
                     // Register IPN if not already registered
                     $ipnId = $pesapalService->registerIPN(config('services.pesapal.ipn_url'));
                     if (!$ipnId) {
@@ -681,7 +685,7 @@ class OrderController extends Controller
                         ]);
                         // Continue without IPN - it might already be registered
                     }
-                    
+
                     // Prepare customer data
                     // Map country name to ISO 2-letter code for Pesapal (max 3 chars)
                     $countryCode = 'KE'; // Default to Kenya
@@ -694,7 +698,7 @@ class OrderController extends Controller
                         ];
                         $countryCode = $countryMap[$validated['country']] ?? 'KE';
                     }
-                    
+
                     $customerData = [
                         'email' => $validated['email'],
                         'phone' => $validated['phone'],
@@ -728,12 +732,12 @@ class OrderController extends Controller
                         if (empty($firstOrderNumber)) {
                             $firstOrderNumber = $order->order_number;
                         }
-                        
+
                         Log::info('Pesapal: Order submitted successfully', [
                             'order_number' => $order->order_number,
                             'redirect_url' => $pesapalRedirectUrl,
                         ]);
-                        
+
                         // Don't clear cart yet - will be cleared after payment
                         // Don't commit yet - will commit after all orders are created
                         continue;
@@ -751,7 +755,7 @@ class OrderController extends Controller
             }
 
             DB::commit();
-            
+
             // Send notifications after successful commit
             // For Pesapal/M-Pesa, notifications will be sent after payment confirmation
             if (!$isPesapalPayment) {
@@ -782,13 +786,13 @@ class OrderController extends Controller
                     'redirect_url' => $pesapalRedirectUrl,
                     'is_inertia' => $request->header('X-Inertia'),
                 ]);
-                
+
                 // For external redirects (Pesapal), use Inertia's location method
                 // This properly handles external redirects for Inertia requests
                 Log::info('Returning Inertia external redirect');
                 return Inertia::location($pesapalRedirectUrl);
             }
-            
+
             // If it's Pesapal payment but no redirect URL, something went wrong
             if ($isPesapalPayment && empty($pesapalRedirectUrl)) {
                 Log::error('Pesapal payment selected but no redirect URL generated', [
@@ -796,7 +800,7 @@ class OrderController extends Controller
                 ]);
                 return back()->with('error', 'Failed to initialize payment. Please try again or contact support.');
             }
-            
+
             Log::info('No Pesapal redirect, proceeding with normal flow', [
                 'payment_method' => $validated['payment_method'],
             ]);
