@@ -27,6 +27,14 @@ class MenuController extends Controller
     }
 
     /**
+     * Show create menu form
+     */
+    public function create(): Response
+    {
+        return Inertia::render('dashboard/cms/menus/create');
+    }
+
+    /**
      * Store a new menu
      */
     public function store(Request $request)
@@ -42,6 +50,20 @@ class MenuController extends Controller
         CmsService::clearCache();
 
         return back()->with('success', 'Menu created successfully.');
+    }
+
+    /**
+     * Show edit menu form
+     */
+    public function edit(Menu $menu): Response
+    {
+        $menu->load(['allItems' => function ($query) {
+            $query->whereNull('parent_id')->with('allChildren')->orderBy('sort_order');
+        }]);
+
+        return Inertia::render('dashboard/cms/menus/edit', [
+            'menu' => $menu,
+        ]);
     }
 
     /**

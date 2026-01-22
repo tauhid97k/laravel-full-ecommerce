@@ -630,7 +630,9 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
 
         // Menus
         Route::get('menus', [MenuController::class, 'index'])->name('menus.index');
+        Route::get('menus/create', [MenuController::class, 'create'])->name('menus.create');
         Route::post('menus', [MenuController::class, 'store'])->name('menus.store');
+        Route::get('menus/{menu}/edit', [MenuController::class, 'edit'])->name('menus.edit');
         Route::put('menus/{menu}', [MenuController::class, 'update'])->name('menus.update');
         Route::delete('menus/{menu}', [MenuController::class, 'destroy'])->name('menus.destroy');
         Route::post('menus/{menu}/items', [MenuController::class, 'storeItem'])->name('menus.items.store');
@@ -639,7 +641,9 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
 
         // FAQs
         Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
+        Route::get('faqs/create', [FaqController::class, 'create'])->name('faqs.create');
         Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');
+        Route::get('faqs/{faq}/edit', [FaqController::class, 'edit'])->name('faqs.edit');
         Route::put('faqs/{faq}', [FaqController::class, 'update'])->name('faqs.update');
         Route::delete('faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
 

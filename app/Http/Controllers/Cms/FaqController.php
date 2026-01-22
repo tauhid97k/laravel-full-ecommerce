@@ -24,6 +24,14 @@ class FaqController extends Controller
     }
 
     /**
+     * Show create FAQ form
+     */
+    public function create(): Response
+    {
+        return Inertia::render('dashboard/cms/faqs/create');
+    }
+
+    /**
      * Store a new FAQ
      */
     public function store(Request $request)
@@ -40,6 +48,16 @@ class FaqController extends Controller
         CmsService::clearCache();
 
         return back()->with('success', 'FAQ created successfully.');
+    }
+
+    /**
+     * Show edit FAQ form
+     */
+    public function edit(Faq $faq): Response
+    {
+        return Inertia::render('dashboard/cms/faqs/edit', [
+            'faq' => $faq,
+        ]);
     }
 
     /**

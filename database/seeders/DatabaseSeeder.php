@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             PaymentMethodSeeder::class,
             CmsSettingsSeeder::class,
             CmsSectionsSeeder::class,
+            FaqSeeder::class,
             CategorySeeder::class,
             ProductSeeder::class,
             OrderSeeder::class,
