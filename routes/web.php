@@ -98,6 +98,43 @@ Route::get('/', function () {
         ->ordered()
         ->get();
 
+    // Beers & Spirits products for separate carousel
+    $beersSpirits = \App\Models\Product::query()
+        ->select([
+            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
+        ])
+        ->with(['media', 'categories:id,name,slug'])
+        ->visible()
+        ->inStock()
+        ->whereHas('categories', function ($query) {
+            $query->whereRaw('LOWER(name) LIKE ?', ['%beer%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%spirit%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%whisky%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%whiskey%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%vodka%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%gin%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%rum%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%brandy%'])
+                  ->orWhereRaw('LOWER(name) LIKE ?', ['%tequila%']);
+        })
+        ->latest('published_at')
+        ->limit(12)
+        ->get()
+        ->map(function ($product) {
+            $priceInKsh = $product->price / 100;
+            $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
+            if ($product->hasDiscount()) {
+                $discountedPrice = $product->discounted_price / 100;
+                $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
+            } else {
+                $product->formatted_discounted_price = null;
+            }
+            $product->featured_image_url = $product->featured_image_url;
+            $product->discount_percentage = $product->discount_percentage;
+            return $product;
+        });
+
     // Upcoming events for home page (only if table exists)
     $events = collect([]);
     try {
@@ -106,8 +143,10 @@ Route::get('/', function () {
                 ->select([
                     'id', 'title', 'slug', 'short_description',
                     'event_date', 'start_time', 'end_time', 'location', 'venue',
-                    'price_per_ticket', 'max_capacity', 'available_tickets',
-                    'status', 'is_featured',
+                    'price_per_ticket', 'early_bird_type', 'early_bird_price',
+                    'early_bird_ends_at', 'early_bird_ticket_limit',
+                    'max_capacity', 'available_tickets',
+                    'status', 'is_featured', 'bookings_count',
                 ])
                 ->with(['media'])
                 ->upcoming()
@@ -154,6 +193,12 @@ Route::get('/', function () {
                         'price_per_ticket' => $event->price_per_ticket,
                         'price_per_ticket_in_ksh' => $event->price_per_ticket / 100,
                         'formatted_price_per_ticket' => 'KShs ' . number_format($event->price_per_ticket / 100, 2),
+                        'early_bird_type' => $event->early_bird_type,
+                        'early_bird_price' => $event->early_bird_price,
+                        'early_bird_price_in_ksh' => $event->early_bird_price ? ($event->early_bird_price / 100) : null,
+                        'early_bird_ends_at' => $event->early_bird_ends_at ? $event->early_bird_ends_at->format('Y-m-d') : null,
+                        'early_bird_ticket_limit' => $event->early_bird_ticket_limit,
+                        'is_early_bird_active' => $event->isEarlyBirdActive(),
                         'max_capacity' => $event->max_capacity,
                         'available_tickets' => $event->available_tickets,
                         'is_available' => $event->isAvailableForBooking(),
@@ -194,7 +239,7 @@ Route::get('/', function () {
         'canRegister' => Features::enabled(Features::registration()),
         'bestSellers' => $bestSellers,
         'products' => $products,
-        'categories' => $categories,
+        'beersSpirits' => $beersSpirits,
         'events' => $events,
         'testimonials' => $testimonials,
     ]);

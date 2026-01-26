@@ -26,16 +26,23 @@ interface Event {
     price_per_ticket: number;
     price_per_ticket_in_ksh: number;
     formatted_price_per_ticket: string;
+    early_bird_type?: string | null;
+    early_bird_price?: number | null;
+    early_bird_price_in_ksh?: number | null;
+    early_bird_ends_at?: string | null;
+    early_bird_ticket_limit?: number | null;
+    is_early_bird_active?: boolean;
     max_capacity?: number;
     available_tickets?: number;
     is_available: boolean;
+    featured_image_url?: string | null;
 }
 
 interface Testimonial {
     id: number;
     name: string;
     text: string;
-    location?: string;
+    location: string;
     avatar?: string;
     rating: number;
 }
@@ -43,12 +50,12 @@ interface Testimonial {
 interface HomeProps {
     bestSellers?: Product[];
     products?: Product[];
-    categories?: Array<{ id: number; name: string; slug: string }>;
+    beersSpirits?: Product[];
     events?: Event[];
     testimonials?: Testimonial[];
 }
 
-export default function Home({ bestSellers = [], products = [], categories = [], events = [], testimonials = [] }: HomeProps) {
+export default function Home({ bestSellers = [], products = [], beersSpirits = [], events = [], testimonials = [] }: HomeProps) {
     const { cms } = usePage<{ cms?: CmsData }>().props;
     const siteName = cms?.settings?.site_name || 'California Wines Kenya';
     const siteTagline = cms?.settings?.site_tagline || 'Premium Wines & Unforgettable Experiences';
@@ -71,10 +78,10 @@ export default function Home({ bestSellers = [], products = [], categories = [],
                 <ExploreWinesSection products={products} />
             )}
             <WineLoungeSection />
-            {products.length > 0 && (
-                <ProductGridSection products={products} categories={categories} />
-            )}
             <UpcomingEventsSection events={events} />
+            {beersSpirits.length > 0 && (
+                <ProductGridSection products={beersSpirits} />
+            )}
             <OurStorySection />
             <CustomerTestimonialsSection testimonials={testimonials} />
             <VisitOurShopsSection />

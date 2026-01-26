@@ -2,7 +2,12 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Link } from '@inertiajs/react';
 import type { Swiper as SwiperType } from 'swiper';
+import type { SwiperProps, SwiperSlideProps } from 'swiper/react';
 import { EventCard } from '@/components/event-card';
+
+type SwiperComponent = React.FC<SwiperProps & { children?: React.ReactNode }>;
+type SwiperSlideComponent = React.FC<SwiperSlideProps & { children?: React.ReactNode }>;
+type SwiperModule = typeof import('swiper/modules').Navigation;
 
 interface Event {
     id: number;
@@ -17,6 +22,12 @@ interface Event {
     price_per_ticket: number;
     price_per_ticket_in_ksh: number;
     formatted_price_per_ticket: string;
+    early_bird_type?: string | null;
+    early_bird_price?: number | null;
+    early_bird_price_in_ksh?: number | null;
+    early_bird_ends_at?: string | null;
+    early_bird_ticket_limit?: number | null;
+    is_early_bird_active?: boolean;
     max_capacity?: number;
     available_tickets?: number;
     is_available: boolean;
@@ -29,12 +40,13 @@ interface UpcomingEventsSectionProps {
 
 export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProps) {
     const swiperRef = useRef<SwiperType | null>(null);
-    const [isClient, setIsClient] = useState(() => typeof window !== 'undefined');
+    const [isClient] = useState(() => typeof window !== 'undefined');
     const [swiperReady, setSwiperReady] = useState(false);
     const [swiperModules, setSwiperModules] = useState<{
-        Swiper: any;
-        SwiperSlide: any;
-        Navigation: any;
+        Swiper: SwiperComponent;
+        SwiperSlide: SwiperSlideComponent;
+        Navigation: SwiperModule;
+        Autoplay: SwiperModule;
     } | null>(null);
 
     useEffect(() => {
@@ -47,9 +59,10 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
         ]).then(([reactModule, modulesModule]) => {
             try {
                 setSwiperModules({
-                    Swiper: reactModule.Swiper,
-                    SwiperSlide: reactModule.SwiperSlide,
+                    Swiper: reactModule.Swiper as SwiperComponent,
+                    SwiperSlide: reactModule.SwiperSlide as SwiperSlideComponent,
                     Navigation: modulesModule.Navigation,
+                    Autoplay: modulesModule.Autoplay,
                 });
                 setSwiperReady(true);
             } catch (error) {
@@ -82,16 +95,21 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                     {isClient && swiperReady && swiperModules ? (
                         <>
                             <swiperModules.Swiper
-                                onSwiper={(swiper) => {
+                                onSwiper={(swiper: SwiperType) => {
                                     swiperRef.current = swiper;
                                 }}
-                                modules={[swiperModules.Navigation]}
+                                modules={[swiperModules.Navigation, swiperModules.Autoplay]}
                         navigation={{
                             nextEl: '.swiper-button-next-events',
                             prevEl: '.swiper-button-prev-events',
                         }}
                         spaceBetween={24}
                         slidesPerView={1}
+                        loop={true}
+                        autoplay={{
+                            delay: 5000,
+                            disableOnInteraction: false,
+                        }}
                         breakpoints={{
                             640: {
                                 slidesPerView: 2,
@@ -100,7 +118,7 @@ export function UpcomingEventsSection({ events = [] }: UpcomingEventsSectionProp
                                 slidesPerView: 3,
                             },
                             1280: {
-                                slidesPerView: 4,
+                                slidesPerView: 3,
                             },
                         }}
                         className="!pb-12"
