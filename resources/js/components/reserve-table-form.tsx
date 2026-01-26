@@ -5,6 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Calendar, Clock, Users, Loader2, CheckCircle, Gift } from 'lucide-react';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 interface TimeSlot {
     start_time: string;
@@ -209,32 +216,33 @@ export function ReserveTableForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Guests */}
                 <div className="space-y-2">
-                    <Label htmlFor="number_of_guests" className="flex items-center gap-2">
+                    <Label className="flex items-center gap-2">
                         <Users className="h-4 w-4" />
                         Number of Guests
                     </Label>
-                    <select
-                        id="number_of_guests"
+                    <Select
                         value={data.number_of_guests}
-                        onChange={(e) => setData('number_of_guests', e.target.value)}
-                        className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6D182F]"
-                        required
+                        onValueChange={(value) => setData('number_of_guests', value)}
                     >
-                        <option value="">Select number of guests</option>
-                        {guestOptions.length > 0 ? (
-                            guestOptions.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))
-                        ) : (
-                            [...Array(20)].map((_, i) => (
-                                <option key={i + 1} value={i + 1}>
-                                    {i + 1} {i === 0 ? 'Guest' : 'Guests'}
-                                </option>
-                            ))
-                        )}
-                    </select>
+                        <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select number of guests" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {guestOptions.length > 0 ? (
+                                guestOptions.map((option) => (
+                                    <SelectItem key={option.value} value={option.value.toString()}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))
+                            ) : (
+                                [...Array(20)].map((_, i) => (
+                                    <SelectItem key={i + 1} value={(i + 1).toString()}>
+                                        {i + 1} {i === 0 ? 'Guest' : 'Guests'}
+                                    </SelectItem>
+                                ))
+                            )}
+                        </SelectContent>
+                    </Select>
                     {errors.number_of_guests && (
                         <p className="text-sm text-red-600">{errors.number_of_guests}</p>
                     )}
@@ -316,22 +324,25 @@ export function ReserveTableForm({
                     {/* Occasion */}
                     {occasionOptions.length > 0 && (
                         <div className="space-y-2">
-                            <Label htmlFor="occasion" className="flex items-center gap-2">
+                            <Label className="flex items-center gap-2">
                                 <Gift className="h-4 w-4" />
                                 Occasion (optional)
                             </Label>
-                            <select
-                                id="occasion"
+                            <Select
                                 value={data.occasion}
-                                onChange={(e) => setData('occasion', e.target.value)}
-                                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6D182F]"
+                                onValueChange={(value) => setData('occasion', value)}
                             >
-                                {occasionOptions.map((option) => (
-                                    <option key={option.value} value={option.value}>
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select an occasion (optional)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {occasionOptions.map((option) => (
+                                        <SelectItem key={option.value || 'none'} value={option.value || 'none'}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                     )}
 
