@@ -111,9 +111,14 @@ export function AppSidebar() {
             },
             {
                 title: 'CMS',
-                href: '/dashboard/cms/settings',
+                href: '/dashboard/cms',
                 icon: Globe,
                 items: [
+                    {
+                        title: 'Overview',
+                        href: '/dashboard/cms',
+                        icon: LayoutGrid,
+                    },
                     {
                         title: 'Site Settings',
                         href: '/dashboard/cms/settings',

@@ -690,6 +690,18 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
 
     // CMS Routes
     Route::prefix('cms')->name('cms.')->group(function () {
+        // CMS Overview/Index
+        Route::get('/', function () {
+            return Inertia::render('dashboard/cms/index', [
+                'stats' => [
+                    'sections' => \App\Models\Cms\Section::count(),
+                    'faqs' => \App\Models\Cms\Faq::count(),
+                    'menus' => \App\Models\Cms\Menu::count(),
+                    'seoPages' => \App\Models\Cms\PageSeo::count(),
+                ],
+            ]);
+        })->name('index');
+
         // Settings
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::post('settings', [SettingController::class, 'update'])->name('settings.update');

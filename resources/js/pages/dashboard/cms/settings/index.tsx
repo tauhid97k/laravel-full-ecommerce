@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CmsImageUploader } from '@/components/cms-image-uploader';
 import { toast } from 'sonner';
-import { Save } from 'lucide-react';
+import { Save, Settings, ArrowLeft, Globe, Phone, Share2, Image } from 'lucide-react';
 
 interface Setting {
     id: number;
@@ -24,6 +24,13 @@ interface Props {
     currentGroup: string;
     groups: string[];
 }
+
+const groupIcons: Record<string, React.ElementType> = {
+    site: Globe,
+    contact: Phone,
+    social: Share2,
+    branding: Image,
+};
 
 export default function CmsSettingsIndex({ settings, currentGroup, groups }: Props) {
     // Ensure we have a valid default group
@@ -58,27 +65,57 @@ export default function CmsSettingsIndex({ settings, currentGroup, groups }: Pro
         ));
     };
 
+    const totalSettings = Object.values(settings).flat().length;
+
     return (
         <AppLayout>
-            <Head title="CMS Settings" />
+            <Head title="Site Settings" />
 
             <div className="space-y-6">
-                <div>
-                    <h1 className="text-3xl font-bold">CMS Settings</h1>
-                    <p className="text-muted-foreground">
-                        Manage global site settings, contact information, and SEO defaults
-                    </p>
+                {/* Header */}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-4">
+                        <Link href="/dashboard/cms">
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <ArrowLeft className="h-4 w-4" />
+                            </Button>
+                        </Link>
+                        <div>
+                            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+                                <Settings className="h-6 w-6 text-blue-500" />
+                                Site Settings
+                            </h1>
+                            <p className="text-sm text-muted-foreground">
+                                Configure global site settings, branding, and contact information
+                            </p>
+                        </div>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                        {totalSettings} settings across {groups.length} groups
+                    </div>
                 </div>
 
                 <form onSubmit={handleSubmit}>
-                    <Tabs defaultValue={defaultGroup} className="space-y-4 w-full">
-                        <TabsList className="w-full">
-                            {groups.map(group => (
-                                <TabsTrigger key={group} value={group} className="py-3">
-                                    {group.charAt(0).toUpperCase() + group.slice(1)}
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
+                    <Tabs defaultValue={defaultGroup} className="space-y-6 w-full">
+                        <Card>
+                            <CardContent className="pt-6">
+                                <TabsList className="w-full h-auto flex-wrap gap-2 bg-transparent p-0">
+                                    {groups.map(group => {
+                                        const Icon = groupIcons[group] || Settings;
+                                        return (
+                                            <TabsTrigger
+                                                key={group}
+                                                value={group}
+                                                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-4 py-2.5 rounded-lg border gap-2"
+                                            >
+                                                <Icon className="h-4 w-4" />
+                                                {group.charAt(0).toUpperCase() + group.slice(1)}
+                                            </TabsTrigger>
+                                        );
+                                    })}
+                                </TabsList>
+                            </CardContent>
+                        </Card>
 
                         {groups.map(group => {
                             const groupSettings = settings[group] || [];
