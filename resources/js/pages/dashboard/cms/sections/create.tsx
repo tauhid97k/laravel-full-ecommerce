@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from '@inertiajs/react';
+import { CmsImageUploader } from '@/components/cms-image-uploader';
 
 export default function CmsSectionsCreate() {
     const { data, setData, post, processing, errors } = useForm({
@@ -21,10 +22,8 @@ export default function CmsSectionsCreate() {
         content: '',
         image: '',
         background_image: '',
-        cta_buttons: [],
         is_active: true,
         sort_order: 0,
-        settings: {},
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -42,7 +41,7 @@ export default function CmsSectionsCreate() {
     return (
         <AppLayout>
             <Head title="Create Section" />
-            
+
             <div className="space-y-6">
                 <div className="flex items-center gap-4">
                     <Link href="/dashboard/cms/sections">
@@ -166,25 +165,13 @@ export default function CmsSectionsCreate() {
                             <CardTitle>Images</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="image">Image URL</Label>
-                                <Input
-                                    id="image"
-                                    value={data.image}
-                                    onChange={(e) => setData('image', e.target.value)}
-                                    placeholder="/images/section-image.jpg"
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="background_image">Background Image URL</Label>
-                                <Input
-                                    id="background_image"
-                                    value={data.background_image}
-                                    onChange={(e) => setData('background_image', e.target.value)}
-                                    placeholder="/images/background.jpg"
-                                />
-                            </div>
+                            <CmsImageUploader
+                                value={data.image || null}
+                                onChange={(url) => setData('image', url || '')}
+                                context="section_image"
+                                label="Section Image"
+                                description="Upload the main image for this section"
+                            />
                         </CardContent>
                     </Card>
 

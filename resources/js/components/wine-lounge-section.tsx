@@ -27,10 +27,10 @@ export function WineLoungeSection() {
     const subtitle = section?.subtitle || 'Reserve your table for an unforgettable wine tasting experience';
     const heading = content?.heading || 'Experience the Essence of Wine Culture';
     const description = section?.description || 'Step into our exclusive Wine Lounge—where sophistication meets flavor. Enjoy curated tastings, intimate gatherings, and a journey through California\'s finest wines right here in Kenya.';
-    // Use public image if CMS image doesn't exist or is from storage
     const cmsImage = section?.image;
-    const image = (cmsImage && !cmsImage.includes('/storage/')) ? cmsImage : '/images/wine-lounge.png';
-    const ctaButton = section?.cta_buttons?.[0] || { label: 'Book a Table Now!', url: '/wine-lounge' };
+    const image = cmsImage || '/images/wine-lounge.png';
+    const backgroundImage = section?.background_image || null;
+    const ctaButton = { label: 'Book a Table Now!', url: '/wine-lounge' };
 
     const defaultFeatures: FeatureData[] = [
         { icon: 'Wine', title: 'Expert Sommeliers', description: 'Guided tastings from certified wine experts.' },
@@ -47,7 +47,19 @@ export function WineLoungeSection() {
     }));
 
     return (
-        <section className="py-8 md:py-12 lg:py-16 relative overflow-hidden">
+        <section
+            className="py-8 md:py-12 lg:py-16 relative overflow-hidden"
+            style={
+                backgroundImage
+                    ? {
+                          backgroundImage: `url(${backgroundImage})`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                          backgroundRepeat: 'no-repeat',
+                      }
+                    : undefined
+            }
+        >
             {/* Decorative Grape Leaf */}
             <div className="absolute top-0 right-0 w-64 h-64 opacity-5 pointer-events-none">
                 <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">

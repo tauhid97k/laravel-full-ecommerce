@@ -133,6 +133,24 @@ class CmsService
                 }
             }
 
+            $image = $section->image;
+            if (is_string($image) && $image !== '') {
+                if (!str_starts_with($image, 'http') && !str_starts_with($image, '/storage/')) {
+                    $image = asset('storage/' . ltrim($image, '/'));
+                }
+            } else {
+                $image = null;
+            }
+
+            $backgroundImage = $section->background_image;
+            if (is_string($backgroundImage) && $backgroundImage !== '') {
+                if (!str_starts_with($backgroundImage, 'http') && !str_starts_with($backgroundImage, '/storage/')) {
+                    $backgroundImage = asset('storage/' . ltrim($backgroundImage, '/'));
+                }
+            } else {
+                $backgroundImage = null;
+            }
+
             return [
                 'key' => $section->key,
                 'name' => $section->name,
@@ -140,8 +158,8 @@ class CmsService
                 'subtitle' => $section->subtitle,
                 'description' => $section->description,
                 'content' => $content,
-                'image' => $section->image ? asset('storage/' . $section->image) : null,
-                'background_image' => $section->background_image ? asset('storage/' . $section->background_image) : null,
+                'image' => $image,
+                'background_image' => $backgroundImage,
                 'cta_buttons' => $section->cta_buttons ?? [],
                 'settings' => $section->settings ?? [],
             ];
@@ -159,6 +177,24 @@ class CmsService
             return null;
         }
 
+        $image = $section->image;
+        if (is_string($image) && $image !== '') {
+            if (!str_starts_with($image, 'http') && !str_starts_with($image, '/storage/')) {
+                $image = asset('storage/' . ltrim($image, '/'));
+            }
+        } else {
+            $image = null;
+        }
+
+        $backgroundImage = $section->background_image;
+        if (is_string($backgroundImage) && $backgroundImage !== '') {
+            if (!str_starts_with($backgroundImage, 'http') && !str_starts_with($backgroundImage, '/storage/')) {
+                $backgroundImage = asset('storage/' . ltrim($backgroundImage, '/'));
+            }
+        } else {
+            $backgroundImage = null;
+        }
+
         return [
             'key' => $section->key,
             'name' => $section->name,
@@ -166,8 +202,8 @@ class CmsService
             'subtitle' => $section->subtitle,
             'description' => $section->description,
             'content' => $section->content,
-            'image' => $section->image ? asset('storage/' . $section->image) : null,
-            'background_image' => $section->background_image ? asset('storage/' . $section->background_image) : null,
+            'image' => $image,
+            'background_image' => $backgroundImage,
             'cta_buttons' => $section->cta_buttons ?? [],
             'settings' => $section->settings ?? [],
         ];
