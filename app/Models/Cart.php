@@ -61,7 +61,10 @@ class Cart extends Model
             if ($guestItem->isProduct()) {
                 $existingItem = $this->items()->where('product_id', $guestItem->product_id)->first();
             } else {
-                $existingItem = $this->items()->where('event_id', $guestItem->event_id)->first();
+                $existingItem = $this->items()
+                    ->where('event_id', $guestItem->event_id)
+                    ->where('pricing_tier', $guestItem->pricing_tier ?? 'regular')
+                    ->first();
             }
 
             if ($existingItem) {
@@ -70,6 +73,7 @@ class Cart extends Model
                 $this->items()->create([
                     'product_id' => $guestItem->product_id,
                     'event_id' => $guestItem->event_id,
+                    'pricing_tier' => $guestItem->pricing_tier ?? 'regular',
                     'quantity' => $guestItem->quantity,
                     'unit_price' => $guestItem->unit_price,
                 ]);

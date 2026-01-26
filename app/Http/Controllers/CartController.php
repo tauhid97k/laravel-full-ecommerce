@@ -40,11 +40,12 @@ class CartController extends Controller
         $items = $cart->items->map(function ($item) {
             $unitPriceInKsh = $item->unit_price / 100;
             $totalInKsh = $item->total / 100;
-            
+
             $data = [
                 'id' => $item->id,
                 'product_id' => $item->product_id,
                 'event_id' => $item->event_id,
+                'pricing_tier' => $item->pricing_tier ?? 'regular',
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
                 'unit_price_in_ksh' => $unitPriceInKsh,
@@ -110,14 +111,14 @@ class CartController extends Controller
             ->map(function ($product) {
                 $priceInKsh = $product->price / 100;
                 $product->formatted_price = 'KShs ' . number_format($priceInKsh, 2);
-                
+
                 if ($product->hasDiscount()) {
                     $discountedPrice = $product->discounted_price / 100;
                     $product->formatted_discounted_price = 'KShs ' . number_format($discountedPrice, 2);
                 } else {
                     $product->formatted_discounted_price = null;
                 }
-                
+
                 $product->featured_image_url = $product->featured_image_url;
                 $product->discount_percentage = $product->discount_percentage;
                 return $product;
@@ -131,7 +132,7 @@ class CartController extends Controller
 
         $shippingCharge = 0;
         $shippingLabel = 'Free Shipping';
-        
+
         if ($subtotalInKsh >= $freeShippingThreshold) {
             $shippingCharge = 0;
             $shippingLabel = 'Free Shipping';
@@ -242,23 +243,61 @@ class CartController extends Controller
 
         $cart = $this->getCart($request);
 
-        // Check if event already in cart
-        $existingItem = $cart->items()->where('event_id', $event->id)->first();
+        $requestedQty = (int)$validated['quantity'];
 
-        if ($existingItem) {
-            $newQuantity = $existingItem->quantity + $validated['quantity'];
+        // Determine early bird allocation
+        $earlyBirdQty = 0;
+        $regularQty = $requestedQty;
 
-            if ($event->max_capacity && $newQuantity > $event->available_tickets) {
-                return $this->errorResponse($request, "Only {$event->available_tickets} tickets available.");
+        if ($event->isEarlyBirdActive()) {
+            if ($event->early_bird_type === 'date') {
+                // All tickets qualify while within date window
+                $earlyBirdQty = $requestedQty;
+                $regularQty = 0;
+            } elseif ($event->early_bird_type === 'quota') {
+                // First N tickets (across carts) are early bird: we approximate using bookings_count.
+                // NOTE: bookings_count increments only on booking checkout, not cart. This is acceptable for a simple version.
+                $limit = (int)($event->early_bird_ticket_limit ?? 0);
+                $remainingEarlyBird = max(0, $limit - (int)($event->bookings_count ?? 0));
+                $earlyBirdQty = min($requestedQty, $remainingEarlyBird);
+                $regularQty = $requestedQty - $earlyBirdQty;
             }
+        }
 
-            $existingItem->update(['quantity' => $newQuantity]);
-        } else {
-            $cart->items()->create([
-                'event_id' => $event->id,
-                'quantity' => $validated['quantity'],
-                'unit_price' => $event->price_per_ticket, // Store current price in cents
-            ]);
+        if ($earlyBirdQty > 0) {
+            $existingEarly = $cart->items()
+                ->where('event_id', $event->id)
+                ->where('pricing_tier', 'early_bird')
+                ->first();
+
+            if ($existingEarly) {
+                $existingEarly->update(['quantity' => $existingEarly->quantity + $earlyBirdQty]);
+            } else {
+                $cart->items()->create([
+                    'event_id' => $event->id,
+                    'pricing_tier' => 'early_bird',
+                    'quantity' => $earlyBirdQty,
+                    'unit_price' => $event->getTicketPriceForTier('early_bird'),
+                ]);
+            }
+        }
+
+        if ($regularQty > 0) {
+            $existingRegular = $cart->items()
+                ->where('event_id', $event->id)
+                ->where('pricing_tier', 'regular')
+                ->first();
+
+            if ($existingRegular) {
+                $existingRegular->update(['quantity' => $existingRegular->quantity + $regularQty]);
+            } else {
+                $cart->items()->create([
+                    'event_id' => $event->id,
+                    'pricing_tier' => 'regular',
+                    'quantity' => $regularQty,
+                    'unit_price' => $event->getTicketPriceForTier('regular'),
+                ]);
+            }
         }
 
         if ($request->wantsJson()) {
@@ -285,7 +324,7 @@ class CartController extends Controller
         }
 
         $validated = $request->validated();
-        
+
         // Check stock/availability based on item type
         if ($cartItem->isProduct() && $cartItem->product) {
             if ($validated['quantity'] > $cartItem->product->stock_count) {

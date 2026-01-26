@@ -31,6 +31,11 @@ interface Event {
     venue?: string;
     price_per_ticket: number;
     price_per_ticket_in_ksh: number;
+    early_bird_type?: string | null;
+    early_bird_price?: number | null;
+    early_bird_price_in_ksh?: number | null;
+    early_bird_ends_at?: string | null;
+    early_bird_ticket_limit?: number | null;
     max_capacity?: number;
     available_tickets?: number;
     status: string;
@@ -52,7 +57,6 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function EditEvent({ event }: Props) {
-    const [featuredImage, setFeaturedImage] = useState<File | null>(null);
     const [featuredImagePreview, setFeaturedImagePreview] = useState<string | null>(
         event.featured_image_url || null
     );
@@ -68,6 +72,10 @@ export default function EditEvent({ event }: Props) {
         location: event.location,
         venue: event.venue || '',
         price_per_ticket: event.price_per_ticket_in_ksh.toString(),
+        early_bird_type: event.early_bird_type || 'none',
+        early_bird_price: event.early_bird_price_in_ksh ? event.early_bird_price_in_ksh.toString() : '',
+        early_bird_ends_at: event.early_bird_ends_at || '',
+        early_bird_ticket_limit: event.early_bird_ticket_limit ? event.early_bird_ticket_limit.toString() : '',
         max_capacity: event.max_capacity?.toString() || '',
         available_tickets: event.available_tickets?.toString() || '',
         status: event.status,
@@ -92,7 +100,6 @@ export default function EditEvent({ event }: Props) {
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
-            setFeaturedImage(file);
             const reader = new FileReader();
             reader.onloadend = () => {
                 setFeaturedImagePreview(reader.result as string);
@@ -103,7 +110,6 @@ export default function EditEvent({ event }: Props) {
     };
 
     const removeImage = () => {
-        setFeaturedImage(null);
         setFeaturedImagePreview(null);
         form.setData('featured_image', null);
     };
@@ -151,31 +157,33 @@ export default function EditEvent({ event }: Props) {
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
-                                    <FieldGroup>
-                                        <FieldLabel htmlFor="title">Title *</FieldLabel>
-                                        <Input
-                                            id="title"
-                                            value={form.data.title}
-                                            onChange={(e) => handleTitleChange(e.target.value)}
-                                            placeholder="Wine & Cheese Pairing Evening"
-                                            required
-                                        />
-                                        <FieldError>{form.errors.title}</FieldError>
-                                    </FieldGroup>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <FieldGroup>
+                                            <FieldLabel htmlFor="title">Title *</FieldLabel>
+                                            <Input
+                                                id="title"
+                                                value={form.data.title}
+                                                onChange={(e) => handleTitleChange(e.target.value)}
+                                                placeholder="Wine & Cheese Pairing Evening"
+                                                required
+                                            />
+                                            <FieldError>{form.errors.title}</FieldError>
+                                        </FieldGroup>
 
-                                    <FieldGroup>
-                                        <FieldLabel htmlFor="slug">Slug</FieldLabel>
-                                        <Input
-                                            id="slug"
-                                            value={form.data.slug}
-                                            onChange={(e) => form.setData('slug', e.target.value)}
-                                            placeholder="wine-cheese-pairing-evening"
-                                        />
-                                        <FieldError>{form.errors.slug}</FieldError>
-                                        <p className="text-sm text-muted-foreground">
-                                            URL-friendly version of the title. Leave empty to auto-generate.
-                                        </p>
-                                    </FieldGroup>
+                                        <FieldGroup>
+                                            <FieldLabel htmlFor="slug">Slug</FieldLabel>
+                                            <Input
+                                                id="slug"
+                                                value={form.data.slug}
+                                                onChange={(e) => form.setData('slug', e.target.value)}
+                                                placeholder="wine-cheese-pairing-evening"
+                                            />
+                                            <FieldError>{form.errors.slug}</FieldError>
+                                            <p className="text-xs text-muted-foreground">
+                                                Leave empty to auto-generate from title
+                                            </p>
+                                        </FieldGroup>
+                                    </div>
 
                                     <FieldGroup>
                                         <FieldLabel htmlFor="short_description">Short Description</FieldLabel>
@@ -183,23 +191,23 @@ export default function EditEvent({ event }: Props) {
                                             id="short_description"
                                             value={form.data.short_description}
                                             onChange={(e) => form.setData('short_description', e.target.value)}
-                                            placeholder="A brief description of the event"
-                                            rows={3}
+                                            placeholder="A brief description shown in event listings"
+                                            rows={2}
                                             maxLength={500}
                                         />
                                         <FieldError>{form.errors.short_description}</FieldError>
-                                        <p className="text-sm text-muted-foreground">
-                                            {form.data.short_description.length}/500 characters
+                                        <p className="text-xs text-muted-foreground text-right">
+                                            {form.data.short_description.length}/500
                                         </p>
                                     </FieldGroup>
 
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="description">Description *</FieldLabel>
+                                        <FieldLabel htmlFor="description">Full Description *</FieldLabel>
                                         <RichTextEditor
                                             value={form.data.description}
                                             onChange={(value) => form.setData('description', value)}
                                             placeholder="Describe your event in detail..."
-                                            editorClassName="min-h-[300px]"
+                                            editorClassName="min-h-[200px]"
                                         />
                                         <FieldError>{form.errors.description}</FieldError>
                                     </FieldGroup>
@@ -283,29 +291,27 @@ export default function EditEvent({ event }: Props) {
                                 <CardHeader>
                                     <CardTitle>Pricing & Capacity</CardTitle>
                                     <CardDescription>
-                                        Set ticket price and event capacity
+                                        Set ticket pricing and event capacity
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
-                                    <FieldGroup>
-                                        <FieldLabel htmlFor="price_per_ticket">Price per Ticket (KShs) *</FieldLabel>
-                                        <Input
-                                            id="price_per_ticket"
-                                            type="number"
-                                            value={form.data.price_per_ticket}
-                                            onChange={(e) => form.setData('price_per_ticket', e.target.value)}
-                                            placeholder="4500"
-                                            min="0"
-                                            step="100"
-                                            required
-                                        />
-                                        <FieldError>{form.errors.price_per_ticket}</FieldError>
-                                        <p className="text-sm text-muted-foreground">
-                                            Enter price in Kenyan Shillings (e.g., 4500 for KShs 4,500)
-                                        </p>
-                                    </FieldGroup>
+                                    {/* Regular Pricing */}
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        <FieldGroup>
+                                            <FieldLabel htmlFor="price_per_ticket">Regular Price (KShs) *</FieldLabel>
+                                            <Input
+                                                id="price_per_ticket"
+                                                type="number"
+                                                value={form.data.price_per_ticket}
+                                                onChange={(e) => form.setData('price_per_ticket', e.target.value)}
+                                                placeholder="4500"
+                                                min="0"
+                                                step="100"
+                                                required
+                                            />
+                                            <FieldError>{form.errors.price_per_ticket}</FieldError>
+                                        </FieldGroup>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <FieldGroup>
                                             <FieldLabel htmlFor="max_capacity">Max Capacity</FieldLabel>
                                             <Input
@@ -331,6 +337,78 @@ export default function EditEvent({ event }: Props) {
                                             />
                                             <FieldError>{form.errors.available_tickets}</FieldError>
                                         </FieldGroup>
+                                    </div>
+
+                                    {/* Early Bird Pricing */}
+                                    <div className="border rounded-lg p-4 bg-muted/30">
+                                        <h4 className="text-sm font-medium mb-4">Early Bird Pricing (Optional)</h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                            <FieldGroup>
+                                                <FieldLabel htmlFor="early_bird_type">Type</FieldLabel>
+                                                <Select
+                                                    value={form.data.early_bird_type}
+                                                    onValueChange={(value) => form.setData('early_bird_type', value)}
+                                                >
+                                                    <SelectTrigger id="early_bird_type">
+                                                        <SelectValue placeholder="None" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="none">None</SelectItem>
+                                                        <SelectItem value="date">Date-based</SelectItem>
+                                                        <SelectItem value="quota">Ticket quota</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <FieldError>{form.errors['early_bird_type' as keyof typeof form.errors]}</FieldError>
+                                            </FieldGroup>
+
+                                            <FieldGroup>
+                                                <FieldLabel htmlFor="early_bird_price">Early Bird Price (KShs)</FieldLabel>
+                                                <Input
+                                                    id="early_bird_price"
+                                                    type="number"
+                                                    value={form.data.early_bird_price}
+                                                    onChange={(e) => form.setData('early_bird_price', e.target.value)}
+                                                    placeholder="3500"
+                                                    min="0"
+                                                    step="100"
+                                                    disabled={form.data.early_bird_type === 'none'}
+                                                />
+                                                <FieldError>{form.errors['early_bird_price' as keyof typeof form.errors]}</FieldError>
+                                            </FieldGroup>
+
+                                            {form.data.early_bird_type === 'date' && (
+                                                <FieldGroup>
+                                                    <FieldLabel htmlFor="early_bird_ends_at">Ends On</FieldLabel>
+                                                    <Input
+                                                        id="early_bird_ends_at"
+                                                        type="date"
+                                                        value={form.data.early_bird_ends_at}
+                                                        onChange={(e) => form.setData('early_bird_ends_at', e.target.value)}
+                                                    />
+                                                    <FieldError>{form.errors['early_bird_ends_at' as keyof typeof form.errors]}</FieldError>
+                                                </FieldGroup>
+                                            )}
+
+                                            {form.data.early_bird_type === 'quota' && (
+                                                <FieldGroup>
+                                                    <FieldLabel htmlFor="early_bird_ticket_limit">Ticket Limit</FieldLabel>
+                                                    <Input
+                                                        id="early_bird_ticket_limit"
+                                                        type="number"
+                                                        value={form.data.early_bird_ticket_limit}
+                                                        onChange={(e) => form.setData('early_bird_ticket_limit', e.target.value)}
+                                                        placeholder="10"
+                                                        min="1"
+                                                    />
+                                                    <FieldError>{form.errors['early_bird_ticket_limit' as keyof typeof form.errors]}</FieldError>
+                                                </FieldGroup>
+                                            )}
+                                        </div>
+                                        <p className="text-xs text-muted-foreground mt-3">
+                                            {form.data.early_bird_type === 'date' && 'Early bird price applies until the specified date.'}
+                                            {form.data.early_bird_type === 'quota' && 'Early bird price applies to the first N tickets sold.'}
+                                            {form.data.early_bird_type === 'none' && 'Enable early bird pricing to offer discounted tickets.'}
+                                        </p>
                                     </div>
                                 </CardContent>
                             </Card>

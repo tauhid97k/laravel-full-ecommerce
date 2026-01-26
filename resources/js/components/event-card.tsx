@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Clock, MapPin, ShoppingCart, Ticket } from 'lucide-react';
+import { Clock, MapPin, Minus, Plus, ShoppingCart, Ticket } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { toast } from 'sonner';
 
@@ -32,6 +32,18 @@ interface EventCardProps {
 
 export function EventCard({ event, showDescription = false, onCartUpdate }: EventCardProps) {
     const [addingToCart, setAddingToCart] = useState(false);
+    const [quantity, setQuantity] = useState(1);
+
+    const handleDecrease = () => {
+        if (quantity > 1) {
+            setQuantity(quantity - 1);
+        }
+    };
+
+    const handleIncrease = () => {
+        const max = event.available_tickets ? Math.min(event.available_tickets, 10) : 10;
+        setQuantity(Math.min(max, quantity + 1));
+    };
 
     const formatDate = (dateString: string) => {
         const date = new Date(dateString);
@@ -77,7 +89,7 @@ export function EventCard({ event, showDescription = false, onCartUpdate }: Even
                 },
                 body: JSON.stringify({
                     event_id: event.id,
-                    quantity: 1,
+                    quantity: quantity,
                 }),
             });
 
@@ -101,7 +113,7 @@ export function EventCard({ event, showDescription = false, onCartUpdate }: Even
             } else {
                 toast.error(data.message || 'Failed to add event to cart');
             }
-        } catch (error) {
+        } catch {
             toast.error('Failed to add event to cart. Please try again.');
         } finally {
             setAddingToCart(false);
@@ -185,14 +197,57 @@ export function EventCard({ event, showDescription = false, onCartUpdate }: Even
                 </div>
 
                 {/* Add to Cart Button */}
-                <Button
-                    onClick={handleAddToCart}
-                    disabled={!event.is_available || addingToCart}
-                    className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white mt-auto disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    <ShoppingCart className="h-4 w-4 mr-2" />
-                    {addingToCart ? 'Adding...' : event.is_available ? 'Add to Cart' : 'Sold Out'}
-                </Button>
+                <div className="flex items-center gap-2 mt-auto">
+                    <div className="flex items-center border border-gray-300 rounded-md">
+                        <button
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleDecrease();
+                            }}
+                            disabled={quantity <= 1}
+                            className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
+                            <Minus className="h-4 w-4" />
+                        </button>
+                        <input
+                            type="number"
+                            min="1"
+                            max={event.available_tickets ? Math.min(event.available_tickets, 10) : 10}
+                            value={quantity}
+                            onChange={(e) => {
+                                const max = event.available_tickets ? Math.min(event.available_tickets, 10) : 10;
+                                const val = parseInt(e.target.value) || 1;
+                                setQuantity(Math.min(Math.max(1, val), max));
+                            }}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                            }}
+                            className="w-10 text-center text-sm font-medium border-0 focus:outline-none focus:ring-0"
+                        />
+                        <button
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleIncrease();
+                            }}
+                            disabled={event.available_tickets ? quantity >= Math.min(event.available_tickets, 10) : quantity >= 10}
+                            className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
+                            <Plus className="h-4 w-4" />
+                        </button>
+                    </div>
+
+                    <Button
+                        onClick={handleAddToCart}
+                        disabled={!event.is_available || addingToCart}
+                        className="flex-1 bg-[#6D182F] hover:bg-[#5a1426] text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <ShoppingCart className="h-4 w-4 mr-2" />
+                        {addingToCart ? 'Adding...' : event.is_available ? 'Add to Cart' : 'Sold Out'}
+                    </Button>
+                </div>
             </CardContent>
         </Card>
     );

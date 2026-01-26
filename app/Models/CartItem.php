@@ -14,6 +14,7 @@ class CartItem extends Model
         'cart_id',
         'product_id',
         'event_id',
+        'pricing_tier',
         'quantity',
         'unit_price',
     ];
@@ -23,6 +24,7 @@ class CartItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'integer',
+            'pricing_tier' => 'string',
         ];
     }
 

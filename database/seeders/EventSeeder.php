@@ -25,6 +25,9 @@ class EventSeeder extends Seeder
                 'location' => 'Nairobi',
                 'venue' => 'Vino Luxe Lounge, Westlands',
                 'price_per_ticket' => 450000, // KShs 4,500.00 in cents
+                'early_bird_type' => 'quota',
+                'early_bird_price' => 350000, // KShs 3,500.00 in cents
+                'early_bird_ticket_limit' => 10, // First 10 tickets at early bird price
                 'max_capacity' => 30,
                 'available_tickets' => 30,
                 'status' => 'published',
@@ -40,6 +43,9 @@ class EventSeeder extends Seeder
                 'location' => 'Nairobi',
                 'venue' => 'Vino Luxe Lounge, Westlands',
                 'price_per_ticket' => 600000, // KShs 6,000.00 in cents
+                'early_bird_type' => 'date',
+                'early_bird_price' => 450000, // KShs 4,500.00 in cents
+                'early_bird_ends_at' => now()->addDays(14)->toDateString(), // Early bird ends 1 week before event
                 'max_capacity' => 25,
                 'available_tickets' => 25,
                 'status' => 'published',
@@ -64,30 +70,30 @@ class EventSeeder extends Seeder
 
         foreach ($events as $index => $eventData) {
             $eventData['slug'] = Str::slug($eventData['title']);
-            
+
             // Check if event already exists
             $existingEvent = Event::where('slug', $eventData['slug'])->first();
             if (!$existingEvent) {
                 $event = Event::create($eventData);
-                
+
                 // Add event image from public/images/events/ using media library
                 $imageNumber = str_pad($index + 1, 2, '0', STR_PAD_LEFT);
                 $imagePath = public_path("images/events/event-{$imageNumber}.png");
-                
+
                 if (file_exists($imagePath)) {
                     // Copy the file to a temporary location first to avoid moving/deleting the original
                     $tempDir = storage_path('app/temp');
                     if (!is_dir($tempDir)) {
                         mkdir($tempDir, 0755, true);
                     }
-                    
+
                     $tempPath = $tempDir . '/event-' . uniqid() . '.png';
                     copy($imagePath, $tempPath);
-                    
+
                     // Add as featured image
                     $event->addMedia(new File($tempPath))
                         ->toMediaCollection('featured');
-                    
+
                     // Also add to images collection
                     $tempPath2 = $tempDir . '/event-' . uniqid() . '.png';
                     copy($imagePath, $tempPath2);

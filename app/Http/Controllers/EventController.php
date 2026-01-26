@@ -42,6 +42,12 @@ class EventController extends Controller
                     'price_per_ticket' => $event->price_per_ticket,
                     'price_per_ticket_in_ksh' => $event->price_per_ticket_in_ksh,
                     'formatted_price_per_ticket' => $event->formatted_price_per_ticket,
+                    'early_bird_type' => $event->early_bird_type,
+                    'early_bird_price' => $event->early_bird_price,
+                    'early_bird_price_in_ksh' => $event->early_bird_price ? ($event->early_bird_price / 100) : null,
+                    'early_bird_ends_at' => $event->early_bird_ends_at ? $event->early_bird_ends_at->format('Y-m-d') : null,
+                    'early_bird_ticket_limit' => $event->early_bird_ticket_limit,
+                    'is_early_bird_active' => $event->isEarlyBirdActive(),
                     'max_capacity' => $event->max_capacity,
                     'available_tickets' => $event->available_tickets,
                     'is_available' => $event->isAvailableForBooking(),
@@ -76,6 +82,12 @@ class EventController extends Controller
                 'price_per_ticket' => $event->price_per_ticket,
                 'price_per_ticket_in_ksh' => $event->price_per_ticket_in_ksh,
                 'formatted_price_per_ticket' => $event->formatted_price_per_ticket,
+                'early_bird_type' => $event->early_bird_type,
+                'early_bird_price' => $event->early_bird_price,
+                'early_bird_price_in_ksh' => $event->early_bird_price ? ($event->early_bird_price / 100) : null,
+                'early_bird_ends_at' => $event->early_bird_ends_at ? $event->early_bird_ends_at->format('Y-m-d') : null,
+                'early_bird_ticket_limit' => $event->early_bird_ticket_limit,
+                'is_early_bird_active' => $event->isEarlyBirdActive(),
                 'max_capacity' => $event->max_capacity,
                 'available_tickets' => $event->available_tickets,
                 'is_available' => $event->isAvailableForBooking(),
@@ -118,6 +130,10 @@ class EventController extends Controller
                 'venue' => $event->venue,
                 'price_per_ticket' => $event->price_per_ticket,
                 'formatted_price_per_ticket' => $event->formatted_price_per_ticket,
+                'early_bird_type' => $event->early_bird_type,
+                'early_bird_price' => $event->early_bird_price,
+                'early_bird_ends_at' => $event->early_bird_ends_at ? $event->early_bird_ends_at->format('Y-m-d') : null,
+                'early_bird_ticket_limit' => $event->early_bird_ticket_limit,
                 'max_capacity' => $event->max_capacity,
                 'available_tickets' => $event->available_tickets,
                 'status' => $event->status,
@@ -160,6 +176,10 @@ class EventController extends Controller
             'location' => ['required', 'string', 'max:255'],
             'venue' => ['nullable', 'string', 'max:255'],
             'price_per_ticket' => ['required', 'integer', 'min:0'],
+            'early_bird_type' => ['nullable', 'in:none,date,quota'],
+            'early_bird_price' => ['nullable', 'integer', 'min:0'],
+            'early_bird_ends_at' => ['nullable', 'date'],
+            'early_bird_ticket_limit' => ['nullable', 'integer', 'min:1'],
             'max_capacity' => ['nullable', 'integer', 'min:1'],
             'available_tickets' => ['nullable', 'integer', 'min:0'],
             'status' => ['required', 'in:draft,published,cancelled,completed'],
@@ -171,6 +191,17 @@ class EventController extends Controller
         // Convert price to cents if provided in KShs
         if ($validated['price_per_ticket'] < 10000) {
             $validated['price_per_ticket'] = $validated['price_per_ticket'] * 100;
+        }
+
+        if (!empty($validated['early_bird_price']) && $validated['early_bird_price'] < 10000) {
+            $validated['early_bird_price'] = $validated['early_bird_price'] * 100;
+        }
+
+        if (empty($validated['early_bird_type']) || $validated['early_bird_type'] === 'none') {
+            $validated['early_bird_type'] = null;
+            $validated['early_bird_price'] = null;
+            $validated['early_bird_ends_at'] = null;
+            $validated['early_bird_ticket_limit'] = null;
         }
 
         // Set available_tickets to max_capacity if not provided
@@ -227,6 +258,11 @@ class EventController extends Controller
                 'image_urls' => $event->getMedia('images')->map(fn($media) => $media->getUrl())->toArray(),
                 'meta_title' => $event->meta_title,
                 'meta_description' => $event->meta_description,
+                'early_bird_type' => $event->early_bird_type,
+                'early_bird_price' => $event->early_bird_price,
+                'early_bird_price_in_ksh' => $event->early_bird_price ? ($event->early_bird_price / 100) : null,
+                'early_bird_ends_at' => $event->early_bird_ends_at ? $event->early_bird_ends_at->format('Y-m-d') : null,
+                'early_bird_ticket_limit' => $event->early_bird_ticket_limit,
             ],
         ]);
     }
@@ -247,6 +283,10 @@ class EventController extends Controller
             'location' => ['required', 'string', 'max:255'],
             'venue' => ['nullable', 'string', 'max:255'],
             'price_per_ticket' => ['required', 'integer', 'min:0'],
+            'early_bird_type' => ['nullable', 'in:none,date,quota'],
+            'early_bird_price' => ['nullable', 'integer', 'min:0'],
+            'early_bird_ends_at' => ['nullable', 'date'],
+            'early_bird_ticket_limit' => ['nullable', 'integer', 'min:1'],
             'max_capacity' => ['nullable', 'integer', 'min:1'],
             'available_tickets' => ['nullable', 'integer', 'min:0'],
             'status' => ['required', 'in:draft,published,cancelled,completed'],
@@ -258,6 +298,17 @@ class EventController extends Controller
         // Convert price to cents if provided in KShs
         if ($validated['price_per_ticket'] < 10000) {
             $validated['price_per_ticket'] = $validated['price_per_ticket'] * 100;
+        }
+
+        if (!empty($validated['early_bird_price']) && $validated['early_bird_price'] < 10000) {
+            $validated['early_bird_price'] = $validated['early_bird_price'] * 100;
+        }
+
+        if (empty($validated['early_bird_type']) || $validated['early_bird_type'] === 'none') {
+            $validated['early_bird_type'] = null;
+            $validated['early_bird_price'] = null;
+            $validated['early_bird_ends_at'] = null;
+            $validated['early_bird_ticket_limit'] = null;
         }
 
         $event->update($validated);
