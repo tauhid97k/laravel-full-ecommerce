@@ -553,6 +553,37 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     Route::get('events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
     Route::put('events/{event}', [EventController::class, 'update'])->name('events.update');
     Route::delete('events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+
+    // Reservations Management
+    Route::prefix('reservations')->name('reservations.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\ReservationController::class, 'index'])->name('index');
+        Route::get('/create', [\App\Http\Controllers\Admin\ReservationController::class, 'create'])->name('create');
+        Route::post('/', [\App\Http\Controllers\Admin\ReservationController::class, 'store'])->name('store');
+        Route::get('/{reservation}', [\App\Http\Controllers\Admin\ReservationController::class, 'show'])->name('show');
+        Route::post('/{reservation}/confirm', [\App\Http\Controllers\Admin\ReservationController::class, 'confirm'])->name('confirm');
+        Route::post('/{reservation}/cancel', [\App\Http\Controllers\Admin\ReservationController::class, 'cancel'])->name('cancel');
+        Route::post('/{reservation}/complete', [\App\Http\Controllers\Admin\ReservationController::class, 'complete'])->name('complete');
+        Route::post('/{reservation}/no-show', [\App\Http\Controllers\Admin\ReservationController::class, 'noShow'])->name('no-show');
+        Route::post('/{reservation}/assign-table', [\App\Http\Controllers\Admin\ReservationController::class, 'assignTable'])->name('assign-table');
+        Route::put('/{reservation}/notes', [\App\Http\Controllers\Admin\ReservationController::class, 'updateNotes'])->name('update-notes');
+
+        // Settings
+        Route::get('/settings/edit', [\App\Http\Controllers\Admin\ReservationSettingController::class, 'index'])->name('settings');
+        Route::put('/settings', [\App\Http\Controllers\Admin\ReservationSettingController::class, 'update'])->name('settings.update');
+
+        // Tables
+        Route::get('/tables/manage', [\App\Http\Controllers\Admin\ReservationTableController::class, 'index'])->name('tables.index');
+        Route::post('/tables', [\App\Http\Controllers\Admin\ReservationTableController::class, 'store'])->name('tables.store');
+        Route::put('/tables/{table}', [\App\Http\Controllers\Admin\ReservationTableController::class, 'update'])->name('tables.update');
+        Route::delete('/tables/{table}', [\App\Http\Controllers\Admin\ReservationTableController::class, 'destroy'])->name('tables.destroy');
+        Route::post('/tables/{table}/toggle-status', [\App\Http\Controllers\Admin\ReservationTableController::class, 'toggleStatus'])->name('tables.toggle-status');
+
+        // Blocked Dates
+        Route::get('/blocked-dates/manage', [\App\Http\Controllers\Admin\ReservationBlockedDateController::class, 'index'])->name('blocked-dates.index');
+        Route::post('/blocked-dates', [\App\Http\Controllers\Admin\ReservationBlockedDateController::class, 'store'])->name('blocked-dates.store');
+        Route::put('/blocked-dates/{blockedDate}', [\App\Http\Controllers\Admin\ReservationBlockedDateController::class, 'update'])->name('blocked-dates.update');
+        Route::delete('/blocked-dates/{blockedDate}', [\App\Http\Controllers\Admin\ReservationBlockedDateController::class, 'destroy'])->name('blocked-dates.destroy');
+    });
 });
 
 // Legacy admin dashboard route - redirect to management dashboard for backward compatibility
@@ -754,11 +785,48 @@ Route::delete('cart', [CartController::class, 'clear'])->name('cart.clear');
 
 // Wine Lounge Page (public)
 Route::get('wine-lounge', function () {
-    return Inertia::render('wine-lounge');
+    $reservationService = app(\App\Services\ReservationService::class);
+    $settings = [
+        'enabled' => \App\Models\ReservationSetting::isEnabled(),
+        'captcha_enabled' => \App\Models\ReservationSetting::get('captcha_enabled', true),
+        'recaptcha_site_key' => \App\Models\ReservationSetting::get('recaptcha_site_key', ''),
+        'max_advance_days' => \App\Models\ReservationSetting::get('max_advance_days', 30),
+    ];
+
+    return Inertia::render('wine-lounge', [
+        'reservationSettings' => $settings,
+        'guestOptions' => $reservationService->getGuestOptions(),
+        'occasionOptions' => $reservationService->getOccasionOptions(),
+    ]);
 })->name('wine-lounge');
 
 // Table Reservation Routes (public)
 Route::post('table-reservations', [TableReservationController::class, 'store'])->name('table-reservations.store');
+
+// API: Get available reservation slots
+Route::get('api/reservations/available-slots', function (Request $request) {
+    $request->validate([
+        'date' => 'required|date|after_or_equal:today',
+        'guests' => 'required|integer|min:1|max:50',
+    ]);
+
+    $reservationService = app(\App\Services\ReservationService::class);
+    $slots = $reservationService->getAvailableSlots($request->date, $request->guests);
+
+    return response()->json([
+        'slots' => $slots,
+        'date' => $request->date,
+        'guests' => $request->guests,
+    ]);
+})->name('api.reservations.available-slots');
+
+// API: Get available reservation dates
+Route::get('api/reservations/available-dates', function () {
+    $reservationService = app(\App\Services\ReservationService::class);
+    $dates = $reservationService->getAvailableDates();
+
+    return response()->json(['dates' => $dates]);
+})->name('api.reservations.available-dates');
 
 // Event Routes (public)
 Route::get('events', [EventController::class, 'index'])->name('events.index');

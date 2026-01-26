@@ -3,7 +3,34 @@ import PublicLayout from '@/layouts/public-layout';
 import { ReserveTableForm } from '@/components/reserve-table-form';
 import { Wine, Package, Heart, MapPin } from 'lucide-react';
 
-export default function WineLounge() {
+interface GuestOption {
+    value: number;
+    label: string;
+}
+
+interface OccasionOption {
+    value: string;
+    label: string;
+}
+
+interface ReservationSettings {
+    enabled: boolean;
+    captcha_enabled: boolean;
+    recaptcha_site_key: string;
+    max_advance_days: number;
+}
+
+interface Props {
+    reservationSettings?: ReservationSettings;
+    guestOptions?: GuestOption[];
+    occasionOptions?: OccasionOption[];
+}
+
+export default function WineLounge({
+    reservationSettings,
+    guestOptions = [],
+    occasionOptions = []
+}: Props) {
     const features = [
         {
             icon: Wine,
@@ -137,7 +164,11 @@ export default function WineLounge() {
                         <h3 className="text-2xl font-bold text-gray-900 mb-6 text-center">
                             Reserve a Table
                         </h3>
-                        <ReserveTableForm />
+                        <ReserveTableForm
+                            settings={reservationSettings}
+                            guestOptions={guestOptions}
+                            occasionOptions={occasionOptions}
+                        />
                     </div>
                 </div>
             </section>
