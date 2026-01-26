@@ -19,7 +19,9 @@ class EventController extends Controller
             ->select([
                 'id', 'title', 'slug', 'short_description', 'description',
                 'event_date', 'start_time', 'end_time', 'location', 'venue',
-                'price_per_ticket', 'max_capacity', 'available_tickets',
+                'price_per_ticket', 'early_bird_type', 'early_bird_price',
+                'early_bird_ends_at', 'early_bird_ticket_limit',
+                'max_capacity', 'available_tickets',
                 'status', 'is_featured', 'views_count', 'bookings_count',
             ])
             ->with(['media'])

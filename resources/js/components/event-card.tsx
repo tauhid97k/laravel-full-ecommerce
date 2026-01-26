@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Clock, MapPin, Minus, Plus, ShoppingCart, Ticket } from 'lucide-react';
+import { Clock, MapPin, Minus, Plus, ShoppingCart, Ticket, Zap } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { toast } from 'sonner';
 
@@ -18,6 +18,12 @@ interface Event {
     price_per_ticket: number;
     price_per_ticket_in_ksh: number;
     formatted_price_per_ticket: string;
+    early_bird_type?: string | null;
+    early_bird_price?: number | null;
+    early_bird_price_in_ksh?: number | null;
+    early_bird_ends_at?: string | null;
+    early_bird_ticket_limit?: number | null;
+    is_early_bird_active?: boolean;
     max_capacity?: number;
     available_tickets?: number;
     is_available: boolean;
@@ -142,9 +148,14 @@ export function EventCard({ event, showDescription = false, onCartUpdate }: Even
                     <div className="text-2xl font-bold text-gray-900">{dateInfo.day}</div>
                     <div className="text-xs text-gray-600">{dateInfo.month} {dateInfo.year}</div>
                 </div>
-                {!event.is_available && (
+                {!event.is_available ? (
                     <div className="absolute top-4 right-4 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
                         Sold Out
+                    </div>
+                ) : event.is_early_bird_active && (
+                    <div className="absolute top-4 right-4 bg-amber-500 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1">
+                        <Zap className="h-3 w-3" />
+                        Early Bird
                     </div>
                 )}
             </div>
@@ -185,7 +196,14 @@ export function EventCard({ event, showDescription = false, onCartUpdate }: Even
                     {/* Price */}
                     <div className="flex items-center gap-2 text-sm font-semibold text-[#6D182F]">
                         <Ticket className="h-4 w-4" />
-                        <span>{event.formatted_price_per_ticket} per ticket</span>
+                        {event.is_early_bird_active && event.early_bird_price_in_ksh ? (
+                            <div className="flex flex-col">
+                                <span className="text-amber-600">KShs {event.early_bird_price_in_ksh.toLocaleString()} <span className="text-xs font-normal">(Early Bird)</span></span>
+                                <span className="text-xs text-gray-400 line-through">KShs {event.price_per_ticket_in_ksh.toLocaleString()}</span>
+                            </div>
+                        ) : (
+                            <span>{event.formatted_price_per_ticket} per ticket</span>
+                        )}
                     </div>
 
                     {/* Available Tickets */}

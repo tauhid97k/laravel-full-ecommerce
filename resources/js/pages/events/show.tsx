@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Calendar, Clock, MapPin, Ticket, ArrowLeft, ShoppingCart } from 'lucide-react';
+import { Calendar, Clock, MapPin, Ticket, ArrowLeft, ShoppingCart, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -20,6 +20,12 @@ interface Event {
     price_per_ticket: number;
     price_per_ticket_in_ksh: number;
     formatted_price_per_ticket: string;
+    early_bird_type?: string | null;
+    early_bird_price?: number | null;
+    early_bird_price_in_ksh?: number | null;
+    early_bird_ends_at?: string | null;
+    early_bird_ticket_limit?: number | null;
+    is_early_bird_active?: boolean;
     max_capacity?: number;
     available_tickets?: number;
     is_available: boolean;
@@ -98,7 +104,7 @@ export default function EventShow({ event }: EventShowProps) {
             } else {
                 toast.error(data.message || 'Failed to add event to cart');
             }
-        } catch (error) {
+        } catch {
             toast.error('Failed to add event to cart. Please try again.');
         } finally {
             setAddingToCart(false);
@@ -150,7 +156,7 @@ export default function EventShow({ event }: EventShowProps) {
                                 <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
                                     {event.title}
                                 </h1>
-                                
+
                                 {event.short_description && (
                                     <p className="text-xl text-gray-600 mb-6">
                                         {event.short_description}
@@ -201,9 +207,21 @@ export default function EventShow({ event }: EventShowProps) {
                                         </div>
                                         <div>
                                             <p className="text-sm text-gray-600">Price</p>
-                                            <p className="font-semibold text-gray-900">
-                                                {event.formatted_price_per_ticket} per ticket
-                                            </p>
+                                            {event.is_early_bird_active && event.early_bird_price_in_ksh ? (
+                                                <div>
+                                                    <p className="font-semibold text-amber-600">
+                                                        KShs {event.early_bird_price_in_ksh.toLocaleString()} per ticket
+                                                        <span className="ml-2 text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Early Bird</span>
+                                                    </p>
+                                                    <p className="text-sm text-gray-400 line-through">
+                                                        KShs {event.price_per_ticket_in_ksh.toLocaleString()}
+                                                    </p>
+                                                </div>
+                                            ) : (
+                                                <p className="font-semibold text-gray-900">
+                                                    {event.formatted_price_per_ticket} per ticket
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -244,13 +262,43 @@ export default function EventShow({ event }: EventShowProps) {
                             <Card className="sticky top-8">
                                 <CardContent className="p-6">
                                     <h3 className="text-xl font-bold text-gray-900 mb-4">Book Your Tickets</h3>
-                                    
+
                                     <div className="space-y-4 mb-6">
+                                        {event.is_early_bird_active && event.early_bird_price_in_ksh && (
+                                            <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                                                <Zap className="h-5 w-5 text-amber-600" />
+                                                <div>
+                                                    <p className="text-sm font-semibold text-amber-800">Early Bird Special!</p>
+                                                    <p className="text-xs text-amber-600">
+                                                        {event.early_bird_type === 'date' && event.early_bird_ends_at &&
+                                                            `Ends ${new Date(event.early_bird_ends_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                                                        }
+                                                        {event.early_bird_type === 'quota' && event.early_bird_ticket_limit &&
+                                                            `Limited to first ${event.early_bird_ticket_limit} tickets`
+                                                        }
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        )}
+
                                         <div className="flex justify-between items-center">
                                             <span className="text-gray-600">Price per ticket</span>
-                                            <span className="text-2xl font-bold text-[#6D182F]">
-                                                {event.formatted_price_per_ticket}
-                                            </span>
+                                            <div className="text-right">
+                                                {event.is_early_bird_active && event.early_bird_price_in_ksh ? (
+                                                    <>
+                                                        <span className="text-2xl font-bold text-amber-600">
+                                                            KShs {event.early_bird_price_in_ksh.toLocaleString()}
+                                                        </span>
+                                                        <span className="block text-sm text-gray-400 line-through">
+                                                            KShs {event.price_per_ticket_in_ksh.toLocaleString()}
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-2xl font-bold text-[#6D182F]">
+                                                        {event.formatted_price_per_ticket}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {event.is_available && (
@@ -288,8 +336,8 @@ export default function EventShow({ event }: EventShowProps) {
                                         <div className="pt-4 border-t">
                                             <div className="flex justify-between items-center mb-4">
                                                 <span className="text-lg font-semibold text-gray-900">Total</span>
-                                                <span className="text-2xl font-bold text-[#6D182F]">
-                                                    KShs {(event.price_per_ticket_in_ksh * quantity).toFixed(2)}
+                                                <span className={`text-2xl font-bold ${event.is_early_bird_active ? 'text-amber-600' : 'text-[#6D182F]'}`}>
+                                                    KShs {((event.is_early_bird_active && event.early_bird_price_in_ksh ? event.early_bird_price_in_ksh : event.price_per_ticket_in_ksh) * quantity).toLocaleString()}
                                                 </span>
                                             </div>
 
