@@ -1,8 +1,8 @@
 import { Button } from '@/components/ui/button';
-import { Wine, Package, Heart, MapPin } from 'lucide-react';
+import { Wine, type LucideIcon } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
 import { Link, usePage } from '@inertiajs/react';
 import type { CmsData } from '@/types/cms';
-import type { LucideIcon } from 'lucide-react';
 
 interface FeatureData {
     icon: string;
@@ -10,12 +10,7 @@ interface FeatureData {
     description: string;
 }
 
-const iconMap: Record<string, LucideIcon> = {
-    Wine,
-    Package,
-    Heart,
-    MapPin,
-};
+const iconMap = LucideIcons as unknown as Record<string, LucideIcon>;
 
 export function WineLoungeSection() {
     const { cms } = usePage<{ cms?: CmsData }>().props;
@@ -29,7 +24,6 @@ export function WineLoungeSection() {
     const description = section?.description || 'Step into our exclusive Wine Lounge—where sophistication meets flavor. Enjoy curated tastings, intimate gatherings, and a journey through California\'s finest wines right here in Kenya.';
     const cmsImage = section?.image;
     const image = cmsImage || '/images/wine-lounge.png';
-    const backgroundImage = section?.background_image || null;
     const ctaButton = { label: 'Book a Table Now!', url: '/wine-lounge' };
 
     const defaultFeatures: FeatureData[] = [
@@ -41,25 +35,13 @@ export function WineLoungeSection() {
 
     const featuresData = content?.features || defaultFeatures;
     const features = featuresData.map((feature: FeatureData) => ({
-        icon: iconMap[feature.icon] || Wine,
+        icon: (feature.icon && iconMap[feature.icon]) || Wine,
         title: feature.title,
         description: feature.description,
     }));
 
     return (
-        <section
-            className="py-8 md:py-12 lg:py-16 relative overflow-hidden"
-            style={
-                backgroundImage
-                    ? {
-                          backgroundImage: `url(${backgroundImage})`,
-                          backgroundSize: 'cover',
-                          backgroundPosition: 'center',
-                          backgroundRepeat: 'no-repeat',
-                      }
-                    : undefined
-            }
-        >
+        <section className="py-8 md:py-12 lg:py-16 relative overflow-hidden">
             {/* Decorative Grape Leaf */}
             <div className="absolute top-0 right-0 w-64 h-64 opacity-5 pointer-events-none">
                 <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">

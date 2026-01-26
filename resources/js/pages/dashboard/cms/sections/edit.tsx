@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { Link } from '@inertiajs/react';
 import { CmsImageUploader } from '@/components/cms-image-uploader';
 import * as React from 'react';
+import { IconPickerDialog } from '@/components/icon-picker-dialog';
 
 interface Section {
     id: number;
@@ -46,7 +47,7 @@ interface SectionFormData {
 }
 
 type WineLoungeFeature = {
-    icon: 'Wine' | 'Package' | 'Heart' | 'MapPin';
+    icon: string;
     title: string;
     description: string;
 };
@@ -94,7 +95,7 @@ function parseWineLoungeContent(raw: unknown): { heading: string; features: Wine
                 const title = obj.title;
                 const description = obj.description;
                 if (
-                    (icon === 'Wine' || icon === 'Package' || icon === 'Heart' || icon === 'MapPin') &&
+                    typeof icon === 'string' &&
                     typeof title === 'string' &&
                     typeof description === 'string'
                 ) {
@@ -293,31 +294,16 @@ export default function CmsSectionsEdit({ section }: Props) {
                                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
                                                         <div className="space-y-2 md:col-span-3">
                                                             <Label>Icon</Label>
-                                                            <Select
+                                                            <IconPickerDialog
                                                                 value={feature.icon}
-                                                                onValueChange={(value) =>
+                                                                onChange={(iconName) =>
                                                                     setWineLoungeFeatures((prev) =>
                                                                         prev.map((f, i) =>
-                                                                            i === index
-                                                                                ? {
-                                                                                      ...f,
-                                                                                      icon: value as WineLoungeFeature['icon'],
-                                                                                  }
-                                                                                : f
+                                                                            i === index ? { ...f, icon: iconName } : f
                                                                         )
                                                                     )
                                                                 }
-                                                            >
-                                                                <SelectTrigger>
-                                                                    <SelectValue />
-                                                                </SelectTrigger>
-                                                                <SelectContent>
-                                                                    <SelectItem value="Wine">Wine</SelectItem>
-                                                                    <SelectItem value="Package">Package</SelectItem>
-                                                                    <SelectItem value="Heart">Heart</SelectItem>
-                                                                    <SelectItem value="MapPin">MapPin</SelectItem>
-                                                                </SelectContent>
-                                                            </Select>
+                                                            />
                                                         </div>
 
                                                         <div className="space-y-2 md:col-span-4">
