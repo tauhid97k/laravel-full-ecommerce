@@ -33,6 +33,7 @@ interface ShopProps {
         max: number;
     };
     filters: {
+        q: string;
         category: string;
         region: string;
         min_price: string;
@@ -42,6 +43,7 @@ interface ShopProps {
 }
 
 export default function Shop({ products, categories, regions, priceRange, filters }: ShopProps) {
+    const [searchQuery, setSearchQuery] = useState<string>(filters.q || '');
     const [selectedCategory, setSelectedCategory] = useState<string>(filters.category || '');
     const [selectedRegion, setSelectedRegion] = useState<string>(filters.region || '');
     const [priceRangeState, setPriceRangeState] = useState({
@@ -58,6 +60,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
 
     // Helper function to build filter params
     const buildFilterParams = useCallback((overrides?: {
+        q?: string;
         category?: string;
         region?: string;
         min_price?: number;
@@ -65,12 +68,14 @@ export default function Shop({ products, categories, regions, priceRange, filter
         sort?: string;
     }) => {
         const params: Record<string, string> = {};
+        const search = overrides?.q !== undefined ? overrides.q : searchQuery;
         const cat = overrides?.category !== undefined ? overrides.category : selectedCategory;
         const reg = overrides?.region !== undefined ? overrides.region : selectedRegion;
         const minPrice = overrides?.min_price !== undefined ? overrides.min_price : priceRangeState.min;
         const maxPrice = overrides?.max_price !== undefined ? overrides.max_price : priceRangeState.max;
         const sort = overrides?.sort !== undefined ? overrides.sort : sortBy;
 
+        if (search) params.q = search;
         if (cat) params.category = cat;
         if (reg) params.region = reg;
         if (minPrice > priceRange.min || Math.abs(minPrice - priceRange.min) > 0.01) {
@@ -82,7 +87,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
         if (sort !== 'best_selling') params.sort = sort;
 
         return params;
-    }, [selectedCategory, selectedRegion, priceRangeState, sortBy, priceRange]);
+    }, [searchQuery, selectedCategory, selectedRegion, priceRangeState, sortBy, priceRange]);
 
     const applyFilters = useCallback(() => {
         const params = buildFilterParams();
@@ -93,12 +98,19 @@ export default function Shop({ products, categories, regions, priceRange, filter
     }, [buildFilterParams]);
 
     const clearFilters = useCallback(() => {
+        setSearchQuery('');
         setSelectedCategory('');
         setSelectedRegion('');
         setPriceRangeState({ min: priceRange.min, max: priceRange.max });
         setSortBy('best_selling');
         router.get('/shop', {}, { preserveState: false });
     }, [priceRange]);
+
+    const clearSearch = useCallback(() => {
+        setSearchQuery('');
+        const params = buildFilterParams({ q: '' });
+        router.get('/shop', params, { preserveState: false, preserveScroll: true });
+    }, [buildFilterParams]);
 
     const handleSortChange = (value: string) => {
         setSortBy(value);
@@ -108,12 +120,13 @@ export default function Shop({ products, categories, regions, priceRange, filter
 
     const hasActiveFilters = useMemo(() => {
         return !!(
+            searchQuery ||
             selectedCategory ||
             selectedRegion ||
             priceRangeState.min > priceRange.min ||
             priceRangeState.max < priceRange.max
         );
-    }, [selectedCategory, selectedRegion, priceRangeState, priceRange]);
+    }, [searchQuery, selectedCategory, selectedRegion, priceRangeState, priceRange]);
 
     // Format currency
     const formatCurrency = (amount: number) => {
@@ -138,11 +151,12 @@ export default function Shop({ products, categories, regions, priceRange, filter
     // Get active filter count
     const activeFilterCount = useMemo(() => {
         let count = 0;
+        if (searchQuery) count++;
         if (selectedCategory) count++;
         if (selectedRegion) count++;
         if (priceRangeState.min > priceRange.min || priceRangeState.max < priceRange.max) count++;
         return count;
-    }, [selectedCategory, selectedRegion, priceRangeState, priceRange]);
+    }, [searchQuery, selectedCategory, selectedRegion, priceRangeState, priceRange]);
 
     return (
         <PublicLayout>
@@ -207,6 +221,20 @@ export default function Shop({ products, categories, regions, priceRange, filter
                             {/* Active Filters Badges */}
                             {hasActiveFilters && (
                                 <div className="flex flex-wrap gap-2 pb-4 border-b border-gray-200">
+                                    {searchQuery && (
+                                        <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
+                                            Search: "{searchQuery}"
+                                            <button
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    clearSearch();
+                                                }}
+                                                className="ml-2 hover:bg-[#6D182F]/20 rounded-full p-0.5"
+                                            >
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    )}
                                     {selectedCategory && (
                                         <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
                                             {categories.find(c => c.id.toString() === selectedCategory)?.name || 'Category'}

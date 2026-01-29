@@ -10,12 +10,21 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { home, logout } from '@/routes';
-import { Link, usePage } from '@inertiajs/react';
-import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, MapPin, CreditCard, Bell, HelpCircle, LogOut, Menu, X } from 'lucide-react';
+import { Link, usePage, router } from '@inertiajs/react';
+import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, MapPin, CreditCard, Bell, HelpCircle, LogOut, Menu, X, Loader2 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { type SharedData } from '@/types';
 import type { CmsData } from '@/types/cms';
+
+interface SearchSuggestion {
+    id: number;
+    name: string;
+    slug: string;
+    price: string;
+    discounted_price: string | null;
+    image: string | null;
+}
 
 interface FeaturedCategory {
     id: number;
@@ -33,8 +42,70 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [featuredCategories, setFeaturedCategories] = useState<FeaturedCategory[]>([]);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchSuggestions, setSearchSuggestions] = useState<SearchSuggestion[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const searchRef = useRef<HTMLDivElement>(null);
+    const mobileSearchRef = useRef<HTMLDivElement>(null);
     const { auth, cms } = usePage<SharedData & { cms?: CmsData }>().props;
     const user = auth?.user;
+
+    // Debounced search suggestions
+    const fetchSuggestions = useCallback(async (query: string) => {
+        if (query.length < 3) {
+            setSearchSuggestions([]);
+            return;
+        }
+
+        setIsSearching(true);
+        try {
+            const response = await fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}`);
+            const data = await response.json();
+            setSearchSuggestions(data);
+        } catch (error) {
+            console.error('Search error:', error);
+            setSearchSuggestions([]);
+        } finally {
+            setIsSearching(false);
+        }
+    }, []);
+
+    // Debounce search input
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchSuggestions(searchQuery);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery, fetchSuggestions]);
+
+    // Close suggestions when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+                setShowSuggestions(false);
+            }
+            if (mobileSearchRef.current && !mobileSearchRef.current.contains(event.target as Node)) {
+                setShowSuggestions(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleSearch = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (searchQuery.trim()) {
+            setShowSuggestions(false);
+            router.visit(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
+        }
+    };
+
+    const handleSuggestionClick = (slug: string) => {
+        setShowSuggestions(false);
+        setSearchQuery('');
+        router.visit(`/products/${slug}`);
+    };
 
     // Get contact info from CMS or use defaults
     const contactPhone = cms?.settings?.contact_phone || '+254 700 004499';
@@ -114,20 +185,79 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                     </div>
 
                     {/* Search Bar - Desktop */}
-                    <div className="mx-2 hidden max-w-2xl flex-1 lg:flex lg:mx-4">
-                        <div className="relative w-full">
+                    <div className="mx-2 hidden max-w-2xl flex-1 lg:flex lg:mx-4" ref={searchRef}>
+                        <form onSubmit={handleSearch} className="relative w-full">
                             <Input
                                 type="text"
                                 placeholder="Search by wine, spirits, beers, mixer..."
                                 className="w-full rounded-full border-white bg-white pr-12 text-sm"
+                                value={searchQuery}
+                                onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setShowSuggestions(true);
+                                }}
+                                onFocus={() => setShowSuggestions(true)}
                             />
                             <Button
+                                type="submit"
                                 className="absolute top-1/2 right-2 size-6 -translate-y-1/2 rounded-full bg-primary hover:bg-[#D8B0C0]/90"
                                 size="sm"
                             >
-                                <Search className="h-4 w-4 text-white" />
+                                {isSearching ? (
+                                    <Loader2 className="h-4 w-4 text-white animate-spin" />
+                                ) : (
+                                    <Search className="h-4 w-4 text-white" />
+                                )}
                             </Button>
-                        </div>
+
+                            {/* Search Suggestions Dropdown */}
+                            {showSuggestions && searchSuggestions.length > 0 && (
+                                <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border z-50 max-h-96 overflow-y-auto">
+                                    {searchSuggestions.map((suggestion) => (
+                                        <button
+                                            key={suggestion.id}
+                                            type="button"
+                                            onClick={() => handleSuggestionClick(suggestion.slug)}
+                                            className="flex items-center gap-3 w-full p-3 hover:bg-gray-50 transition-colors border-b last:border-b-0"
+                                        >
+                                            <div className="w-12 h-12 flex-shrink-0 bg-gray-100 rounded overflow-hidden">
+                                                {suggestion.image ? (
+                                                    <img
+                                                        src={suggestion.image}
+                                                        alt={suggestion.name}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                                        <Package className="h-6 w-6" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex-1 text-left">
+                                                <p className="font-medium text-gray-900 text-sm line-clamp-1">{suggestion.name}</p>
+                                                <div className="flex items-center gap-2">
+                                                    {suggestion.discounted_price ? (
+                                                        <>
+                                                            <span className="text-[#6D182F] font-semibold text-sm">{suggestion.discounted_price}</span>
+                                                            <span className="text-gray-400 line-through text-xs">{suggestion.price}</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-[#6D182F] font-semibold text-sm">{suggestion.price}</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </button>
+                                    ))}
+                                    <Link
+                                        href={`/shop?q=${encodeURIComponent(searchQuery)}`}
+                                        className="block p-3 text-center text-sm text-[#6D182F] font-medium hover:bg-gray-50 transition-colors"
+                                        onClick={() => setShowSuggestions(false)}
+                                    >
+                                        View all results for "{searchQuery}"
+                                    </Link>
+                                </div>
+                            )}
+                        </form>
                     </div>
 
                     {/* Right Icons */}
@@ -264,20 +394,75 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
 
                 {/* Mobile Search Bar */}
                 {mobileSearchOpen && (
-                    <div className="pb-3 lg:hidden">
-                        <div className="relative w-full">
+                    <div className="pb-3 lg:hidden" ref={mobileSearchRef}>
+                        <form onSubmit={handleSearch} className="relative w-full">
                             <Input
                                 type="text"
                                 placeholder="Search wines, spirits, beers..."
                                 className="w-full rounded-full border-white bg-white pr-12 text-sm"
+                                value={searchQuery}
+                                onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setShowSuggestions(true);
+                                }}
+                                onFocus={() => setShowSuggestions(true)}
                             />
                             <Button
+                                type="submit"
                                 className="absolute top-1/2 right-2 size-6 -translate-y-1/2 rounded-full bg-primary hover:bg-[#D8B0C0]/90"
                                 size="sm"
                             >
-                                <Search className="h-4 w-4 text-white" />
+                                {isSearching ? (
+                                    <Loader2 className="h-4 w-4 text-white animate-spin" />
+                                ) : (
+                                    <Search className="h-4 w-4 text-white" />
+                                )}
                             </Button>
-                        </div>
+
+                            {/* Mobile Search Suggestions */}
+                            {showSuggestions && searchSuggestions.length > 0 && (
+                                <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border z-50 max-h-80 overflow-y-auto">
+                                    {searchSuggestions.map((suggestion) => (
+                                        <button
+                                            key={suggestion.id}
+                                            type="button"
+                                            onClick={() => handleSuggestionClick(suggestion.slug)}
+                                            className="flex items-center gap-3 w-full p-3 hover:bg-gray-50 transition-colors border-b last:border-b-0"
+                                        >
+                                            <div className="w-10 h-10 flex-shrink-0 bg-gray-100 rounded overflow-hidden">
+                                                {suggestion.image ? (
+                                                    <img
+                                                        src={suggestion.image}
+                                                        alt={suggestion.name}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center text-gray-400">
+                                                        <Package className="h-5 w-5" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex-1 text-left">
+                                                <p className="font-medium text-gray-900 text-sm line-clamp-1">{suggestion.name}</p>
+                                                <span className="text-[#6D182F] font-semibold text-xs">
+                                                    {suggestion.discounted_price || suggestion.price}
+                                                </span>
+                                            </div>
+                                        </button>
+                                    ))}
+                                    <Link
+                                        href={`/shop?q=${encodeURIComponent(searchQuery)}`}
+                                        className="block p-3 text-center text-sm text-[#6D182F] font-medium hover:bg-gray-50"
+                                        onClick={() => {
+                                            setShowSuggestions(false);
+                                            setMobileSearchOpen(false);
+                                        }}
+                                    >
+                                        View all results
+                                    </Link>
+                                </div>
+                            )}
+                        </form>
                     </div>
                 )}
 

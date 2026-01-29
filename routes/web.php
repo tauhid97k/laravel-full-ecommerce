@@ -257,6 +257,15 @@ Route::get('/shop', function (Request $request) {
         ->visible()
         ->inStock();
 
+    // Search by name/description
+    if ($request->filled('q')) {
+        $searchTerm = $request->get('q');
+        $query->where(function ($q) use ($searchTerm) {
+            $q->where('name', 'like', "%{$searchTerm}%")
+              ->orWhere('description', 'like', "%{$searchTerm}%");
+        });
+    }
+
     // Filter by category
     if ($request->filled('category')) {
         $query->whereHas('categories', function ($q) use ($request) {
@@ -358,6 +367,7 @@ Route::get('/shop', function (Request $request) {
         'regions' => $regions,
         'priceRange' => $priceRange,
         'filters' => [
+            'q' => $request->get('q', ''),
             'category' => $request->get('category', ''),
             'region' => $request->get('region', ''),
             'min_price' => $request->get('min_price', ''),
@@ -367,6 +377,40 @@ Route::get('/shop', function (Request $request) {
         ],
     ]);
 })->name('shop');
+
+// Search Suggestions API
+Route::get('/api/search-suggestions', function (Request $request) {
+    $query = $request->get('q', '');
+
+    if (strlen($query) < 3) {
+        return response()->json([]);
+    }
+
+    $products = \App\Models\Product::query()
+        ->select(['id', 'name', 'slug', 'price', 'discount_type', 'discount_value'])
+        ->with(['media'])
+        ->visible()
+        ->inStock()
+        ->where(function ($q) use ($query) {
+            $q->where('name', 'like', "%{$query}%")
+              ->orWhere('description', 'like', "%{$query}%");
+        })
+        ->orderBy('sales_count', 'desc')
+        ->limit(8)
+        ->get()
+        ->map(function ($product) {
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'price' => $product->formatted_price,
+                'discounted_price' => $product->hasDiscount() ? $product->formatted_discounted_price : null,
+                'image' => $product->featured_image_url,
+            ];
+        });
+
+    return response()->json($products);
+});
 
 // Public Product Show Page
 Route::get('/products/{product:slug}', function (Request $request, \App\Models\Product $product) {
