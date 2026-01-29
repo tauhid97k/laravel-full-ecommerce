@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
-import { HeroSection } from '@/components/hero-section';
+import { HeroSection } from '@/components/frontend/home/hero-section';
 
 export default function Home() {
     return (

@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
-import { ProductCard } from '@/components/product-card';
+import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product } from '@/types/models';
@@ -97,8 +97,8 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
             const data = await response.json();
 
             if (response.ok && data.success) {
-                setItems(prev => prev.map(item => 
-                    item.id === itemId 
+                setItems(prev => prev.map(item =>
+                    item.id === itemId
                         ? { ...item, quantity: newQuantity, formatted_total: data.item.formatted_total }
                         : item
                 ));
@@ -136,7 +136,7 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
 
             if (response.ok && data.success) {
                 setItems(prev => prev.filter(item => item.id !== itemId));
-                
+
                 fetch('/cart/count')
                     .then(res => res.json())
                     .then(data => {
@@ -405,7 +405,7 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                                 <p className="text-sm text-gray-600 mb-4">
                                     Get an instant shipping quote before you place your order.
                                 </p>
-                                
+
                                 <div className="space-y-3">
                                     <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
                                         <input

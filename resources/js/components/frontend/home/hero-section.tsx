@@ -41,7 +41,7 @@ export function HeroSection() {
                     <div className="space-y-6 md:space-y-8">
                         {/* Main Heading */}
                         <div className="space-y-2">
-                            <h1 className="text-2xl leading-tight font-bold text-white sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl">
+                            <h1 className="text-2xl leading-tight font-bold text-white sm:text-3xl md:text-4xl lg:text-5xl xl:text-7xl">
                                 {renderTitle()}
                             </h1>
                         </div>

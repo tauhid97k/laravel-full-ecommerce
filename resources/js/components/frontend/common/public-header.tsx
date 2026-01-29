@@ -284,18 +284,13 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                 {/* Desktop Navigation Links */}
                 <nav className="hidden lg:flex scrollbar-hide justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-4 md:gap-6 lg:gap-8">
                     <Link href="/shop" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
-
-                    {/* Featured Categories Dropdown */}
-                    {featuredCategories.length > 0 && (
-                        featuredCategories.map((category) => (
-                            <Link key={category.id} href={`/shop?category=${category.id}`} className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">
-                                {category.name}
-                            </Link>
-                        ))
-                    )}
-
-                    <Link href="/about" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">About</Link>
-                    <Link href="/events" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
+                    <Link href="/shop?categories=wines" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine</Link>
+                    <Link href="/wine-lounge" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine Lounge</Link>
+                    <Link href="/shop?categories=spirits-beers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Spirits & Beers</Link>
+                    <Link href="/shop?categories=mixers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Mixers</Link>
+                    <Link href="/shop?categories=gifting" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Gifting</Link>
+                    <Link href="/shop?categories=testings" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Testings</Link>
+                    <Link href="/shop?categories=exclusive-offers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Exclusive Offers</Link>
                     <Link href="/blogs" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
                 </nav>
 

@@ -6,7 +6,7 @@ import { Minus, Plus, ShoppingCart, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { NoImage } from '@/components/ui/no-image';
 import { toast } from 'sonner';
-import { ProductQuickView } from '@/components/product-quick-view';
+import { ProductQuickView } from '@/components/frontend/common/product-quick-view';
 
 interface ProductCardProps {
     product: Product;

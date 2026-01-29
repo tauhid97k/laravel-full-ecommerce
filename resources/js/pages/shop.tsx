@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
-import { ProductCard } from '@/components/product-card';
+import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product, type Category } from '@/types/models';

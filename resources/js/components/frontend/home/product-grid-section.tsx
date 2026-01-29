@@ -1,4 +1,4 @@
-import { ProductCard } from '@/components/product-card';
+import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
 import { type Product } from '@/types/models';
 import { Link } from '@inertiajs/react';

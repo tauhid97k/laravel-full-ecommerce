@@ -1,5 +1,5 @@
-import { PublicHeader } from '@/components/public-header';
-import { PublicFooter } from '@/components/public-footer';
+import { PublicHeader } from '@/components/frontend/common/public-header';
+import { PublicFooter } from '@/components/frontend/common/public-footer';
 import { CartDrawer } from '@/components/cart-drawer';
 import { type PropsWithChildren, useState, useEffect } from 'react';
 

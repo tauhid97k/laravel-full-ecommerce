@@ -1,15 +1,15 @@
 import { Head, usePage } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
-import { HeroSection } from '@/components/hero-section';
-import { FeaturesSection } from '@/components/features-section';
-import { ProductCarousel } from '@/components/product-carousel';
-import { ProductGridSection } from '@/components/product-grid-section';
-import { ExploreWinesSection } from '@/components/explore-wines-section';
-import { WineLoungeSection } from '@/components/wine-lounge-section';
-import { OurStorySection } from '@/components/our-story-section';
-import { CustomerTestimonialsSection } from '@/components/customer-testimonials-section';
-import { VisitOurShopsSection } from '@/components/visit-our-shops-section';
-import { UpcomingEventsSection } from '@/components/upcoming-events-section';
+import { HeroSection } from '@/components/frontend/home/hero-section';
+import { FeaturesSection } from '@/components/frontend/home/features-section';
+import { ProductCarousel } from '@/components/frontend/home/product-carousel';
+import { ProductGridSection } from '@/components/frontend/home/product-grid-section';
+import { ExploreWinesSection } from '@/components/frontend/home/explore-wines-section';
+import { WineLoungeSection } from '@/components/frontend/home/wine-lounge-section';
+import { OurStorySection } from '@/components/frontend/home/our-story-section';
+import { CustomerTestimonialsSection } from '@/components/frontend/home/customer-testimonials-section';
+import { VisitOurShopsSection } from '@/components/frontend/home/visit-our-shops-section';
+import { UpcomingEventsSection } from '@/components/frontend/home/upcoming-events-section';
 import { type Product } from '@/types/models';
 import type { CmsData } from '@/types/cms';
 

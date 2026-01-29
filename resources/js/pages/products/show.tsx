@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
-import { ProductCard } from '@/components/product-card';
+import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product, type ProductReview } from '@/types/models';
@@ -96,7 +96,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
 
             if (response.ok && data.success) {
                 toast.success(data.message || 'Product added to cart');
-                
+
                 // Refresh cart count
                 fetch('/cart/count')
                     .then(res => res.json())
@@ -170,7 +170,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                             <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
                                 {product.name}
                             </h1>
-                            
+
                             {/* Rating */}
                             <div className="flex items-center gap-2 mb-4">
                                 <StarRating rating={averageRating} size="md" />
@@ -198,7 +198,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
 
                             {/* Short Description */}
                             <p className="text-gray-600 leading-relaxed mb-6">
-                                {product.description 
+                                {product.description
                                     ? product.description.replace(/<[^>]*>/g, '').substring(0, 200) + '...'
                                     : 'A premium wine selection from our collection.'}
                             </p>
@@ -288,7 +288,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                 {product.description && (
                     <div className="mb-12">
                         <h2 className="text-2xl font-bold text-gray-900 mb-6">Description</h2>
-                        <div 
+                        <div
                             className="prose max-w-none text-gray-600 leading-relaxed"
                             dangerouslySetInnerHTML={{ __html: product.description }}
                         />
