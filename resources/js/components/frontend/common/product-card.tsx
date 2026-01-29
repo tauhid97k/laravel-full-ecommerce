@@ -87,11 +87,8 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
         }
     };
 
-    // Get origin from categories (region categories)
-    const regionCategories = ['california', 'washington', 'oregon', 'new york', 'virginia'];
-    const origin = product.categories?.find(cat =>
-        regionCategories.includes(cat.name.toLowerCase())
-    )?.name || product.categories?.[0]?.name || 'California';
+    // Get origin from region or fallback to categories
+    const origin = product.region?.name || product.categories?.[0]?.name || 'Unknown';
 
     // Get wine type from categories
     const wineTypeCategories = ['red wine', 'white wine', 'rosé', 'rose', 'sparkling', 'sweet wine'];

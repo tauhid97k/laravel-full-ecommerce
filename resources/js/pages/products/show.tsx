@@ -3,6 +3,7 @@ import PublicLayout from '@/layouts/public-layout';
 import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type Product, type ProductReview } from '@/types/models';
 import { useState, useRef } from 'react';
 import { Minus, Plus, ShoppingCart, Heart, ChevronLeft, ChevronRight, Star } from 'lucide-react';
@@ -284,14 +285,46 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                     </div>
                 </div>
 
-                {/* Description Section */}
-                {product.description && (
+                {/* Product Information Tabs */}
+                {(product.description || (product.attributes && product.attributes.length > 0)) && (
                     <div className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Description</h2>
-                        <div
-                            className="prose max-w-none text-gray-600 leading-relaxed"
-                            dangerouslySetInnerHTML={{ __html: product.description }}
-                        />
+                        <Tabs defaultValue="description" className="w-full">
+                            <TabsList className="w-full justify-start border-b rounded-none h-auto p-0 bg-transparent">
+                                <TabsTrigger
+                                    value="description"
+                                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#6D182F] data-[state=active]:text-[#6D182F] px-6 py-3"
+                                >
+                                    Description
+                                </TabsTrigger>
+                                {product.attributes?.map((attr) => (
+                                    <TabsTrigger
+                                        key={attr.id}
+                                        value={`attr-${attr.id}`}
+                                        className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#6D182F] data-[state=active]:text-[#6D182F] px-6 py-3"
+                                    >
+                                        {attr.title}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                            <TabsContent value="description" className="pt-6">
+                                {product.description ? (
+                                    <div
+                                        className="prose max-w-none text-gray-600 leading-relaxed"
+                                        dangerouslySetInnerHTML={{ __html: product.description }}
+                                    />
+                                ) : (
+                                    <p className="text-gray-500">No description available.</p>
+                                )}
+                            </TabsContent>
+                            {product.attributes?.map((attr) => (
+                                <TabsContent key={attr.id} value={`attr-${attr.id}`} className="pt-6">
+                                    <div
+                                        className="prose max-w-none text-gray-600 leading-relaxed"
+                                        dangerouslySetInnerHTML={{ __html: attr.content }}
+                                    />
+                                </TabsContent>
+                            ))}
+                        </Tabs>
                     </div>
                 )}
 

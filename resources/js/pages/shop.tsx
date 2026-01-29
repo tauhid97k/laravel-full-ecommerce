@@ -3,7 +3,7 @@ import PublicLayout from '@/layouts/public-layout';
 import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { type Product, type Category } from '@/types/models';
+import { type Product, type Category, type Region } from '@/types/models';
 import { useState, useCallback, useMemo } from 'react';
 import { Filter, X, MapPin, Tag, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
 import Pagination from '@/components/ui/pagination';
@@ -27,7 +27,7 @@ interface ShopProps {
         }>;
     };
     categories: Category[];
-    regions: Category[];
+    regions: Region[];
     priceRange: {
         min: number;
         max: number;
@@ -225,7 +225,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                     )}
                                     {selectedRegion && (
                                         <Badge variant="secondary" className="bg-[#6D182F]/10 text-[#6D182F] hover:bg-[#6D182F]/20">
-                                            {selectedRegion}
+                                            {regions.find(r => r.id.toString() === selectedRegion)?.name || 'Region'}
                                             <button
                                                 onClick={(e) => {
                                                     e.preventDefault();
@@ -275,7 +275,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                     <div className="space-y-0.5">
                                         {regions.map((region) => {
                                             const regionProducts = products.total;
-                                            const isSelected = selectedRegion === region.name;
+                                            const isSelected = selectedRegion === region.id.toString();
                                             return (
                                                 <label
                                                     key={region.id}
@@ -288,7 +288,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                                     <input
                                                         type="radio"
                                                         name="region"
-                                                        value={region.name}
+                                                        value={region.id.toString()}
                                                         checked={isSelected}
                                                         onChange={(e) => {
                                                             setSelectedRegion(e.target.value);

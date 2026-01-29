@@ -23,6 +23,7 @@ class Product extends Model implements HasMedia
 
     protected $fillable = [
         'user_id',
+        'region_id',
         'name',
         'slug',
         'description',
@@ -320,6 +321,14 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Get the region
+     */
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
+    }
+
+    /**
      * Get the categories (many-to-many)
      */
     public function categories(): BelongsToMany
@@ -350,6 +359,14 @@ class Product extends Model implements HasMedia
     public function reviews(): HasMany
     {
         return $this->hasMany(ProductReview::class);
+    }
+
+    /**
+     * Get custom attributes for this product
+     */
+    public function attributes(): HasMany
+    {
+        return $this->hasMany(ProductAttribute::class)->orderBy('sort_order');
     }
 
     // ==================== HELPER METHODS ====================

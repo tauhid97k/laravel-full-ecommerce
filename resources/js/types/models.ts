@@ -108,9 +108,31 @@ export interface User {
 export type ProductCategory = Category;
 export type ProductCategoryParent = CategoryParent;
 
+export interface Region {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    is_active: boolean;
+    sort_order: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ProductAttribute {
+    id: number;
+    product_id: number;
+    title: string;
+    content: string;
+    sort_order: number;
+    created_at: string;
+    updated_at: string;
+}
+
 export interface Product {
     id: number;
     user_id: number;
+    region_id: number | null;
     name: string;
     slug: string;
     description: string | null;
@@ -132,7 +154,9 @@ export interface Product {
     // Relations
     user?: User;
     seller?: User;
+    region?: Region;
     categories?: ProductCategory[];
+    attributes?: ProductAttribute[];
     // Computed
     price_in_taka?: number;
     discounted_price?: number;

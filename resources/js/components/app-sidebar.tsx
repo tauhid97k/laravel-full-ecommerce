@@ -30,6 +30,7 @@ import {
     Calendar,
     BookOpen,
     Globe,
+    MapPin,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -67,6 +68,11 @@ export function AppSidebar() {
                 title: 'Categories',
                 href: '/dashboard/categories',
                 icon: FolderTree,
+            },
+            {
+                title: 'Regions',
+                href: '/dashboard/regions',
+                icon: MapPin,
             },
             {
                 title: 'Products',

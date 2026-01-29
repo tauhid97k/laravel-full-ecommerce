@@ -5,6 +5,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\EditorMediaController;
 use App\Http\Controllers\ModerationController;
+use App\Http\Controllers\RegionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
@@ -34,10 +35,10 @@ Route::get('/', function () {
     // Best sellers for carousel
     $bestSellers = \App\Models\Product::query()
         ->select([
-            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'id', 'user_id', 'region_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
             'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
         ])
-        ->with(['media', 'categories:id,name,slug'])
+        ->with(['media', 'categories:id,name,slug', 'region:id,name,slug'])
         ->visible()
         ->inStock()
         ->orderBy('sales_count', 'desc')
@@ -64,10 +65,10 @@ Route::get('/', function () {
     // Products for grid section
     $products = \App\Models\Product::query()
         ->select([
-            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'id', 'user_id', 'region_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
             'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
         ])
-        ->with(['media', 'categories:id,name,slug'])
+        ->with(['media', 'categories:id,name,slug', 'region:id,name,slug'])
         ->visible()
         ->inStock()
         ->latest('published_at')
@@ -101,10 +102,10 @@ Route::get('/', function () {
     // Beers & Spirits products for separate carousel
     $beersSpirits = \App\Models\Product::query()
         ->select([
-            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'id', 'user_id', 'region_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
             'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
         ])
-        ->with(['media', 'categories:id,name,slug'])
+        ->with(['media', 'categories:id,name,slug', 'region:id,name,slug'])
         ->visible()
         ->inStock()
         ->whereHas('categories', function ($query) {
@@ -249,10 +250,10 @@ Route::get('/', function () {
 Route::get('/shop', function (Request $request) {
     $query = \App\Models\Product::query()
         ->select([
-            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'id', 'user_id', 'region_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
             'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
         ])
-        ->with(['media', 'categories:id,name,slug'])
+        ->with(['media', 'categories:id,name,slug', 'region:id,name,slug'])
         ->visible()
         ->inStock();
 
@@ -263,11 +264,9 @@ Route::get('/shop', function (Request $request) {
         });
     }
 
-    // Filter by region (categories like California, Washington)
+    // Filter by region
     if ($request->filled('region')) {
-        $query->whereHas('categories', function ($q) use ($request) {
-            $q->where('categories.name', 'like', '%' . $request->get('region') . '%');
-        });
+        $query->where('region_id', $request->get('region'));
     }
 
     // Filter by price range
@@ -329,19 +328,23 @@ Route::get('/shop', function (Request $request) {
         return $product;
     });
 
-    // Get all categories for filters
-    $categories = \App\Models\Category::query()
-        ->select('id', 'name', 'slug')
-        ->active()
-        ->ordered()
-        ->get();
+    // Get all categories for filters (cached for 10 minutes)
+    $categories = cache()->remember('shop_categories', 600, function () {
+        return \App\Models\Category::query()
+            ->select('id', 'name', 'slug')
+            ->active()
+            ->ordered()
+            ->get();
+    });
 
-    // Get regions (categories that are regions)
-    $regions = \App\Models\Category::query()
-        ->select('id', 'name', 'slug')
-        ->whereIn('name', ['California', 'Washington', 'Republic of Georgia'])
-        ->active()
-        ->get();
+    // Get regions for filters (cached for 10 minutes)
+    $regions = cache()->remember('shop_regions', 600, function () {
+        return \App\Models\Region::query()
+            ->select('id', 'name', 'slug')
+            ->active()
+            ->ordered()
+            ->get();
+    });
 
     // Get price range
     $priceRange = [
@@ -376,7 +379,7 @@ Route::get('/products/{product:slug}', function (Request $request, \App\Models\P
     $product->increment('views_count');
 
     // Load relationships
-    $product->load(['categories:id,name,slug', 'media', 'seller:id,name']);
+    $product->load(['categories:id,name,slug', 'region:id,name,slug', 'attributes', 'media', 'seller:id,name']);
 
     // Format product data
     $priceInKsh = $product->price / 100;
@@ -396,16 +399,21 @@ Route::get('/products/{product:slug}', function (Request $request, \App\Models\P
     $product->review_count = $product->review_count;
     $product->rating_distribution = $product->rating_distribution;
 
-    // Get related products (same categories, exclude current product)
+    // Get related products (same categories or region, exclude current product)
     $categoryIds = $product->categories->pluck('id');
     $relatedProducts = \App\Models\Product::query()
         ->select([
-            'id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'id', 'user_id', 'region_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
             'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
         ])
-        ->with(['media', 'categories:id,name,slug'])
-        ->whereHas('categories', function ($q) use ($categoryIds) {
-            $q->whereIn('categories.id', $categoryIds);
+        ->with(['media', 'categories:id,name,slug', 'region:id,name,slug'])
+        ->where(function ($q) use ($categoryIds, $product) {
+            $q->whereHas('categories', function ($q) use ($categoryIds) {
+                $q->whereIn('categories.id', $categoryIds);
+            });
+            if ($product->region_id) {
+                $q->orWhere('region_id', $product->region_id);
+            }
         })
         ->where('id', '!=', $product->id)
         ->visible()
@@ -466,6 +474,14 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
     Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
     Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+    // Regions (Product Regions)
+    Route::get('regions', [RegionController::class, 'index'])->name('regions.index');
+    Route::get('regions/create', [RegionController::class, 'create'])->name('regions.create');
+    Route::post('regions', [RegionController::class, 'store'])->name('regions.store');
+    Route::get('regions/{region}/edit', [RegionController::class, 'edit'])->name('regions.edit');
+    Route::put('regions/{region}', [RegionController::class, 'update'])->name('regions.update');
+    Route::delete('regions/{region}', [RegionController::class, 'destroy'])->name('regions.destroy');
 
     // Editor Media Upload
     Route::post('editor/upload', [EditorMediaController::class, 'upload'])->name('editor.upload');
@@ -600,6 +616,14 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
     Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
     Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
     Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+    // Regions (Product Regions)
+    Route::get('regions', [RegionController::class, 'index'])->name('regions.index');
+    Route::get('regions/create', [RegionController::class, 'create'])->name('regions.create');
+    Route::post('regions', [RegionController::class, 'store'])->name('regions.store');
+    Route::get('regions/{region}/edit', [RegionController::class, 'edit'])->name('regions.edit');
+    Route::put('regions/{region}', [RegionController::class, 'update'])->name('regions.update');
+    Route::delete('regions/{region}', [RegionController::class, 'destroy'])->name('regions.destroy');
 
     // Editor Media Upload
     Route::post('editor/upload', [EditorMediaController::class, 'upload'])->name('editor.upload');

@@ -7,6 +7,7 @@ use App\Http\Requests\Product\UpdateProductRequest;
 use App\Models\ModerationSetting;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\Region;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -105,8 +106,15 @@ class ProductController extends Controller
             ->ordered()
             ->get();
 
+        $regions = Region::query()
+            ->select('id', 'name')
+            ->active()
+            ->ordered()
+            ->get();
+
         return Inertia::render('dashboard/products/create', [
             'categories' => $categories,
+            'regions' => $regions,
         ]);
     }
 
@@ -149,6 +157,7 @@ class ProductController extends Controller
             'stock_alert_threshold' => $validated['stock_alert_threshold'] ?? 5,
             'sku' => $validated['sku'] ?? null,
             'status' => $validated['status'],
+            'region_id' => $validated['region_id'] ?? null,
             'moderation_status' => $moderationStatus,
             'published_at' => $publishedAt,
         ]);
@@ -156,6 +165,19 @@ class ProductController extends Controller
         // Sync categories
         if (!empty($validated['category_ids'])) {
             $product->categories()->sync($validated['category_ids']);
+        }
+
+        // Save product attributes (custom tabs)
+        if (!empty($validated['attributes'])) {
+            foreach ($validated['attributes'] as $index => $attribute) {
+                if (!empty($attribute['title']) && !empty($attribute['content'])) {
+                    $product->attributes()->create([
+                        'title' => $attribute['title'],
+                        'content' => $attribute['content'],
+                        'sort_order' => $index,
+                    ]);
+                }
+            }
         }
 
         // Handle images upload - first image is featured, rest are gallery
@@ -188,12 +210,7 @@ class ProductController extends Controller
      */
     public function show(Request $request, Product $product): Response
     {
-        // Ensure user owns this product
-        if ($product->user_id !== $request->user()->id) {
-            abort(403);
-        }
-
-        $product->load(['categories:id,name,slug', 'media', 'moderator:id,name', 'seller:id,name,username,avatar', 'seller.roles:id,name']);
+        $product->load(['categories:id,name,slug', 'media', 'moderator:id,name']);
 
         // Calculate total revenue from order items
         $totalRevenue = $product->orderItems()->sum('total');
@@ -230,12 +247,7 @@ class ProductController extends Controller
      */
     public function edit(Request $request, Product $product): Response
     {
-        // Ensure user owns this product
-        if ($product->user_id !== $request->user()->id) {
-            abort(403);
-        }
-
-        $product->load(['categories:id,name', 'media']);
+        $product->load(['categories:id,name', 'region:id,name', 'attributes', 'media']);
         $product->featured_image_url = $product->featured_image_url;
         $product->image_urls = $product->image_urls;
         $product->price_in_taka = $product->price_in_taka;
@@ -256,9 +268,16 @@ class ProductController extends Controller
             ->ordered()
             ->get();
 
+        $regions = Region::query()
+            ->select('id', 'name')
+            ->active()
+            ->ordered()
+            ->get();
+
         return Inertia::render('dashboard/products/edit', [
             'product' => $product,
             'categories' => $categories,
+            'regions' => $regions,
         ]);
     }
 
@@ -267,11 +286,6 @@ class ProductController extends Controller
      */
     public function update(UpdateProductRequest $request, Product $product): RedirectResponse
     {
-        // Ensure user owns this product
-        if ($product->user_id !== $request->user()->id) {
-            abort(403);
-        }
-
         $validated = $request->validated();
 
         // Generate unique slug if name changed
@@ -316,6 +330,7 @@ class ProductController extends Controller
             'stock_alert_threshold' => $validated['stock_alert_threshold'] ?? 5,
             'sku' => $validated['sku'] ?? null,
             'status' => $validated['status'],
+            'region_id' => $validated['region_id'] ?? null,
             'moderation_status' => $moderationStatus,
             'published_at' => $publishedAt,
         ]);
@@ -323,6 +338,21 @@ class ProductController extends Controller
         // Sync categories
         if (!empty($validated['category_ids'])) {
             $product->categories()->sync($validated['category_ids']);
+        }
+
+        // Update product attributes (custom tabs)
+        // Delete existing attributes and recreate
+        $product->attributes()->delete();
+        if (!empty($validated['attributes'])) {
+            foreach ($validated['attributes'] as $index => $attribute) {
+                if (!empty($attribute['title']) && !empty($attribute['content'])) {
+                    $product->attributes()->create([
+                        'title' => $attribute['title'],
+                        'content' => $attribute['content'],
+                        'sort_order' => $index,
+                    ]);
+                }
+            }
         }
 
         // Handle featured image removal
@@ -372,11 +402,6 @@ class ProductController extends Controller
      */
     public function destroy(Request $request, Product $product): RedirectResponse
     {
-        // Ensure user owns this product
-        if ($product->user_id !== $request->user()->id) {
-            abort(403);
-        }
-
         // Check if product has orders
         if ($product->orderItems()->exists()) {
             // Soft delete instead

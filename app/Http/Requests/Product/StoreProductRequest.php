@@ -29,8 +29,12 @@ class StoreProductRequest extends FormRequest
             'stock_alert_threshold' => ['nullable', 'integer', 'min:0', 'max:999'],
             'sku' => ['nullable', 'string', 'max:100'],
             'status' => ['required', 'in:draft,published'],
+            'region_id' => ['nullable', 'exists:regions,id'],
             'category_ids' => ['nullable', 'array'],
             'category_ids.*' => ['exists:categories,id'],
+            'attributes' => ['nullable', 'array'],
+            'attributes.*.title' => ['required_with:attributes.*', 'string', 'max:255'],
+            'attributes.*.content' => ['required_with:attributes.*', 'string'],
             'images' => ['nullable', 'array', 'max:10'],
             'images.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120'],
         ];

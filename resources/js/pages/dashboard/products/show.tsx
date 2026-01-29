@@ -40,13 +40,6 @@ interface Props {
     product: Product & {
         total_revenue?: number;
         formatted_total_revenue?: string;
-        seller?: {
-            id: number;
-            name: string;
-            username?: string;
-            avatar?: string;
-            roles?: { id: number; name: string }[];
-        };
     };
     reviews: PaginatedData<ReviewWithUser>;
 }
@@ -618,68 +611,6 @@ export default function ShowProduct({ product, reviews }: Props) {
                             </CardContent>
                         </Card>
 
-                        {/* Seller Card */}
-                        {product.seller && (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <User className="size-5" />
-                                        Seller
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-                                            {product.seller.avatar ? (
-                                                <img
-                                                    src={product.seller.avatar}
-                                                    alt={product.seller.name}
-                                                    className="size-full rounded-full object-cover"
-                                                />
-                                            ) : (
-                                                <User className="size-6 text-muted-foreground" />
-                                            )}
-                                        </div>
-                                        <div className="flex-1">
-                                            <p className="font-medium">
-                                                {product.seller.name}
-                                            </p>
-                                            {product.seller.username && (
-                                                <p className="text-sm text-muted-foreground">
-                                                    @{product.seller.username}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                    {product.seller.roles &&
-                                        product.seller.roles.length > 0 && (
-                                            <div className="mt-3 flex flex-wrap gap-1">
-                                                {product.seller.roles.map(
-                                                    (role) => (
-                                                        <Badge
-                                                            key={role.id}
-                                                            variant="outline"
-                                                        >
-                                                            {role.name}
-                                                        </Badge>
-                                                    ),
-                                                )}
-                                            </div>
-                                        )}
-                                    <Button
-                                        variant="outline"
-                                        className="mt-4 w-full"
-                                        asChild
-                                    >
-                                        <Link
-                                            href={`/dashboard/users/${product.seller.id}`}
-                                        >
-                                            View Seller Profile
-                                        </Link>
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        )}
                     </div>
                 </div>
             </div>
