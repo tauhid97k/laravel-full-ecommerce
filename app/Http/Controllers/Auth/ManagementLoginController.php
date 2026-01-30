@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -14,7 +15,7 @@ class ManagementLoginController extends Controller
     /**
      * Show the management login form.
      */
-    public function showLoginForm(Request $request): Response
+    public function showLoginForm(Request $request): Response|RedirectResponse
     {
         // If already authenticated with management role, redirect to dashboard
         if (Auth::check()) {
