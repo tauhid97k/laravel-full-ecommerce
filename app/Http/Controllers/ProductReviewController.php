@@ -16,13 +16,15 @@ class ProductReviewController extends Controller
     /**
      * Store a new product review.
      */
-    public function store(Request $request, Product $product): JsonResponse
+    public function store(Request $request, int $productId): JsonResponse
     {
-        // Check if product exists and is not deleted
-        if ($product->trashed()) {
+        // Manually find the product
+        $product = Product::find($productId);
+
+        if (!$product) {
             return response()->json([
                 'success' => false,
-                'message' => 'This product is no longer available.',
+                'message' => 'Product not found.',
             ], 404);
         }
 

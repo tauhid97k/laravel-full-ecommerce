@@ -413,7 +413,7 @@ Route::get('/api/search-suggestions', function (Request $request) {
 });
 
 // Product Reviews (public - requires auth)
-Route::post('/api/products/{product}/reviews', [ProductReviewController::class, 'store'])
+Route::post('/api/products/{productId}/reviews', [ProductReviewController::class, 'store'])
     ->name('products.reviews.store');
 
 // Public Product Show Page

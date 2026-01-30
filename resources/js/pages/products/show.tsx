@@ -279,7 +279,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                     {/* Product Info */}
                     <div className="space-y-6">
                         <div>
-                            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
+                            <h1 className="text-2xl md:text-3xl font-semibold text-[#262329] mb-3">
                                 {product.name}
                             </h1>
 
@@ -293,7 +293,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
 
                             {/* Price */}
                             <div className="mb-4">
-                                <span className="text-3xl font-bold text-gray-900">
+                                <span className="text-3xl font-bold text-[#A42062]">
                                     {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
                                 </span>
                                 {product.formatted_discounted_price && product.formatted_price && (
@@ -318,18 +318,18 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
 
                         {/* Quantity and Add to Cart */}
                         <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2 border border-gray-300 rounded-md">
+                            <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-full">
                                 <button
                                     onClick={handleDecrease}
                                     disabled={quantity <= 1}
-                                    className="p-2 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="px-2 py-3.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                     <Minus className="h-4 w-4" />
                                 </button>
                                 <span className="w-12 text-center font-medium">{quantity}</span>
                                 <button
                                     onClick={handleIncrease}
-                                    className="p-2 hover:bg-gray-100 transition-colors"
+                                    className="px-2 py-3.5 hover:bg-gray-100 transition-colors"
                                 >
                                     <Plus className="h-4 w-4" />
                                 </button>
@@ -338,7 +338,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                             <Button
                                 onClick={handleAddToCart}
                                 disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                                className="flex-1 bg-[#6D182F] hover:bg-[#5a1426] text-white font-semibold py-6 text-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex-1 max-w-[220px] rounded-full bg-[#6D182F] hover:bg-[#5a1426] text-white font-semibold py-6 text-lg disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <ShoppingCart className="h-5 w-5 mr-2" />
                                 {isAdding ? 'Adding...' : 'Add to Cart'}
@@ -348,7 +348,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                                 variant="outline"
                                 size="icon"
                                 onClick={() => setIsWishlisted(!isWishlisted)}
-                                className={`h-12 w-12 ${isWishlisted ? 'text-red-500' : ''}`}
+                                className={`h-12 w-12 rounded-full ${isWishlisted ? 'text-red-500' : ''}`}
                             >
                                 <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`} />
                             </Button>
