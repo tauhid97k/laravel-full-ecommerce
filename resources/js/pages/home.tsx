@@ -10,8 +10,18 @@ import { OurStorySection } from '@/components/frontend/home/our-story-section';
 import { CustomerTestimonialsSection } from '@/components/frontend/home/customer-testimonials-section';
 import { VisitOurShopsSection } from '@/components/frontend/home/visit-our-shops-section';
 import { UpcomingEventsSection } from '@/components/frontend/home/upcoming-events-section';
+import { OffersSection } from '@/components/frontend/home/offers-section';
 import { type Product } from '@/types/models';
 import type { CmsData } from '@/types/cms';
+
+interface OrderOffer {
+    id: number;
+    order_number: number;
+    discount_percentage: string;
+    title: string | null;
+    description: string | null;
+    color: string | null;
+}
 
 interface Event {
     id: number;
@@ -53,9 +63,11 @@ interface HomeProps {
     beersSpirits?: Product[];
     events?: Event[];
     testimonials?: Testimonial[];
+    offers?: OrderOffer[];
+    offersVisible?: boolean;
 }
 
-export default function Home({ bestSellers = [], products = [], beersSpirits = [], events = [], testimonials = [] }: HomeProps) {
+export default function Home({ bestSellers = [], products = [], beersSpirits = [], events = [], testimonials = [], offers = [], offersVisible = true }: HomeProps) {
     const { cms } = usePage<{ cms?: CmsData }>().props;
     const siteName = cms?.settings?.site_name || 'California Wines Kenya';
     const siteTagline = cms?.settings?.site_tagline || 'Premium Wines & Unforgettable Experiences';
@@ -70,6 +82,9 @@ export default function Home({ bestSellers = [], products = [], beersSpirits = [
                 />
             </Head>
             <HeroSection />
+            {offersVisible && offers.length > 0 && (
+                <OffersSection offers={offers} />
+            )}
             <FeaturesSection />
             {bestSellers.length > 0 && (
                 <ProductCarousel products={bestSellers} />

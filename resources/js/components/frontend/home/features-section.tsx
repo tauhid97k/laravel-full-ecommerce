@@ -1,72 +1,47 @@
-import { Gift, Percent, Truck, Wine } from 'lucide-react';
+import { Gift, Percent, Truck, Wine, Tag, Sparkles, Star, Heart, Clock, Zap, Award, ShoppingBag } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
-import type { CmsData } from '@/types/cms';
+import { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 
-const defaultOffers: OfferData[] = [
-    {
-        icon: 'Gift',
-        mainText: 'Buy 1 Get 2nd',
-        promoText: '50% Off',
-    },
-    {
-        icon: 'Truck',
-        mainText: 'Free Delivery',
-        promoText: 'Orders 5000+',
-    },
-    {
-        icon: 'Wine',
-        mainText: 'Unwind With Wine',
-        promoText: 'Fridays Ksh 550/Glass',
-    },
-    {
-        icon: 'Percent',
-        mainText: 'Get 5% OFF',
-        promoText: 'Your First Order',
-    },
-];
+interface HomepageOffer {
+    id: number;
+    icon: string;
+    main_text: string;
+    promo_text: string;
+    link: string | null;
+    sort_order: number;
+    is_active: boolean;
+}
 
 const iconMap: Record<string, LucideIcon> = {
     Gift,
     Truck,
     Wine,
     Percent,
+    Tag,
+    Sparkles,
+    Star,
+    Heart,
+    Clock,
+    Zap,
+    Award,
+    ShoppingBag,
 };
 
-interface OfferData {
-    icon?: string;
-    main_text?: string;
-    promo_text?: string;
-    mainText?: string;
-    promoText?: string;
-}
-
 export function FeaturesSection() {
-    const { cms } = usePage<{ cms?: CmsData }>().props;
-    const section = cms?.sections?.features;
+    const { homepageOffers } = usePage<{ homepageOffers?: HomepageOffer[] }>().props;
 
-    // Use CMS content or fallback to default
-    // Ensure offersData is always an array
-    let offersData: OfferData[] = defaultOffers;
-    if (section?.content) {
-        if (Array.isArray(section.content)) {
-            offersData = section.content as OfferData[];
-        } else if (typeof section.content === 'string') {
-            try {
-                const parsed = JSON.parse(section.content);
-                if (Array.isArray(parsed)) {
-                    offersData = parsed as OfferData[];
-                }
-            } catch (e) {
-                console.warn('Failed to parse features content:', e);
-            }
-        }
+    // If no offers, don't render the section
+    if (!homepageOffers || homepageOffers.length === 0) {
+        return null;
     }
 
-    const offers = offersData.map((offer: OfferData) => ({
-        icon: (offer.icon && iconMap[offer.icon]) || Gift,
-        mainText: offer.main_text || offer.mainText || '',
-        promoText: offer.promo_text || offer.promoText || '',
+    const offers = homepageOffers.map((offer) => ({
+        id: offer.id,
+        icon: iconMap[offer.icon] || Gift,
+        mainText: offer.main_text,
+        promoText: offer.promo_text,
+        link: offer.link,
     }));
     return (
         <section
@@ -77,25 +52,14 @@ export function FeaturesSection() {
         >
             <div className="container mx-auto px-4">
                 <div className="max-w-7xl mx-auto grid grid-cols-1 items-center justify-items-center gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-                    {offers.map((offer, index: number) => {
+                    {offers.map((offer) => {
                         const Icon = offer.icon;
-                        return (
-                            <div
-                                key={index}
-                                className="flex w-full justify-between items-center gap-3 px-4 py-3 md:px-5 md:py-4"
-                                style={{
-                                    borderRadius: '14px',
-                                    border: '1.5px solid rgba(255, 255, 255, 0.20)',
-                                    background: 'rgba(255, 255, 255, 0.10)',
-                                }}
-                            >
+                        const cardContent = (
+                            <>
                                 <div className="flex items-center gap-3">
-                                    {/* Icon */}
                                     <div className="flex-shrink-0">
                                         <Icon className="h-6 w-6 text-white md:h-7 md:w-7 lg:h-8 lg:w-8" />
                                     </div>
-
-                                    {/* Text Content */}
                                     <div className="flex flex-col">
                                         <span className="text-sm font-semibold whitespace-nowrap text-white md:text-base">
                                             {offer.mainText}
@@ -117,6 +81,32 @@ export function FeaturesSection() {
                                         fill="white"
                                     />
                                 </svg>
+                            </>
+                        );
+
+                        const cardClasses = "flex w-full justify-between items-center gap-3 px-4 py-3 md:px-5 md:py-4 transition-transform hover:scale-[1.02]";
+                        const cardStyles = {
+                            borderRadius: '14px',
+                            border: '1.5px solid rgba(255, 255, 255, 0.20)',
+                            background: 'rgba(255, 255, 255, 0.10)',
+                        };
+
+                        return offer.link ? (
+                            <Link
+                                key={offer.id}
+                                href={offer.link}
+                                className={cardClasses}
+                                style={cardStyles}
+                            >
+                                {cardContent}
+                            </Link>
+                        ) : (
+                            <div
+                                key={offer.id}
+                                className={cardClasses}
+                                style={cardStyles}
+                            >
+                                {cardContent}
                             </div>
                         );
                     })}

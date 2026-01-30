@@ -30,12 +30,22 @@ interface PaymentMethod {
     icon: string | null;
 }
 
+interface DiscountInfo {
+    order_number: number;
+    percentage: string;
+    title: string | null;
+    amount: number;
+    amount_in_ksh: number;
+    formatted_amount: string;
+}
+
 interface CheckoutProps {
     cart: {
         items: CartItem[];
         formatted_subtotal: string;
         shipping_label: string;
         formatted_total: string;
+        discount?: DiscountInfo | null;
     };
     paymentMethods: PaymentMethod[];
     user: {
@@ -223,8 +233,9 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
         }
     }, [data.shipping_method, data.city, data.state, subtotalInKsh]);
 
-    // Calculate total with dynamic shipping
-    const totalWithShipping = subtotalInKsh + (shippingChargeInCents / 100);
+    // Calculate total with dynamic shipping and discount
+    const discountAmountInKsh = cart.discount?.amount_in_ksh || 0;
+    const totalWithShipping = subtotalInKsh + (shippingChargeInCents / 100) - discountAmountInKsh;
     const formattedTotal = `KShs ${totalWithShipping.toFixed(2)}`;
 
     // Handle redirect if we got a redirect URL from the backend
@@ -794,8 +805,17 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                     <span>{cart.formatted_subtotal}</span>
                                 </div>
                                 <div className="flex justify-between text-gray-600">
-                                    <span>Discount:</span>
-                                    <span>KShs 0.00</span>
+                                    <span>
+                                        Discount:
+                                        {cart.discount && (
+                                            <span className="ml-1 text-xs text-green-600">
+                                                ({cart.discount.percentage}% off - {cart.discount.title || `Order #${cart.discount.order_number}`})
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className={cart.discount ? 'text-green-600 font-medium' : ''}>
+                                        {cart.discount ? `-${cart.discount.formatted_amount}` : 'KShs 0.00'}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between text-gray-600">
                                     <span>Shipping Charge:</span>

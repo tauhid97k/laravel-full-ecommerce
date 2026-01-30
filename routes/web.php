@@ -26,6 +26,8 @@ use App\Http\Controllers\Cms\MenuController;
 use App\Http\Controllers\Cms\FaqController;
 use App\Http\Controllers\Cms\SeoController;
 use App\Http\Controllers\Cms\CmsMediaController;
+use App\Http\Controllers\Admin\OrderDiscountController;
+use App\Http\Controllers\Admin\HomepageOfferController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -236,6 +238,28 @@ Route::get('/', function () {
         // Table doesn't exist yet, use empty collection
     }
 
+    // Get active order discounts/offers
+    $offers = [];
+    $offersVisible = true;
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('order_discounts')) {
+            $offers = \App\Models\OrderDiscount::active()->orderBy('order_number')->get();
+            $offersVisible = \App\Models\Cms\Setting::get('offers_section_visible', 'true') === 'true';
+        }
+    } catch (\Exception $e) {
+        // Table doesn't exist
+    }
+
+    // Get active homepage offers (banner section)
+    $homepageOffers = [];
+    try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('homepage_offers')) {
+            $homepageOffers = \App\Models\HomepageOffer::active()->ordered()->get();
+        }
+    } catch (\Exception $e) {
+        // Table doesn't exist
+    }
+
     return Inertia::render('home', [
         'canRegister' => Features::enabled(Features::registration()),
         'bestSellers' => $bestSellers,
@@ -243,6 +267,9 @@ Route::get('/', function () {
         'beersSpirits' => $beersSpirits,
         'events' => $events,
         'testimonials' => $testimonials,
+        'offers' => $offers,
+        'offersVisible' => $offersVisible,
+        'homepageOffers' => $homepageOffers,
     ]);
 })->name('home');
 
@@ -551,6 +578,25 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     Route::post('moderation/products/{product}/reject', [ModerationController::class, 'rejectProduct'])->name('moderation.products.reject');
     Route::post('moderation/settings', [ModerationController::class, 'updateSettings'])->name('moderation.settings.update');
 
+    // Order Discounts (Checkout Discounts by Order Number)
+    Route::prefix('order-discounts')->name('order-discounts.')->group(function () {
+        Route::get('/', [OrderDiscountController::class, 'index'])->name('index');
+        Route::post('/', [OrderDiscountController::class, 'store'])->name('store');
+        Route::put('/{orderDiscount}', [OrderDiscountController::class, 'update'])->name('update');
+        Route::delete('/{orderDiscount}', [OrderDiscountController::class, 'destroy'])->name('destroy');
+        Route::post('/toggle-visibility', [OrderDiscountController::class, 'toggleVisibility'])->name('toggle-visibility');
+    });
+
+    // Homepage Offers (Banner Section)
+    Route::prefix('homepage-offers')->name('homepage-offers.')->group(function () {
+        Route::get('/', [HomepageOfferController::class, 'index'])->name('index');
+        Route::post('/', [HomepageOfferController::class, 'store'])->name('store');
+        Route::put('/{homepageOffer}', [HomepageOfferController::class, 'update'])->name('update');
+        Route::delete('/{homepageOffer}', [HomepageOfferController::class, 'destroy'])->name('destroy');
+        Route::post('/{homepageOffer}/toggle', [HomepageOfferController::class, 'toggleStatus'])->name('toggle');
+        Route::post('/reorder', [HomepageOfferController::class, 'reorder'])->name('reorder');
+    });
+
     // Users
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::post('users', [UserController::class, 'store'])->name('users.store');
@@ -692,6 +738,25 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
     Route::post('moderation/products/{product}/approve', [ModerationController::class, 'approveProduct'])->name('moderation.products.approve');
     Route::post('moderation/products/{product}/reject', [ModerationController::class, 'rejectProduct'])->name('moderation.products.reject');
     Route::post('moderation/settings', [ModerationController::class, 'updateSettings'])->name('moderation.settings.update');
+
+    // Order Discounts (Checkout Discounts by Order Number)
+    Route::prefix('order-discounts')->name('order-discounts.')->group(function () {
+        Route::get('/', [OrderDiscountController::class, 'index'])->name('index');
+        Route::post('/', [OrderDiscountController::class, 'store'])->name('store');
+        Route::put('/{orderDiscount}', [OrderDiscountController::class, 'update'])->name('update');
+        Route::delete('/{orderDiscount}', [OrderDiscountController::class, 'destroy'])->name('destroy');
+        Route::post('/toggle-visibility', [OrderDiscountController::class, 'toggleVisibility'])->name('toggle-visibility');
+    });
+
+    // Homepage Offers (Banner Section)
+    Route::prefix('homepage-offers')->name('homepage-offers.')->group(function () {
+        Route::get('/', [HomepageOfferController::class, 'index'])->name('index');
+        Route::post('/', [HomepageOfferController::class, 'store'])->name('store');
+        Route::put('/{homepageOffer}', [HomepageOfferController::class, 'update'])->name('update');
+        Route::delete('/{homepageOffer}', [HomepageOfferController::class, 'destroy'])->name('destroy');
+        Route::post('/{homepageOffer}/toggle', [HomepageOfferController::class, 'toggleStatus'])->name('toggle');
+        Route::post('/reorder', [HomepageOfferController::class, 'reorder'])->name('reorder');
+    });
 
     // Users
     Route::get('users', [UserController::class, 'index'])->name('users.index');

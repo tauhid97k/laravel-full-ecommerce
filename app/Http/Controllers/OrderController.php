@@ -14,6 +14,7 @@ use App\Models\OrderItem;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\OrderDiscount;
 use App\Notifications\NewOrderPlaced;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -328,7 +329,38 @@ class OrderController extends Controller
         $shippingCharge = 30000; // 300 KShs in cents
         $shippingLabel = 'KShs ' . number_format($shippingCharge / 100, 2);
 
-        $totalInKsh = $subtotalInKsh + ($shippingCharge / 100);
+        // Calculate order-based discount
+        $discountData = null;
+        $discountAmount = 0;
+        $discountAmountInKsh = 0;
+
+        if ($user) {
+            // Get user's completed order count
+            $completedOrderCount = Order::where('user_id', $user->id)
+                ->whereNotIn('status', [OrderStatus::CANCELLED])
+                ->count();
+
+            // Next order number is current count + 1
+            $nextOrderNumber = $completedOrderCount + 1;
+
+            // Check if there's a discount for this order number
+            $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+
+            if ($discount) {
+                $discountAmount = $discount->calculateDiscount($cart->subtotal);
+                $discountAmountInKsh = $discountAmount / 100;
+                $discountData = [
+                    'order_number' => $nextOrderNumber,
+                    'percentage' => $discount->discount_percentage,
+                    'title' => $discount->title,
+                    'amount' => $discountAmount,
+                    'amount_in_ksh' => $discountAmountInKsh,
+                    'formatted_amount' => 'KShs ' . number_format($discountAmountInKsh, 2),
+                ];
+            }
+        }
+
+        $totalInKsh = $subtotalInKsh + ($shippingCharge / 100) - $discountAmountInKsh;
 
         // Get payment methods
         $paymentMethods = PaymentMethod::active()->ordered()->get();
@@ -342,6 +374,7 @@ class OrderController extends Controller
                 'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
                 'shipping_charge' => $shippingCharge, // In cents
                 'shipping_label' => $shippingLabel,
+                'discount' => $discountData,
                 'total' => $totalInKsh * 100, // In cents
                 'total_in_ksh' => $totalInKsh,
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
@@ -521,7 +554,19 @@ class OrderController extends Controller
                     $shippingCost = 99900; // Default countrywide charge: 999 in cents
                 }
 
-                $total = $subtotal + $shippingCost;
+                // Calculate order-based discount
+                $discountAmount = 0;
+                $completedOrderCount = Order::where('user_id', $user->id)
+                    ->whereNotIn('status', [OrderStatus::CANCELLED])
+                    ->count();
+                $nextOrderNumber = $completedOrderCount + 1;
+                $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+
+                if ($discount) {
+                    $discountAmount = $discount->calculateDiscount($subtotal);
+                }
+
+                $total = $subtotal + $shippingCost - $discountAmount;
                 $totalInKsh = $total / 100; // Convert to KShs
 
                 // Create order
@@ -530,6 +575,7 @@ class OrderController extends Controller
                     'seller_id' => $sellerId,
                     'subtotal' => $subtotal,
                     'shipping_cost' => $shippingCost,
+                    'discount_amount' => $discountAmount,
                     'total' => $total,
                     'status' => OrderStatus::PENDING,
                     'payment_status' => PaymentStatus::UNPAID,

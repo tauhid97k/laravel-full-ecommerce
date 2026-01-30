@@ -173,7 +173,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                     {/* Quantity Selector and Add to Cart */}
                     <div className="flex items-center gap-2 md:pt-2">
                         {/* Quantity Selector */}
-                        <div className="flex items-center border border-gray-300 rounded-full">
+                        <div className="flex items-center border border-gray-300 rounded-full overflow-hidden">
                             <button
                                 onClick={(e) => {
                                     e.preventDefault();
