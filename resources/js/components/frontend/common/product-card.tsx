@@ -217,7 +217,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                         <Button
                             onClick={handleAddToCart}
                             disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                            className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-[#6D182F] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-sm text-[#6D182F] font-semibold rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <ShoppingCart className="size-3 md:mr-0.5" />
                             <span className="hidden md:inline-block text-xs md:text-sm">{isAdding ? 'Adding...' : 'Add to Cart'}</span>

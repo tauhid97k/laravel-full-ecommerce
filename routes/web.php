@@ -412,6 +412,10 @@ Route::get('/api/search-suggestions', function (Request $request) {
     return response()->json($products);
 });
 
+// Product Reviews (public - requires auth)
+Route::post('/api/products/{product}/reviews', [ProductReviewController::class, 'store'])
+    ->name('products.reviews.store');
+
 // Public Product Show Page
 Route::get('/products/{product:slug}', function (Request $request, \App\Models\Product $product) {
     // Check if product is visible

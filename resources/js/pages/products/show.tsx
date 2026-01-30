@@ -1,12 +1,13 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import { type Product, type ProductReview } from '@/types/models';
+import { type SharedData } from '@/types';
 import { useState, useRef } from 'react';
-import { Minus, Plus, ShoppingCart, Heart, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Heart, ChevronLeft, ChevronRight, Star, X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Pagination from '@/components/ui/pagination';
 
@@ -54,10 +55,25 @@ function StarRating({ rating, size = 'md' }: { rating: number; size?: 'sm' | 'md
 }
 
 export default function ProductShow({ product, relatedProducts, reviews }: Props) {
+    const { auth } = usePage<SharedData>().props;
     const [quantity, setQuantity] = useState(1);
     const [isAdding, setIsAdding] = useState(false);
     const [isWishlisted, setIsWishlisted] = useState(false);
     const relatedProductsRef = useRef<HTMLDivElement>(null);
+
+    // Image gallery state
+    const allImages = [
+        product.featured_image_url,
+        ...(product.image_urls || [])
+    ].filter(Boolean) as string[];
+    const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+    // Review form state
+    const [showReviewForm, setShowReviewForm] = useState(false);
+    const [reviewRating, setReviewRating] = useState(0);
+    const [reviewText, setReviewText] = useState('');
+    const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+    const [hoverRating, setHoverRating] = useState(0);
 
     const handleDecrease = () => {
         if (quantity > 1) {
@@ -110,7 +126,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
             } else {
                 toast.error(data.message || 'Failed to add product to cart');
             }
-        } catch (error) {
+        } catch {
             toast.error('Failed to add product to cart. Please try again.');
         } finally {
             setIsAdding(false);
@@ -123,6 +139,61 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
         const currentScroll = relatedProductsRef.current.scrollLeft;
         const newScroll = direction === 'left' ? currentScroll - scrollAmount : currentScroll + scrollAmount;
         relatedProductsRef.current.scrollTo({ left: newScroll, behavior: 'smooth' });
+    };
+
+    const handleWriteReviewClick = () => {
+        if (!auth?.user) {
+            toast.error('Please login to write a review');
+            router.visit('/login');
+            return;
+        }
+        setShowReviewForm(true);
+    };
+
+    const handleSubmitReview = async () => {
+        if (reviewRating === 0) {
+            toast.error('Please select a rating');
+            return;
+        }
+
+        setIsSubmittingReview(true);
+
+        try {
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
+            const response = await fetch(`/api/products/${product.id}/reviews`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    rating: reviewRating,
+                    review: reviewText || null,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                toast.success(data.message || 'Review submitted successfully!');
+                setShowReviewForm(false);
+                setReviewRating(0);
+                setReviewText('');
+                // Refresh the page to show the new review
+                router.reload();
+            } else {
+                toast.error(data.message || 'Failed to submit review');
+            }
+        } catch {
+            toast.error('Failed to submit review. Please try again.');
+        } finally {
+            setIsSubmittingReview(false);
+        }
     };
 
     const origin = product.categories?.[0]?.name || 'California';
@@ -150,17 +221,57 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
             <div className="container mx-auto px-4 py-8">
                 {/* Product Header Section */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-                    {/* Product Image */}
-                    <div className="flex justify-center items-start">
-                        {product.featured_image_url ? (
-                            <img
-                                src={product.featured_image_url}
-                                alt={product.name}
-                                className="max-w-md w-full h-auto object-contain"
-                            />
-                        ) : (
-                            <div className="w-full h-96 bg-gray-100 flex items-center justify-center rounded-lg">
-                                <span className="text-gray-400">No Image</span>
+                    {/* Product Image Gallery */}
+                    <div className="flex flex-col gap-4">
+                        {/* Main Image */}
+                        <div className="flex justify-center items-center bg-white rounded-xl border p-4">
+                            {allImages.length > 0 ? (
+                                <img
+                                    src={allImages[selectedImageIndex]}
+                                    alt={product.name}
+                                    className="max-w-md w-full h-auto max-h-[400px] object-contain"
+                                />
+                            ) : (
+                                <div className="w-full h-96 bg-gray-100 flex items-center justify-center rounded-lg">
+                                    <span className="text-gray-400">No Image</span>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Thumbnail Slider */}
+                        {allImages.length > 1 && (
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => setSelectedImageIndex(prev => prev > 0 ? prev - 1 : allImages.length - 1)}
+                                    className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors flex-shrink-0"
+                                >
+                                    <ChevronLeft className="h-5 w-5 text-gray-600" />
+                                </button>
+                                <div className="flex gap-2 overflow-x-auto scrollbar-hide py-2 flex-1 justify-center">
+                                    {allImages.map((image, index) => (
+                                        <button
+                                            key={index}
+                                            onClick={() => setSelectedImageIndex(index)}
+                                            className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
+                                                selectedImageIndex === index
+                                                    ? 'border-[#6D182F] ring-2 ring-[#6D182F]/20'
+                                                    : 'border-gray-200 hover:border-gray-300'
+                                            }`}
+                                        >
+                                            <img
+                                                src={image}
+                                                alt={`${product.name} ${index + 1}`}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+                                <button
+                                    onClick={() => setSelectedImageIndex(prev => prev < allImages.length - 1 ? prev + 1 : 0)}
+                                    className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors flex-shrink-0"
+                                >
+                                    <ChevronRight className="h-5 w-5 text-gray-600" />
+                                </button>
                             </div>
                         )}
                     </div>
@@ -287,12 +398,12 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
 
                 {/* Product Information Tabs */}
                 {(product.description || (product.attributes && product.attributes.length > 0)) && (
-                    <div className="mb-12">
-                        <Tabs defaultValue="description" className="w-full">
-                            <TabsList className="w-full justify-start border-b rounded-none h-auto p-0 bg-transparent">
+                    <div className="mb-12 !bg-white/80 border shadow rounded-xl">
+                        <Tabs defaultValue="description" className="w-full p-3">
+                            <TabsList className="w-full justify-start rounded-none h-auto border-b-2 border-primary p-0 bg-white">
                                 <TabsTrigger
                                     value="description"
-                                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#6D182F] data-[state=active]:text-[#6D182F] px-6 py-3"
+                                    className="rounded-none max-w-[200px] border-b-2 border-transparent data-[state=active]:bg-primary data-[state=active]:text-white x-6 py-3"
                                 >
                                     Description
                                 </TabsTrigger>
@@ -300,13 +411,13 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                                     <TabsTrigger
                                         key={attr.id}
                                         value={`attr-${attr.id}`}
-                                        className="rounded-none border-b-2 border-transparent data-[state=active]:border-[#6D182F] data-[state=active]:text-[#6D182F] px-6 py-3"
+                                        className="rounded-none max-w-[200px] border-b-2 border-transparent data-[state=active]:bg-primary data-[state=active]:text-white px-6 py-3"
                                     >
                                         {attr.title}
                                     </TabsTrigger>
                                 ))}
                             </TabsList>
-                            <TabsContent value="description" className="pt-6">
+                            <TabsContent value="description" className="pt-2 pb-5">
                                 {product.description ? (
                                     <div
                                         className="prose max-w-none text-gray-600 leading-relaxed"
@@ -317,7 +428,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                                 )}
                             </TabsContent>
                             {product.attributes?.map((attr) => (
-                                <TabsContent key={attr.id} value={`attr-${attr.id}`} className="pt-6">
+                                <TabsContent key={attr.id} value={`attr-${attr.id}`} className="pt-2 pb-5">
                                     <div
                                         className="prose max-w-none text-gray-600 leading-relaxed"
                                         dangerouslySetInnerHTML={{ __html: attr.content }}
@@ -331,7 +442,7 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                 {/* Related Products Section */}
                 {relatedProducts.length > 0 && (
                     <div className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">Related Products</h2>
+                        <h2 className="text-2xl md:text-[50px] font-bold text-gray-900 mb-6 md:mb-10 text-center">Related Products</h2>
                         <div className="relative">
                             <Button
                                 variant="ghost"
@@ -373,8 +484,8 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                 )}
 
                 {/* Customer Reviews Section */}
-                <div className="mb-12">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">Customer Reviews</h2>
+                <div className="mb-12 p-8 bg-white rounded-2xl">
+                    <h2 className="text-2xl md:text-[50px] font-bold text-gray-900 mb-6">Customer Reviews</h2>
 
                     {/* Overall Rating Summary */}
                     <div className="bg-gray-50 rounded-lg p-6 mb-8">
@@ -412,12 +523,114 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                         </div>
                     </div>
 
-                    {/* Write Review Button */}
+                    {/* Write Review Section */}
                     <div className="mb-6">
-                        <p className="text-gray-700 mb-3">Please review this product</p>
-                        <Button variant="outline" className="border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white">
-                            Write a review
-                        </Button>
+                        {!showReviewForm ? (
+                            <div>
+                                <p className="text-gray-700 mb-3">Please review this product</p>
+                                <Button
+                                    variant="outline"
+                                    className="border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white"
+                                    onClick={handleWriteReviewClick}
+                                >
+                                    Write a review
+                                </Button>
+                            </div>
+                        ) : (
+                            <div className="bg-gray-50 rounded-lg p-6 border">
+                                <div className="flex items-center justify-between mb-4">
+                                    <h3 className="text-lg font-semibold text-gray-900">Write Your Review</h3>
+                                    <button
+                                        onClick={() => {
+                                            setShowReviewForm(false);
+                                            setReviewRating(0);
+                                            setReviewText('');
+                                        }}
+                                        className="text-gray-400 hover:text-gray-600"
+                                    >
+                                        <X className="h-5 w-5" />
+                                    </button>
+                                </div>
+
+                                {/* Star Rating Selector */}
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Your Rating <span className="text-red-500">*</span>
+                                    </label>
+                                    <div className="flex items-center gap-1">
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                            <button
+                                                key={star}
+                                                type="button"
+                                                onClick={() => setReviewRating(star)}
+                                                onMouseEnter={() => setHoverRating(star)}
+                                                onMouseLeave={() => setHoverRating(0)}
+                                                className="p-1 transition-transform hover:scale-110"
+                                            >
+                                                <Star
+                                                    className={`h-8 w-8 ${
+                                                        star <= (hoverRating || reviewRating)
+                                                            ? 'fill-yellow-400 text-yellow-400'
+                                                            : 'text-gray-300'
+                                                    }`}
+                                                />
+                                            </button>
+                                        ))}
+                                        {reviewRating > 0 && (
+                                            <span className="ml-2 text-sm text-gray-600">
+                                                {reviewRating === 1 && 'Poor'}
+                                                {reviewRating === 2 && 'Fair'}
+                                                {reviewRating === 3 && 'Good'}
+                                                {reviewRating === 4 && 'Very Good'}
+                                                {reviewRating === 5 && 'Excellent'}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Review Text */}
+                                <div className="mb-4">
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Your Review (Optional)
+                                    </label>
+                                    <Textarea
+                                        value={reviewText}
+                                        onChange={(e) => setReviewText(e.target.value)}
+                                        placeholder="Share your experience with this product..."
+                                        rows={4}
+                                        className="w-full"
+                                    />
+                                </div>
+
+                                {/* Submit Button */}
+                                <div className="flex items-center gap-3">
+                                    <Button
+                                        onClick={handleSubmitReview}
+                                        disabled={isSubmittingReview || reviewRating === 0}
+                                        className="bg-[#6D182F] hover:bg-[#6D182F]/90 text-white"
+                                    >
+                                        {isSubmittingReview ? (
+                                            <>
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                Submitting...
+                                            </>
+                                        ) : (
+                                            'Submit Review'
+                                        )}
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => {
+                                            setShowReviewForm(false);
+                                            setReviewRating(0);
+                                            setReviewText('');
+                                        }}
+                                    >
+                                        Cancel
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Reviews List */}
@@ -482,7 +695,11 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
                     ) : (
                         <div className="text-center py-12">
                             <p className="text-gray-600 mb-4">No reviews yet. Be the first to review this product!</p>
-                            <Button variant="outline" className="border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white">
+                            <Button
+                                variant="outline"
+                                className="border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white"
+                                onClick={handleWriteReviewClick}
+                            >
                                 Write a review
                             </Button>
                         </div>
