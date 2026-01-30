@@ -173,7 +173,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                     {/* Quantity Selector and Add to Cart */}
                     <div className="flex items-center gap-2 md:pt-2">
                         {/* Quantity Selector */}
-                        <div className="flex items-center border border-gray-300 rounded-md">
+                        <div className="flex items-center border border-gray-300 rounded-full">
                             <button
                                 onClick={(e) => {
                                     e.preventDefault();
@@ -181,7 +181,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                                     handleDecrease();
                                 }}
                                 disabled={quantity <= 1}
-                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-1.5 py-2 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 <Minus className="h-4 w-4" />
                             </button>
@@ -207,7 +207,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                                     handleIncrease();
                                 }}
                                 disabled={quantity >= (product.stock_count || 99)}
-                                className="p-1.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-1.5 py-2 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 <Plus className="h-4 w-4" />
                             </button>
@@ -217,7 +217,7 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                         <Button
                             onClick={handleAddToCart}
                             disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                            className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-sm text-[#6D182F] font-semibold rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-sm text-[#6D182F] font-bold rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <ShoppingCart className="size-3 md:mr-0.5" />
                             <span className="hidden md:inline-block text-xs md:text-sm">{isAdding ? 'Adding...' : 'Add to Cart'}</span>
