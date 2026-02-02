@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Middleware;
 use App\Services\CmsService;
 
@@ -50,7 +51,7 @@ class HandleInertiaRequests extends Middleware
         try {
             $cmsData = CmsService::getCmsData();
         } catch (\Exception $e) {
-            \Log::warning('Failed to load CMS data: ' . $e->getMessage());
+            Log::warning('Failed to load CMS data: ' . $e->getMessage());
             $cmsData = [
                 'settings' => [],
                 'sections' => [],
@@ -66,7 +67,7 @@ class HandleInertiaRequests extends Middleware
                 $seoData = CmsService::getSeoData($currentRoute);
             }
         } catch (\Exception $e) {
-            \Log::warning('Failed to load SEO data: ' . $e->getMessage());
+            Log::warning('Failed to load SEO data: ' . $e->getMessage());
         }
 
         return [

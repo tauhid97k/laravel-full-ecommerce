@@ -8,6 +8,7 @@ use App\Models\Cms\Section;
 use App\Models\Cms\Faq;
 use App\Models\Cms\PageSeo;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class CmsService
 {
@@ -26,7 +27,7 @@ class CmsService
             });
         } catch (\Exception $e) {
             // If tables don't exist yet, return empty data
-            \Log::warning('CMS data not available: ' . $e->getMessage());
+            Log::warning('CMS data not available: ' . $e->getMessage());
             return [
                 'settings' => [],
                 'sections' => [],

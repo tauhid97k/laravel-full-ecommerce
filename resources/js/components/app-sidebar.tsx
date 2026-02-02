@@ -150,6 +150,11 @@ export function AppSidebar() {
                         href: '/dashboard/cms/seo',
                         icon: Search,
                     },
+                    {
+                        title: 'Legal Pages',
+                        href: '/dashboard/cms/legal-pages',
+                        icon: FileText,
+                    },
                 ],
             },
         ],

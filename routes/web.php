@@ -25,6 +25,7 @@ use App\Http\Controllers\Cms\SectionController;
 use App\Http\Controllers\Cms\FaqController;
 use App\Http\Controllers\Cms\SeoController;
 use App\Http\Controllers\Cms\CmsMediaController;
+use App\Http\Controllers\Cms\LegalPageController;
 use App\Http\Controllers\Admin\OrderDiscountController;
 use App\Http\Controllers\Admin\HomepageOfferController;
 use Illuminate\Support\Facades\Route;
@@ -867,6 +868,11 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
         Route::get('seo', [SeoController::class, 'index'])->name('seo.index');
         Route::get('seo/{pageIdentifier}/edit', [SeoController::class, 'edit'])->name('seo.edit');
         Route::put('seo/{pageIdentifier}', [SeoController::class, 'update'])->name('seo.update');
+
+        // Legal Pages
+        Route::get('legal-pages', [LegalPageController::class, 'index'])->name('legal-pages.index');
+        Route::get('legal-pages/{slug}/edit', [LegalPageController::class, 'edit'])->name('legal-pages.edit');
+        Route::put('legal-pages/{slug}', [LegalPageController::class, 'update'])->name('legal-pages.update');
     });
 });
 
@@ -1026,16 +1032,56 @@ Route::post('/contact', function (Request $request) {
 })->name('contact.submit');
 
 Route::get('/terms', function () {
-    return Inertia::render('terms');
+    $page = \App\Models\Cms\Page::findBySlug('terms-and-conditions');
+    return Inertia::render('legal-page', [
+        'page' => $page ? [
+            'title' => $page->title,
+            'content' => $page->content,
+            'is_active' => $page->is_active,
+            'updated_at' => $page->updated_at?->format('F d, Y'),
+        ] : null,
+        'pageType' => 'terms',
+    ]);
 })->name('terms');
 
 Route::get('/privacy', function () {
-    return Inertia::render('privacy');
+    $page = \App\Models\Cms\Page::findBySlug('privacy-policy');
+    return Inertia::render('legal-page', [
+        'page' => $page ? [
+            'title' => $page->title,
+            'content' => $page->content,
+            'is_active' => $page->is_active,
+            'updated_at' => $page->updated_at?->format('F d, Y'),
+        ] : null,
+        'pageType' => 'privacy',
+    ]);
 })->name('privacy');
 
 Route::get('/refund', function () {
-    return Inertia::render('refund');
+    $page = \App\Models\Cms\Page::findBySlug('returns-and-refunds');
+    return Inertia::render('legal-page', [
+        'page' => $page ? [
+            'title' => $page->title,
+            'content' => $page->content,
+            'is_active' => $page->is_active,
+            'updated_at' => $page->updated_at?->format('F d, Y'),
+        ] : null,
+        'pageType' => 'refund',
+    ]);
 })->name('refund');
+
+Route::get('/delivery', function () {
+    $page = \App\Models\Cms\Page::findBySlug('delivery-info');
+    return Inertia::render('legal-page', [
+        'page' => $page ? [
+            'title' => $page->title,
+            'content' => $page->content,
+            'is_active' => $page->is_active,
+            'updated_at' => $page->updated_at?->format('F d, Y'),
+        ] : null,
+        'pageType' => 'delivery',
+    ]);
+})->name('delivery');
 
 // Public API: Get testimonials
 Route::get('/api/testimonials', [TestimonialController::class, 'index'])->name('api.testimonials');
