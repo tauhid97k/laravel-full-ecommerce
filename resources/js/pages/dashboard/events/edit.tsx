@@ -16,6 +16,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Upload } from 'lucide-react';
 import { useState } from 'react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { toast } from 'sonner';
 
 interface Event {
@@ -60,6 +61,7 @@ export default function EditEvent({ event }: Props) {
     const [featuredImagePreview, setFeaturedImagePreview] = useState<string | null>(
         event.featured_image_url || null
     );
+    const [processing, setProcessing] = useState(false);
 
     const form = useForm({
         title: event.title,
@@ -116,16 +118,22 @@ export default function EditEvent({ event }: Props) {
 
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.put(`/dashboard/events/${event.id}`, {
+        setProcessing(true);
+        router.post(`/dashboard/events/${event.id}`, {
+            ...form.data,
+            _method: 'PUT',
+        } as Record<string, FormDataConvertible>, {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Event updated successfully');
                 router.visit('/dashboard/events');
             },
             onError: (errors) => {
+                form.setError(errors as Record<string, string>);
                 console.error('Form errors:', errors);
                 toast.error('Failed to update event. Please check the form.');
             },
+            onFinish: () => setProcessing(false),
         });
     };
 
@@ -146,7 +154,7 @@ export default function EditEvent({ event }: Props) {
                 </div>
 
                 <form onSubmit={onSubmit}>
-                    <FieldSet disabled={form.processing}>
+                    <FieldSet disabled={processing}>
                         <div className="flex flex-col gap-6">
                             {/* Basic Information */}
                             <Card>
@@ -555,16 +563,16 @@ export default function EditEvent({ event }: Props) {
                                     type="button"
                                     variant="outline"
                                     asChild
-                                    disabled={form.processing}
+                                    disabled={processing}
                                 >
                                     <Link href="/dashboard/events">Cancel</Link>
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={form.processing}
+                                    disabled={processing}
                                     className="bg-[#6D182F] hover:bg-[#5a1426]"
                                 >
-                                    {form.processing ? 'Updating...' : 'Update Event'}
+                                    {processing ? 'Updating...' : 'Update Event'}
                                 </Button>
                             </div>
                         </div>
