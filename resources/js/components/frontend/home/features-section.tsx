@@ -33,7 +33,14 @@ export function FeaturesSection() {
             }}
         >
             <div className="container mx-auto px-4">
-                <div className="grid grid-cols-1 items-center justify-items-center gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+                <div
+                    className="grid gap-3 lg:gap-8 items-center justify-items-center grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+                    style={homepageOffers.length < 4 ? {
+                        maxWidth: `${homepageOffers.length * 320}px`,
+                        margin: '0 auto',
+                        gridTemplateColumns: `repeat(${homepageOffers.length}, minmax(0, 1fr))`
+                    } : undefined}
+                >
                     {homepageOffers.map((offer) => {
                         const Icon = getIconComponent(offer.icon);
                         return (
