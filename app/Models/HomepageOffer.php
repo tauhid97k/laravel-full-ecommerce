@@ -11,9 +11,12 @@ class HomepageOffer extends Model
 
     protected $fillable = [
         'icon',
+        'offer_type',
+        'discount_percent',
+        'order_number',
+        'min_order_amount',
         'main_text',
         'promo_text',
-        'link',
         'sort_order',
         'is_active',
     ];
@@ -21,7 +24,38 @@ class HomepageOffer extends Model
     protected $casts = [
         'is_active' => 'boolean',
         'sort_order' => 'integer',
+        'discount_percent' => 'integer',
+        'order_number' => 'integer',
+        'min_order_amount' => 'decimal:2',
     ];
+
+    const TYPE_DISCOUNT = 'discount';
+    const TYPE_DELIVERY = 'delivery';
+    const TYPE_PROMO = 'promo';
+
+    /**
+     * Get active discount offer for a specific order number
+     */
+    public static function getDiscountForOrder(int $orderNumber): ?self
+    {
+        return self::active()
+            ->where('offer_type', self::TYPE_DISCOUNT)
+            ->where('order_number', $orderNumber)
+            ->first();
+    }
+
+    /**
+     * Get free delivery threshold from active delivery offer
+     */
+    public static function getFreeDeliveryThreshold(): ?float
+    {
+        $offer = self::active()
+            ->where('offer_type', self::TYPE_DELIVERY)
+            ->whereNotNull('min_order_amount')
+            ->first();
+
+        return $offer?->min_order_amount;
+    }
 
     /**
      * Available icons for offers

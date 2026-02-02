@@ -31,7 +31,6 @@ import {
     BookOpen,
     Globe,
     MapPin,
-    Percent,
     Gift,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -105,11 +104,6 @@ export function AppSidebar() {
                 title: 'Transactions',
                 href: '/dashboard/transactions',
                 icon: Banknote,
-            },
-            {
-                title: 'Order Discounts',
-                href: '/dashboard/order-discounts',
-                icon: Percent,
             },
             {
                 title: 'Homepage Offers',

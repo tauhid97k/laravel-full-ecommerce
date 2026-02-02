@@ -25,32 +25,16 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { IconPickerDialog } from '@/components/icon-picker-dialog';
 import {
     Plus,
     Edit,
     Trash2,
     Gift,
-    Truck,
-    Wine,
-    Percent,
-    Tag,
-    Sparkles,
-    Star,
-    Heart,
-    Clock,
-    Zap,
-    Award,
-    ShoppingBag,
     GripVertical,
     ArrowLeft,
 } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
@@ -59,44 +43,39 @@ import type { LucideIcon } from 'lucide-react';
 interface HomepageOffer {
     id: number;
     icon: string;
+    offer_type: 'discount' | 'delivery' | 'promo';
+    discount_percent: number | null;
+    order_number: number | null;
+    min_order_amount: number | null;
     main_text: string;
     promo_text: string;
-    link: string | null;
     sort_order: number;
     is_active: boolean;
 }
 
 interface Props {
     offers: HomepageOffer[];
-    availableIcons: Record<string, string>;
     canCreateMore: boolean;
 }
 
-const iconMap: Record<string, LucideIcon> = {
-    Gift,
-    Truck,
-    Wine,
-    Percent,
-    Tag,
-    Sparkles,
-    Star,
-    Heart,
-    Clock,
-    Zap,
-    Award,
-    ShoppingBag,
+const getIconComponent = (iconName: string): LucideIcon => {
+    const icons = LucideIcons as unknown as Record<string, LucideIcon>;
+    return icons[iconName] || Gift;
 };
 
-export default function HomepageOffersIndex({ offers, availableIcons, canCreateMore }: Props) {
+export default function HomepageOffersIndex({ offers, canCreateMore }: Props) {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [editingOffer, setEditingOffer] = useState<HomepageOffer | null>(null);
     const [deleteId, setDeleteId] = useState<number | null>(null);
 
     const { data, setData, post, put, processing, errors, reset } = useForm({
         icon: 'Gift',
+        offer_type: 'promo' as 'discount' | 'delivery' | 'promo',
+        discount_percent: '' as string | number,
+        order_number: '' as string | number,
+        min_order_amount: '' as string | number,
         main_text: '',
         promo_text: '',
-        link: '',
         is_active: true,
     });
 
@@ -158,9 +137,12 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
     const openEditDialog = (offer: HomepageOffer) => {
         setData({
             icon: offer.icon,
+            offer_type: offer.offer_type,
+            discount_percent: offer.discount_percent ?? '',
+            order_number: offer.order_number ?? '',
+            min_order_amount: offer.min_order_amount ?? '',
             main_text: offer.main_text,
             promo_text: offer.promo_text,
-            link: offer.link || '',
             is_active: offer.is_active,
         });
         setEditingOffer(offer);
@@ -177,7 +159,7 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
     };
 
     const renderIcon = (iconName: string, className: string = 'h-6 w-6') => {
-        const IconComponent = iconMap[iconName] || Gift;
+        const IconComponent = getIconComponent(iconName);
         return <IconComponent className={className} />;
     };
 
@@ -221,29 +203,73 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                             <form onSubmit={handleCreate}>
                                 <div className="grid gap-4 py-4">
                                     <div className="grid gap-2">
-                                        <Label htmlFor="icon">Icon</Label>
-                                        <Select
-                                            value={data.icon}
-                                            onValueChange={(value) => setData('icon', value)}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select icon" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {Object.entries(availableIcons).map(([key, label]) => (
-                                                    <SelectItem key={key} value={key}>
-                                                        <div className="flex items-center gap-2">
-                                                            {renderIcon(key, 'h-4 w-4')}
-                                                            <span>{label}</span>
-                                                        </div>
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        <Label>Icon</Label>
+                                        <div className="flex items-center gap-2">
+                                            <IconPickerDialog
+                                                value={data.icon}
+                                                onChange={(iconName) => setData('icon', iconName)}
+                                                title="Select Offer Icon"
+                                                description="Choose an icon for this offer"
+                                            />
+                                            <span className="text-sm text-muted-foreground">{data.icon}</span>
+                                        </div>
                                         {errors.icon && <p className="text-sm text-red-500">{errors.icon}</p>}
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="main_text">Main Text</Label>
+                                        <Label htmlFor="offer_type">Offer Type</Label>
+                                        <select
+                                            id="offer_type"
+                                            value={data.offer_type}
+                                            onChange={(e) => setData('offer_type', e.target.value as 'discount' | 'delivery' | 'promo')}
+                                            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                        >
+                                            <option value="promo">Promo (Display Only)</option>
+                                            <option value="discount">Order Discount</option>
+                                            <option value="delivery">Free Delivery</option>
+                                        </select>
+                                    </div>
+                                    {data.offer_type === 'discount' && (
+                                        <>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="discount_percent">Discount Percent (%)</Label>
+                                                <Input
+                                                    id="discount_percent"
+                                                    type="number"
+                                                    min="1"
+                                                    max="100"
+                                                    value={data.discount_percent}
+                                                    onChange={(e) => setData('discount_percent', e.target.value ? parseInt(e.target.value) : '')}
+                                                    placeholder="e.g., 5"
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="order_number">Apply to Order # (1 = first order)</Label>
+                                                <Input
+                                                    id="order_number"
+                                                    type="number"
+                                                    min="1"
+                                                    value={data.order_number}
+                                                    onChange={(e) => setData('order_number', e.target.value ? parseInt(e.target.value) : '')}
+                                                    placeholder="e.g., 1"
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+                                    {data.offer_type === 'delivery' && (
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="min_order_amount">Min Order for Free Delivery</Label>
+                                            <Input
+                                                id="min_order_amount"
+                                                type="number"
+                                                min="0"
+                                                value={data.min_order_amount}
+                                                onChange={(e) => setData('min_order_amount', e.target.value ? parseFloat(e.target.value) : '')}
+                                                placeholder="e.g., 5000"
+                                            />
+                                        </div>
+                                    )}
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="main_text">Offer Name <span className="text-muted-foreground text-xs">(white text)</span></Label>
                                         <Input
                                             id="main_text"
                                             value={data.main_text}
@@ -253,7 +279,7 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                                         {errors.main_text && <p className="text-sm text-red-500">{errors.main_text}</p>}
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="promo_text">Promo Text</Label>
+                                        <Label htmlFor="promo_text">Offer Description <span className="text-muted-foreground text-xs">(yellow text)</span></Label>
                                         <Input
                                             id="promo_text"
                                             value={data.promo_text}
@@ -261,16 +287,6 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                                             placeholder="e.g., 50% Off"
                                         />
                                         {errors.promo_text && <p className="text-sm text-red-500">{errors.promo_text}</p>}
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="link">Link (optional)</Label>
-                                        <Input
-                                            id="link"
-                                            value={data.link}
-                                            onChange={(e) => setData('link', e.target.value)}
-                                            placeholder="e.g., /shop?discount=true"
-                                        />
-                                        {errors.link && <p className="text-sm text-red-500">{errors.link}</p>}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Switch
@@ -318,7 +334,7 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                                             </div>
                                             <div>
                                                 <CardTitle className="text-lg">{offer.main_text}</CardTitle>
-                                                <CardDescription className="text-[#FFD862] font-semibold">
+                                                <CardDescription className="text-amber-500 font-semibold">
                                                     {offer.promo_text}
                                                 </CardDescription>
                                             </div>
@@ -333,9 +349,6 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                             <GripVertical className="h-4 w-4" />
                                             <span>Order: {offer.sort_order}</span>
-                                            {offer.link && (
-                                                <span className="ml-2">• Link: {offer.link}</span>
-                                            )}
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <Switch
@@ -398,7 +411,7 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                                     {offers.filter(o => o.is_active).map((offer) => (
                                         <div
                                             key={offer.id}
-                                            className="flex items-center justify-between gap-3 rounded-xl border border-white/20 bg-white/10 px-4 py-3"
+                                            className="flex items-center justify-between gap-3 px-4 py-3"
                                         >
                                             <div className="flex items-center gap-3">
                                                 <div className="text-white">
@@ -446,28 +459,72 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                     <form onSubmit={handleUpdate}>
                         <div className="grid gap-4 py-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="edit_icon">Icon</Label>
-                                <Select
-                                    value={data.icon}
-                                    onValueChange={(value) => setData('icon', value)}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select icon" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {Object.entries(availableIcons).map(([key, label]) => (
-                                            <SelectItem key={key} value={key}>
-                                                <div className="flex items-center gap-2">
-                                                    {renderIcon(key, 'h-4 w-4')}
-                                                    <span>{label}</span>
-                                                </div>
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Label>Icon</Label>
+                                <div className="flex items-center gap-2">
+                                    <IconPickerDialog
+                                        value={data.icon}
+                                        onChange={(iconName) => setData('icon', iconName)}
+                                        title="Select Offer Icon"
+                                        description="Choose an icon for this offer"
+                                    />
+                                    <span className="text-sm text-muted-foreground">{data.icon}</span>
+                                </div>
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="edit_main_text">Main Text</Label>
+                                <Label htmlFor="edit_offer_type">Offer Type</Label>
+                                <select
+                                    id="edit_offer_type"
+                                    value={data.offer_type}
+                                    onChange={(e) => setData('offer_type', e.target.value as 'discount' | 'delivery' | 'promo')}
+                                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                >
+                                    <option value="promo">Promo (Display Only)</option>
+                                    <option value="discount">Order Discount</option>
+                                    <option value="delivery">Free Delivery</option>
+                                </select>
+                            </div>
+                            {data.offer_type === 'discount' && (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="edit_discount_percent">Discount Percent (%)</Label>
+                                        <Input
+                                            id="edit_discount_percent"
+                                            type="number"
+                                            min="1"
+                                            max="100"
+                                            value={data.discount_percent}
+                                            onChange={(e) => setData('discount_percent', e.target.value ? parseInt(e.target.value) : '')}
+                                            placeholder="e.g., 5"
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="edit_order_number">Apply to Order # (1 = first order)</Label>
+                                        <Input
+                                            id="edit_order_number"
+                                            type="number"
+                                            min="1"
+                                            value={data.order_number}
+                                            onChange={(e) => setData('order_number', e.target.value ? parseInt(e.target.value) : '')}
+                                            placeholder="e.g., 1"
+                                        />
+                                    </div>
+                                </>
+                            )}
+                            {data.offer_type === 'delivery' && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="edit_min_order_amount">Min Order for Free Delivery</Label>
+                                    <Input
+                                        id="edit_min_order_amount"
+                                        type="number"
+                                        min="0"
+                                        value={data.min_order_amount}
+                                        onChange={(e) => setData('min_order_amount', e.target.value ? parseFloat(e.target.value) : '')}
+                                        placeholder="e.g., 5000"
+                                    />
+                                </div>
+                            )}
+                            <div className="grid gap-2">
+                                <Label htmlFor="edit_main_text">Offer Name <span className="text-muted-foreground text-xs">(white text)</span></Label>
                                 <Input
                                     id="edit_main_text"
                                     value={data.main_text}
@@ -476,21 +533,12 @@ export default function HomepageOffersIndex({ offers, availableIcons, canCreateM
                                 />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="edit_promo_text">Promo Text</Label>
+                                <Label htmlFor="edit_promo_text">Offer Description <span className="text-muted-foreground text-xs">(yellow text)</span></Label>
                                 <Input
                                     id="edit_promo_text"
                                     value={data.promo_text}
                                     onChange={(e) => setData('promo_text', e.target.value)}
                                     placeholder="e.g., 50% Off"
-                                />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="edit_link">Link (optional)</Label>
-                                <Input
-                                    id="edit_link"
-                                    value={data.link}
-                                    onChange={(e) => setData('link', e.target.value)}
-                                    placeholder="e.g., /shop?discount=true"
                                 />
                             </div>
                             <div className="flex items-center gap-2">

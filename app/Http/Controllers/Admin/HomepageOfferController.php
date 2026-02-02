@@ -12,7 +12,7 @@ class HomepageOfferController extends Controller
     public function index()
     {
         $offers = HomepageOffer::ordered()->get();
-        
+
         return Inertia::render('dashboard/homepage-offers/index', [
             'offers' => $offers,
             'availableIcons' => HomepageOffer::$availableIcons,
@@ -28,9 +28,12 @@ class HomepageOfferController extends Controller
 
         $validated = $request->validate([
             'icon' => 'required|string|max:50',
+            'offer_type' => 'required|in:discount,delivery,promo',
+            'discount_percent' => 'nullable|integer|min:1|max:100',
+            'order_number' => 'nullable|integer|min:1',
+            'min_order_amount' => 'nullable|numeric|min:0',
             'main_text' => 'required|string|max:100',
             'promo_text' => 'required|string|max:100',
-            'link' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer',
             'is_active' => 'boolean',
         ]);
@@ -47,9 +50,12 @@ class HomepageOfferController extends Controller
     {
         $validated = $request->validate([
             'icon' => 'required|string|max:50',
+            'offer_type' => 'required|in:discount,delivery,promo',
+            'discount_percent' => 'nullable|integer|min:1|max:100',
+            'order_number' => 'nullable|integer|min:1',
+            'min_order_amount' => 'nullable|numeric|min:0',
             'main_text' => 'required|string|max:100',
             'promo_text' => 'required|string|max:100',
-            'link' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer',
             'is_active' => 'boolean',
         ]);

@@ -15,6 +15,7 @@ use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\OrderDiscount;
+use App\Models\HomepageOffer;
 use App\Notifications\NewOrderPlaced;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -324,10 +325,20 @@ class OrderController extends Controller
             ];
         });
 
-        // Calculate default shipping - fixed at 300 KShs
+        // Calculate subtotal
         $subtotalInKsh = $cart->subtotal / 100;
-        $shippingCharge = 30000; // 300 KShs in cents
-        $shippingLabel = 'KShs ' . number_format($shippingCharge / 100, 2);
+
+        // Calculate shipping - check for free delivery threshold from HomepageOffer
+        $defaultShipping = 30000; // 300 KShs in cents
+        $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
+
+        if ($freeDeliveryThreshold && $subtotalInKsh >= $freeDeliveryThreshold) {
+            $shippingCharge = 0;
+            $shippingLabel = 'Free Delivery';
+        } else {
+            $shippingCharge = $defaultShipping;
+            $shippingLabel = 'KShs ' . number_format($shippingCharge / 100, 2);
+        }
 
         // Calculate order-based discount
         $discountData = null;
@@ -343,20 +354,36 @@ class OrderController extends Controller
             // Next order number is current count + 1
             $nextOrderNumber = $completedOrderCount + 1;
 
-            // Check if there's a discount for this order number
-            $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+            // Check if there's a discount from HomepageOffer
+            $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
 
-            if ($discount) {
-                $discountAmount = $discount->calculateDiscount($cart->subtotal);
+            if ($homepageDiscount) {
+                $discountAmount = ($cart->subtotal * $homepageDiscount->discount_percent) / 100;
                 $discountAmountInKsh = $discountAmount / 100;
                 $discountData = [
                     'order_number' => $nextOrderNumber,
-                    'percentage' => $discount->discount_percentage,
-                    'title' => $discount->title,
+                    'percentage' => $homepageDiscount->discount_percent,
+                    'title' => $homepageDiscount->main_text,
                     'amount' => $discountAmount,
                     'amount_in_ksh' => $discountAmountInKsh,
                     'formatted_amount' => 'KShs ' . number_format($discountAmountInKsh, 2),
                 ];
+            } else {
+                // Fallback to OrderDiscount if no HomepageOffer discount
+                $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+
+                if ($discount) {
+                    $discountAmount = $discount->calculateDiscount($cart->subtotal);
+                    $discountAmountInKsh = $discountAmount / 100;
+                    $discountData = [
+                        'order_number' => $nextOrderNumber,
+                        'percentage' => $discount->discount_percentage,
+                        'title' => $discount->title,
+                        'amount' => $discountAmount,
+                        'amount_in_ksh' => $discountAmountInKsh,
+                        'formatted_amount' => 'KShs ' . number_format($discountAmountInKsh, 2),
+                    ];
+                }
             }
         }
 
@@ -554,16 +581,29 @@ class OrderController extends Controller
                     $shippingCost = 99900; // Default countrywide charge: 999 in cents
                 }
 
+                // Check for free delivery from HomepageOffer
+                $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
+                if ($freeDeliveryThreshold && ($subtotal / 100) >= $freeDeliveryThreshold) {
+                    $shippingCost = 0;
+                }
+
                 // Calculate order-based discount
                 $discountAmount = 0;
                 $completedOrderCount = Order::where('user_id', $user->id)
                     ->whereNotIn('status', [OrderStatus::CANCELLED])
                     ->count();
                 $nextOrderNumber = $completedOrderCount + 1;
-                $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
 
-                if ($discount) {
-                    $discountAmount = $discount->calculateDiscount($subtotal);
+                // Check HomepageOffer discount first
+                $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
+                if ($homepageDiscount) {
+                    $discountAmount = ($subtotal * $homepageDiscount->discount_percent) / 100;
+                } else {
+                    // Fallback to OrderDiscount
+                    $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+                    if ($discount) {
+                        $discountAmount = $discount->calculateDiscount($subtotal);
+                    }
                 }
 
                 $total = $subtotal + $shippingCost - $discountAmount;

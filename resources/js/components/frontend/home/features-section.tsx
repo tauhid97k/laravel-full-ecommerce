@@ -1,6 +1,6 @@
-import { Gift, Percent, Truck, Wine, Tag, Sparkles, Star, Heart, Clock, Zap, Award, ShoppingBag } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
+import { Gift } from 'lucide-react';
 import { usePage } from '@inertiajs/react';
-import { Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 
 interface HomepageOffer {
@@ -8,24 +8,13 @@ interface HomepageOffer {
     icon: string;
     main_text: string;
     promo_text: string;
-    link: string | null;
     sort_order: number;
     is_active: boolean;
 }
 
-const iconMap: Record<string, LucideIcon> = {
-    Gift,
-    Truck,
-    Wine,
-    Percent,
-    Tag,
-    Sparkles,
-    Star,
-    Heart,
-    Clock,
-    Zap,
-    Award,
-    ShoppingBag,
+const getIconComponent = (iconName: string): LucideIcon => {
+    const icons = LucideIcons as unknown as Record<string, LucideIcon>;
+    return icons[iconName] || Gift;
 };
 
 export function FeaturesSection() {
@@ -36,13 +25,6 @@ export function FeaturesSection() {
         return null;
     }
 
-    const offers = homepageOffers.map((offer) => ({
-        id: offer.id,
-        icon: iconMap[offer.icon] || Gift,
-        mainText: offer.main_text,
-        promoText: offer.promo_text,
-        link: offer.link,
-    }));
     return (
         <section
             className="py-6 md:py-8 lg:py-10"
@@ -52,20 +34,23 @@ export function FeaturesSection() {
         >
             <div className="container mx-auto px-4">
                 <div className="max-w-7xl mx-auto grid grid-cols-1 items-center justify-items-center gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-                    {offers.map((offer) => {
-                        const Icon = offer.icon;
-                        const cardContent = (
-                            <>
+                    {homepageOffers.map((offer) => {
+                        const Icon = getIconComponent(offer.icon);
+                        return (
+                            <div
+                                key={offer.id}
+                                className="flex w-full justify-between items-center gap-3 px-4 py-3 md:px-5 md:py-4"
+                            >
                                 <div className="flex items-center gap-3">
                                     <div className="flex-shrink-0">
                                         <Icon className="h-6 w-6 text-white md:h-7 md:w-7 lg:h-8 lg:w-8" />
                                     </div>
                                     <div className="flex flex-col">
                                         <span className="text-sm font-semibold whitespace-nowrap text-white md:text-base">
-                                            {offer.mainText}
+                                            {offer.main_text}
                                         </span>
                                         <span className="text-xs font-bold text-[#FFD862] md:text-sm">
-                                            {offer.promoText}
+                                            {offer.promo_text}
                                         </span>
                                     </div>
                                 </div>
@@ -81,32 +66,6 @@ export function FeaturesSection() {
                                         fill="white"
                                     />
                                 </svg>
-                            </>
-                        );
-
-                        const cardClasses = "flex w-full justify-between items-center gap-3 px-4 py-3 md:px-5 md:py-4 transition-transform hover:scale-[1.02]";
-                        const cardStyles = {
-                            borderRadius: '14px',
-                            border: '1.5px solid rgba(255, 255, 255, 0.20)',
-                            background: 'rgba(255, 255, 255, 0.10)',
-                        };
-
-                        return offer.link ? (
-                            <Link
-                                key={offer.id}
-                                href={offer.link}
-                                className={cardClasses}
-                                style={cardStyles}
-                            >
-                                {cardContent}
-                            </Link>
-                        ) : (
-                            <div
-                                key={offer.id}
-                                className={cardClasses}
-                                style={cardStyles}
-                            >
-                                {cardContent}
                             </div>
                         );
                     })}
