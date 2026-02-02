@@ -73,16 +73,18 @@ class Blog extends Model
         if ($this->featured_image) {
             return asset('storage/' . $this->featured_image);
         }
-        
+
         return null;
     }
 
     /**
-     * Check if blog is published
+     * Check if blog is published (status is published, has published_at, and published_at is not in the future)
      */
     public function isPublished(): bool
     {
-        return $this->status === 'published' && $this->published_at !== null;
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->lte(now());
     }
 
     /**

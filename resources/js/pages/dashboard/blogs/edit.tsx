@@ -25,8 +25,9 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { ArrowLeft, Upload, X } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import slugify from 'slugify';
 
@@ -60,6 +61,7 @@ export default function EditBlog({ blog }: Props) {
     const [featuredImagePreview, setFeaturedImagePreview] = useState<string | null>(
         blog.featured_image_url || null
     );
+    const [processing, setProcessing] = useState(false);
 
     const form = useForm<{
         title: string;
@@ -117,16 +119,22 @@ export default function EditBlog({ blog }: Props) {
 
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.put(`/dashboard/blogs/${blog.id}`, {
+        setProcessing(true);
+        router.post(`/dashboard/blogs/${blog.id}`, {
+            ...form.data,
+            _method: 'PUT',
+        } as Record<string, FormDataConvertible>, {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Blog updated successfully');
                 router.visit('/dashboard/blogs');
             },
             onError: (errors) => {
+                form.setError(errors as Record<string, string>);
                 console.error('Form errors:', errors);
                 toast.error('Failed to update blog. Please check the form.');
             },
+            onFinish: () => setProcessing(false),
         });
     };
 
@@ -147,7 +155,7 @@ export default function EditBlog({ blog }: Props) {
                 </div>
 
                 <form onSubmit={onSubmit}>
-                    <FieldSet disabled={form.processing}>
+                    <FieldSet disabled={processing}>
                         <div className="flex flex-col gap-6">
                             {/* Basic Information */}
                             <Card>
@@ -417,16 +425,16 @@ export default function EditBlog({ blog }: Props) {
                                     type="button"
                                     variant="outline"
                                     asChild
-                                    disabled={form.processing}
+                                    disabled={processing}
                                 >
                                     <Link href="/dashboard/blogs">Cancel</Link>
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={form.processing}
+                                    disabled={processing}
                                     className="bg-[#6D182F] hover:bg-[#5a1426]"
                                 >
-                                    {form.processing ? 'Updating...' : 'Update Blog'}
+                                    {processing ? 'Updating...' : 'Update Blog'}
                                 </Button>
                             </div>
                         </div>

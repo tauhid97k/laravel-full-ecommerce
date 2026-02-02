@@ -44,7 +44,7 @@ class BlogController extends Controller
             })
             ->orderBy('published_at', 'desc')
             ->orderBy('created_at', 'desc') // Secondary sort for blogs with same published_at
-            ->paginate($request->get('per_page', 12))
+            ->paginate($request->get('per_page', 10))
             ->withQueryString();
 
         // Transform blogs with computed attributes
@@ -55,23 +55,12 @@ class BlogController extends Controller
             return $blog;
         });
 
-        // Get current page blog IDs to exclude from sidebar
-        $currentPageBlogIds = $blogs->pluck('id')->toArray();
-        
-        // Get recent blogs for sidebar (last 2-3 months, excluding current page blogs)
-        $recentBlogsQuery = Blog::query()
-            ->select(['id', 'title', 'slug', 'featured_image', 'published_at', 'views_count'])
+        // Get recent blogs for sidebar (latest 3 published blogs)
+        $recentBlogs = Blog::query()
+            ->select(['id', 'title', 'slug', 'excerpt', 'featured_image', 'published_at', 'views_count'])
             ->published()
-            ->where('published_at', '>=', now()->subMonths(3)); // Last 3 months
-        
-        // Only exclude current page blogs if there are any
-        if (!empty($currentPageBlogIds)) {
-            $recentBlogsQuery->whereNotIn('id', $currentPageBlogIds);
-        }
-        
-        $recentBlogs = $recentBlogsQuery
             ->orderBy('published_at', 'desc')
-            ->limit(5) // Show top 5 from last 3 months
+            ->limit(3)
             ->get()
             ->map(function ($blog) {
                 $blog->featured_image_url = $blog->featured_image_url;
@@ -79,26 +68,34 @@ class BlogController extends Controller
                 return $blog;
             });
 
-        // Get most viewed blogs for sidebar (at least 4-5 blogs)
-        $mostViewedBlogsQuery = Blog::query()
+        // Get most viewed blogs for sidebar
+        $mostViewedBlogs = Blog::query()
             ->select(['id', 'title', 'slug', 'featured_image', 'published_at', 'views_count'])
             ->published()
-            ->where('views_count', '>', 0); // Only blogs with views
-        
-        // Only exclude current page blogs if there are any
-        if (!empty($currentPageBlogIds)) {
-            $mostViewedBlogsQuery->whereNotIn('id', $currentPageBlogIds);
-        }
-        
-        $mostViewedBlogs = $mostViewedBlogsQuery
+            ->where('views_count', '>', 0)
             ->orderBy('views_count', 'desc')
-            ->limit(5) // Show top 5 most viewed
+            ->limit(3)
             ->get()
             ->map(function ($blog) {
                 $blog->featured_image_url = $blog->featured_image_url;
                 $blog->published_date = $blog->published_at ? $blog->published_at->format('M d, Y') : null;
                 return $blog;
             });
+
+        // If no most viewed blogs, fallback to latest 3 published blogs
+        if ($mostViewedBlogs->isEmpty()) {
+            $mostViewedBlogs = Blog::query()
+                ->select(['id', 'title', 'slug', 'featured_image', 'published_at', 'views_count'])
+                ->published()
+                ->orderBy('published_at', 'desc')
+                ->limit(3)
+                ->get()
+                ->map(function ($blog) {
+                    $blog->featured_image_url = $blog->featured_image_url;
+                    $blog->published_date = $blog->published_at ? $blog->published_at->format('M d, Y') : null;
+                    return $blog;
+                });
+        }
 
         // Get all authors for filter
         $authors = \App\Models\User::query()
@@ -264,21 +261,10 @@ class BlogController extends Controller
             $featuredImagePath = $request->file('featured_image')->store('blogs/featured', 'public');
         }
 
-        // Handle published_at
+        // Handle published_at - simply use now() when publishing
         $publishedAt = null;
         if ($validated['status'] === 'published') {
-            if (isset($validated['published_at']) && !empty($validated['published_at'])) {
-                // Parse the datetime-local value (format: Y-m-d\TH:i)
-                $publishedAt = \Carbon\Carbon::parse($validated['published_at']);
-                // If published_at is in the future, allow scheduling
-                // If it's in the past, set to now() to ensure it shows immediately
-                if ($publishedAt->isPast()) {
-                    $publishedAt = now();
-                }
-            } else {
-                // Default to current date and time if not provided (immediate publishing)
-                $publishedAt = now();
-            }
+            $publishedAt = now();
         }
 
         $blog = Blog::create([
@@ -289,7 +275,7 @@ class BlogController extends Controller
             'content' => $validated['content'],
             'featured_image' => $featuredImagePath,
             'status' => $validated['status'],
-            'is_featured' => $validated['is_featured'] ?? false,
+            'is_featured' => $request->boolean('is_featured'),
             'published_at' => $publishedAt,
             'meta_title' => $validated['meta_title'] ?? null,
             'meta_description' => $validated['meta_description'] ?? null,
@@ -306,9 +292,11 @@ class BlogController extends Controller
     public function edit(Blog $blog): Response
     {
         $user = request()->user();
+        $user->load('roles');
 
-        // Check if user owns this blog
-        if ($blog->user_id !== $user->id) {
+        // Check if user is admin/manager or owns this blog
+        $isAdmin = $user->hasAnyRole(['SUPER', 'ADMIN', 'MANAGER']);
+        if (!$isAdmin && $blog->user_id !== $user->id) {
             abort(403);
         }
 
@@ -326,9 +314,11 @@ class BlogController extends Controller
     public function update(UpdateBlogRequest $request, Blog $blog): RedirectResponse
     {
         $user = $request->user();
+        $user->load('roles');
 
-        // Check if user owns this blog
-        if ($blog->user_id !== $user->id) {
+        // Check if user is admin/manager or owns this blog
+        $isAdmin = $user->hasAnyRole(['SUPER', 'ADMIN', 'MANAGER']);
+        if (!$isAdmin && $blog->user_id !== $user->id) {
             abort(403);
         }
 
@@ -346,25 +336,15 @@ class BlogController extends Controller
             unset($validated['featured_image']);
         }
 
-        // Handle published_at
+        // Handle published_at - simply use now() when publishing
         if ($validated['status'] === 'published') {
-            if (isset($validated['published_at']) && !empty($validated['published_at'])) {
-                // Parse the datetime-local value (format: Y-m-d\TH:i)
-                $publishedAt = \Carbon\Carbon::parse($validated['published_at']);
-                // If published_at is in the past, set to now() to ensure it shows immediately
-                // If it's in the future, allow scheduling
-                if ($publishedAt->isPast()) {
-                    $publishedAt = now();
-                }
-                $validated['published_at'] = $publishedAt;
-            } else {
-                // Keep existing published_at or set to now if not set (immediate publishing)
-                $validated['published_at'] = $blog->published_at ?? now();
-            }
+            $validated['published_at'] = $blog->published_at ?? now();
         } else {
-            // Clear published_at if status is not published
             $validated['published_at'] = null;
         }
+
+        // Handle is_featured boolean conversion
+        $validated['is_featured'] = $request->boolean('is_featured');
 
         $blog->update($validated);
 
@@ -378,9 +358,11 @@ class BlogController extends Controller
     public function destroy(Blog $blog): RedirectResponse
     {
         $user = request()->user();
+        $user->load('roles');
 
-        // Check if user owns this blog
-        if ($blog->user_id !== $user->id) {
+        // Check if user is admin/manager or owns this blog
+        $isAdmin = $user->hasAnyRole(['SUPER', 'ADMIN', 'MANAGER']);
+        if (!$isAdmin && $blog->user_id !== $user->id) {
             abort(403);
         }
 

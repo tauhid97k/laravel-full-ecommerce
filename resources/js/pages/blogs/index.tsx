@@ -75,7 +75,7 @@ export default function BlogsIndex({ blogs, recentBlogs, mostViewedBlogs, author
         if (filters.featured === 'true') params.featured = 'true';
         if (selectedAuthor) params.author = selectedAuthor;
         if (selectedDateRange) params.date_from = selectedDateRange;
-        
+
         router.get('/blogs', params, {
             preserveState: false,
             preserveScroll: true,
@@ -328,32 +328,45 @@ export default function BlogsIndex({ blogs, recentBlogs, mostViewedBlogs, author
                                         Recent Blogs
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent>
+                                <CardContent className="p-0">
                                     {recentBlogs.length > 0 ? (
-                                        <div className="space-y-4">
+                                        <div className="divide-y divide-gray-100">
                                             {recentBlogs.map((blog) => (
                                                 <Link
                                                     key={blog.id}
                                                     href={`/blogs/${blog.slug}`}
-                                                    className="block group hover:bg-gray-50 p-3 rounded-lg transition-colors"
+                                                    className="block group hover:bg-gray-50 transition-colors"
                                                 >
-                                                    <div className="flex gap-3">
+                                                    <div className="p-4">
                                                         {blog.featured_image_url && (
-                                                            <img
-                                                                src={blog.featured_image_url}
-                                                                alt={blog.title}
-                                                                className="w-16 h-16 object-cover rounded flex-shrink-0"
-                                                            />
+                                                            <div className="relative h-32 w-full mb-3 rounded-lg overflow-hidden">
+                                                                <img
+                                                                    src={blog.featured_image_url}
+                                                                    alt={blog.title}
+                                                                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                                />
+                                                            </div>
                                                         )}
-                                                        <div className="flex-1 min-w-0">
-                                                            <h4 className="font-semibold text-sm text-gray-900 group-hover:text-[#6D182F] line-clamp-2 mb-1">
-                                                                {blog.title}
-                                                            </h4>
+                                                        <h4 className="font-semibold text-sm text-gray-900 group-hover:text-[#6D182F] line-clamp-2 mb-2">
+                                                            {blog.title}
+                                                        </h4>
+                                                        {blog.excerpt && (
+                                                            <p className="text-xs text-gray-600 line-clamp-2 mb-2">
+                                                                {blog.excerpt}
+                                                            </p>
+                                                        )}
+                                                        <div className="flex items-center gap-3 text-xs text-gray-500">
                                                             {blog.published_date && (
-                                                                <p className="text-xs text-gray-500 flex items-center gap-1">
+                                                                <span className="flex items-center gap-1">
                                                                     <Calendar className="h-3 w-3" />
                                                                     {blog.published_date}
-                                                                </p>
+                                                                </span>
+                                                            )}
+                                                            {blog.views_count !== undefined && blog.views_count > 0 && (
+                                                                <span className="flex items-center gap-1">
+                                                                    <Eye className="h-3 w-3" />
+                                                                    {blog.views_count}
+                                                                </span>
                                                             )}
                                                         </div>
                                                     </div>
@@ -361,7 +374,7 @@ export default function BlogsIndex({ blogs, recentBlogs, mostViewedBlogs, author
                                             ))}
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-gray-500 text-center py-4">
+                                        <p className="text-sm text-gray-500 text-center py-4 px-4">
                                             No recent blogs available
                                         </p>
                                     )}

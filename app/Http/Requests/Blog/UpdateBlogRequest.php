@@ -35,7 +35,7 @@ class UpdateBlogRequest extends FormRequest
             'content' => ['required', 'string'],
             'featured_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
             'status' => ['required', 'in:draft,published,archived'],
-            'is_featured' => ['boolean'],
+            'is_featured' => ['nullable'],
             'published_at' => ['nullable', 'date'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
