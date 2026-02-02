@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Cms\Setting;
 use App\Models\Cms\Page;
 use App\Models\Cms\Section;
-use App\Models\Cms\Menu;
 use App\Models\Cms\Faq;
 use App\Models\Cms\PageSeo;
 use Illuminate\Support\Facades\Cache;
@@ -21,7 +20,6 @@ class CmsService
             return Cache::remember('cms_data', 3600, function () {
                 return [
                     'settings' => self::getSettings(),
-                    'menus' => self::getMenus(),
                     'sections' => self::getSections(),
                     'faqs' => self::getFaqs(),
                 ];
@@ -31,7 +29,6 @@ class CmsService
             \Log::warning('CMS data not available: ' . $e->getMessage());
             return [
                 'settings' => [],
-                'menus' => [],
                 'sections' => [],
                 'faqs' => [],
             ];
@@ -60,53 +57,6 @@ class CmsService
     public static function getSettingsByGroup(string $group): array
     {
         return Setting::getByGroup($group);
-    }
-
-    /**
-     * Get all menus with items
-     */
-    public static function getMenus(): array
-    {
-        $menus = Menu::where('is_active', true)
-            ->with(['items' => function ($query) {
-                $query->whereNull('parent_id')
-                    ->where('is_active', true)
-                    ->with('children')
-                    ->orderBy('sort_order');
-            }])
-            ->get();
-
-        $result = [];
-        foreach ($menus as $menu) {
-            $result[$menu->location] = [
-                'name' => $menu->name,
-                'items' => self::formatMenuItems($menu->items),
-            ];
-        }
-
-        return $result;
-    }
-
-    /**
-     * Format menu items recursively
-     */
-    private static function formatMenuItems($items): array
-    {
-        return $items->map(function ($item) {
-            $formatted = [
-                'id' => $item->id,
-                'label' => $item->label,
-                'url' => $item->final_url,
-                'icon' => $item->icon,
-                'open_in_new_tab' => $item->open_in_new_tab,
-            ];
-
-            if ($item->children->count() > 0) {
-                $formatted['children'] = self::formatMenuItems($item->children);
-            }
-
-            return $formatted;
-        })->toArray();
     }
 
     /**

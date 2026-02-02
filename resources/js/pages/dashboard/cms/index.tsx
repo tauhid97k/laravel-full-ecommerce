@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
     Settings,
-    Menu,
     HelpCircle,
     Search,
     ArrowRight,
@@ -17,7 +16,6 @@ import {
 interface CmsStats {
     sections: number;
     faqs: number;
-    menus: number;
     seoPages: number;
 }
 
@@ -41,14 +39,6 @@ const cmsFeatures = [
         href: '/dashboard/cms/sections',
         color: 'bg-purple-500',
         features: ['Hero Banners', 'Feature Sections', 'Content Blocks', 'Call-to-Actions'],
-    },
-    {
-        title: 'Navigation Menus',
-        description: 'Create and organize navigation menus for header, footer, and mobile',
-        icon: Menu,
-        href: '/dashboard/cms/menus',
-        color: 'bg-green-500',
-        features: ['Header Navigation', 'Footer Links', 'Mobile Menu', 'Dropdown Menus'],
     },
     {
         title: 'FAQs',
@@ -108,17 +98,6 @@ export default function CmsIndex({ stats }: Props) {
                                     <p className="text-sm text-muted-foreground">FAQs</p>
                                 </div>
                                 <HelpCircle className="h-8 w-8 text-amber-500" />
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-gradient-to-br from-green-50 to-white dark:from-green-950/20 dark:to-background border-green-200 dark:border-green-800">
-                        <CardContent className="pt-6">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-2xl font-bold">{stats?.menus || 0}</p>
-                                    <p className="text-sm text-muted-foreground">Menus</p>
-                                </div>
-                                <Menu className="h-8 w-8 text-green-500" />
                             </div>
                         </CardContent>
                     </Card>

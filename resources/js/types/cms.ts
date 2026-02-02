@@ -38,15 +38,6 @@ export interface CmsSettings {
     [key: string]: string | undefined;
 }
 
-export interface CmsMenuItem {
-    id: number;
-    label: string;
-    url: string;
-    icon?: string;
-    open_in_new_tab?: boolean;
-    children?: CmsMenuItem[];
-}
-
 export interface CmsFaq {
     id: number;
     question: string;
@@ -57,6 +48,5 @@ export interface CmsFaq {
 export interface CmsData {
     settings: CmsSettings;
     sections: CmsSections;
-    menus?: Record<string, { name: string; items: CmsMenuItem[] }>;
     faqs?: CmsFaq[];
 }

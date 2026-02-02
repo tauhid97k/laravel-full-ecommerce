@@ -24,7 +24,6 @@ import {
     User,
     Settings,
     FileText,
-    Menu,
     HelpCircle,
     Search,
     Calendar,
@@ -140,11 +139,6 @@ export function AppSidebar() {
                         title: 'Sections',
                         href: '/dashboard/cms/sections',
                         icon: FileText,
-                    },
-                    {
-                        title: 'Menus',
-                        href: '/dashboard/cms/menus',
-                        icon: Menu,
                     },
                     {
                         title: 'FAQs',

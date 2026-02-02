@@ -40,7 +40,7 @@ class HandleInertiaRequests extends Middleware
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
         $user = $request->user();
-        
+
         // Load roles if user is authenticated
         if ($user) {
             $user->load('roles');
@@ -53,12 +53,11 @@ class HandleInertiaRequests extends Middleware
             \Log::warning('Failed to load CMS data: ' . $e->getMessage());
             $cmsData = [
                 'settings' => [],
-                'menus' => [],
                 'sections' => [],
                 'faqs' => [],
             ];
         }
-        
+
         // Get SEO data for current page
         $seoData = null;
         try {

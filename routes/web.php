@@ -22,7 +22,6 @@ use App\Http\Controllers\TestimonialController;
 use App\Http\Controllers\Cms\SettingController;
 use App\Http\Controllers\Cms\PageController;
 use App\Http\Controllers\Cms\SectionController;
-use App\Http\Controllers\Cms\MenuController;
 use App\Http\Controllers\Cms\FaqController;
 use App\Http\Controllers\Cms\SeoController;
 use App\Http\Controllers\Cms\CmsMediaController;
@@ -833,7 +832,6 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
                 'stats' => [
                     'sections' => \App\Models\Cms\Section::count(),
                     'faqs' => \App\Models\Cms\Faq::count(),
-                    'menus' => \App\Models\Cms\Menu::count(),
                     'seoPages' => \App\Models\Cms\PageSeo::count(),
                 ],
             ]);
@@ -852,17 +850,6 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')-
         Route::get('sections/{section}/edit', [SectionController::class, 'edit'])->name('sections.edit');
         Route::put('sections/{section}', [SectionController::class, 'update'])->name('sections.update');
         Route::delete('sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
-
-        // Menus
-        Route::get('menus', [MenuController::class, 'index'])->name('menus.index');
-        Route::get('menus/create', [MenuController::class, 'create'])->name('menus.create');
-        Route::post('menus', [MenuController::class, 'store'])->name('menus.store');
-        Route::get('menus/{menu}/edit', [MenuController::class, 'edit'])->name('menus.edit');
-        Route::put('menus/{menu}', [MenuController::class, 'update'])->name('menus.update');
-        Route::delete('menus/{menu}', [MenuController::class, 'destroy'])->name('menus.destroy');
-        Route::post('menus/{menu}/items', [MenuController::class, 'storeItem'])->name('menus.items.store');
-        Route::put('menus/items/{menuItem}', [MenuController::class, 'updateItem'])->name('menus.items.update');
-        Route::delete('menus/items/{menuItem}', [MenuController::class, 'destroyItem'])->name('menus.items.destroy');
 
         // FAQs
         Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
