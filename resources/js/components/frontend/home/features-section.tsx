@@ -33,23 +33,23 @@ export function FeaturesSection() {
             }}
         >
             <div className="container mx-auto px-4">
-                <div className="max-w-7xl mx-auto grid grid-cols-1 items-center justify-items-center gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+                <div className="grid grid-cols-1 items-center justify-items-center gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
                     {homepageOffers.map((offer) => {
                         const Icon = getIconComponent(offer.icon);
                         return (
                             <div
                                 key={offer.id}
-                                className="flex w-full justify-between items-center gap-3 px-4 py-3 md:px-5 md:py-4"
+                                className="flex w-full justify-between items-center gap-3 px-4 py-3 md:px-5 md:py-4 bg-white/10 backdrop-blur-md rounded-xl border-2 border-white/20"
                             >
                                 <div className="flex items-center gap-3">
                                     <div className="flex-shrink-0">
-                                        <Icon className="h-6 w-6 text-white md:h-7 md:w-7 lg:h-8 lg:w-8" />
+                                        <Icon className="size-6 text-white md:size-8 lg:size-10" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="text-sm font-semibold whitespace-nowrap text-white md:text-base">
+                                        <span className="text-sm font-semibold whitespace-nowrap text-white md:text-xl">
                                             {offer.main_text}
                                         </span>
-                                        <span className="text-xs font-bold text-[#FFD862] md:text-sm">
+                                        <span className="text-sm font-bold text-[#FFD862] md:text-xl">
                                             {offer.promo_text}
                                         </span>
                                     </div>
