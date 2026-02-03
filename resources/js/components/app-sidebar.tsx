@@ -31,6 +31,7 @@ import {
     Globe,
     MapPin,
     Gift,
+    UtensilsCrossed,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -88,6 +89,11 @@ export function AppSidebar() {
                 title: 'Events',
                 href: '/management/events',
                 icon: Calendar,
+            },
+            {
+                title: 'Reservations',
+                href: '/management/reservations',
+                icon: UtensilsCrossed,
             },
             {
                 title: 'Blogs',
