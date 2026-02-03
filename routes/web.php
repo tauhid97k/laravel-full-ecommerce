@@ -914,6 +914,89 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
     Route::get('/support', function () {
         return Inertia::render('user/support/index');
     })->name('user.support');
+
+    // My Events (Event Bookings)
+    Route::get('/events', function () {
+        $user = auth()->user();
+        $bookings = \App\Models\EventBooking::where('user_id', $user->id)
+            ->with(['event' => function ($query) {
+                $query->select('id', 'title', 'slug', 'event_date', 'start_time', 'end_time', 'location', 'venue')
+                    ->with('media');
+            }])
+            ->latest()
+            ->paginate(10);
+
+        $bookings->through(function ($booking) {
+            return [
+                'id' => $booking->id,
+                'booking_number' => $booking->booking_number,
+                'status' => $booking->status,
+                'status_label' => ucfirst($booking->status),
+                'quantity' => $booking->quantity,
+                'total_amount' => $booking->total_amount,
+                'formatted_total' => 'KShs ' . number_format($booking->total_amount / 100, 2),
+                'created_at' => $booking->created_at->toISOString(),
+                'event' => [
+                    'id' => $booking->event->id,
+                    'title' => $booking->event->title,
+                    'slug' => $booking->event->slug,
+                    'event_date' => $booking->event->event_date instanceof \Carbon\Carbon
+                        ? $booking->event->event_date->format('Y-m-d')
+                        : $booking->event->event_date,
+                    'start_time' => $booking->event->start_time instanceof \Carbon\Carbon
+                        ? $booking->event->start_time->format('H:i:s')
+                        : $booking->event->start_time,
+                    'end_time' => $booking->event->end_time instanceof \Carbon\Carbon
+                        ? $booking->event->end_time->format('H:i:s')
+                        : $booking->event->end_time,
+                    'location' => $booking->event->location,
+                    'venue' => $booking->event->venue,
+                    'featured_image_url' => $booking->event->featured_image_url,
+                ],
+            ];
+        });
+
+        return Inertia::render('user/events/index', [
+            'bookings' => $bookings,
+        ]);
+    })->name('user.events');
+
+    // My Reservations (Table Bookings)
+    Route::get('/reservations', function () {
+        $user = auth()->user();
+        $reservations = \App\Models\TableReservation::where('user_id', $user->id)
+            ->with(['table:id,name,location'])
+            ->latest()
+            ->paginate(10);
+
+        $reservations->through(function ($reservation) {
+            return [
+                'id' => $reservation->id,
+                'reservation_number' => $reservation->reservation_number ?? 'RES-' . str_pad($reservation->id, 6, '0', STR_PAD_LEFT),
+                'status' => $reservation->status,
+                'status_label' => ucfirst(str_replace('_', ' ', $reservation->status)),
+                'guest_count' => $reservation->guest_count,
+                'reservation_date' => $reservation->reservation_date instanceof \Carbon\Carbon
+                    ? $reservation->reservation_date->format('Y-m-d')
+                    : $reservation->reservation_date,
+                'reservation_time' => $reservation->reservation_time instanceof \Carbon\Carbon
+                    ? $reservation->reservation_time->format('H:i:s')
+                    : $reservation->reservation_time,
+                'occasion' => $reservation->occasion,
+                'special_requests' => $reservation->special_requests,
+                'table' => $reservation->table ? [
+                    'id' => $reservation->table->id,
+                    'name' => $reservation->table->name,
+                    'location' => $reservation->table->location ?? 'Main Area',
+                ] : null,
+                'created_at' => $reservation->created_at->toISOString(),
+            ];
+        });
+
+        return Inertia::render('user/reservations/index', [
+            'reservations' => $reservations,
+        ]);
+    })->name('user.reservations');
 });
 
 // Cart Routes (public - supports guests via session)

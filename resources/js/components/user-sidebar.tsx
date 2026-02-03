@@ -8,7 +8,9 @@ import {
     CreditCard,
     Bell,
     HelpCircle,
-    Menu
+    Menu,
+    Calendar,
+    UtensilsCrossed
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
@@ -25,6 +27,8 @@ const menuItems = [
     { href: '/user/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/user/profile', label: 'My Profile', icon: User },
     { href: '/user/orders', label: 'Orders', icon: Package },
+    { href: '/user/events', label: 'My Events', icon: Calendar },
+    { href: '/user/reservations', label: 'My Reservation', icon: UtensilsCrossed },
     { href: '/user/addresses', label: 'Addresses', icon: MapPin },
     { href: '/user/payments', label: 'Payments', icon: CreditCard },
     { href: '/user/notifications', label: 'Notifications', icon: Bell },
