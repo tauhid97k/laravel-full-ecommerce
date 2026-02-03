@@ -66,5 +66,16 @@ class UserProfileController extends Controller
         // Return updated user data
         return redirect()->route('user.profile')->with('success', 'Profile updated successfully.');
     }
+
+    public function deleteAvatar(Request $request)
+    {
+        $user = $request->user();
+
+        if ($user->hasMedia('avatar')) {
+            $user->clearMediaCollection('avatar');
+        }
+
+        return redirect()->route('user.profile')->with('success', 'Profile picture removed successfully.');
+    }
 }
 

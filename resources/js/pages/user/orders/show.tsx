@@ -2,7 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import UserLayout from '@/layouts/user-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Package, ArrowLeft, Truck, CreditCard } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface OrderItem {
@@ -29,10 +29,6 @@ interface Order {
     formatted_shipping_cost: string;
     formatted_total: string;
     created_at: string;
-    seller: {
-        id: number;
-        name: string;
-    };
     items: OrderItem[];
 }
 
@@ -133,16 +129,6 @@ export default function UserOrderShow({ order }: UserOrderShowProps) {
                                     <span>Total</span>
                                     <span>{order.formatted_total}</span>
                                 </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Seller Information */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Seller Information</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="font-medium">{order.seller.name}</p>
                             </CardContent>
                         </Card>
 

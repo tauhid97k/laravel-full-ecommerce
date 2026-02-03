@@ -883,7 +883,8 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
 
     // Profile
     Route::get('/profile', [App\Http\Controllers\User\UserProfileController::class, 'show'])->name('user.profile');
-    Route::put('/profile', [App\Http\Controllers\User\UserProfileController::class, 'update'])->name('user.profile.update');
+    Route::post('/profile', [App\Http\Controllers\User\UserProfileController::class, 'update'])->name('user.profile.update');
+    Route::delete('/profile/avatar', [App\Http\Controllers\User\UserProfileController::class, 'deleteAvatar'])->name('user.profile.delete-avatar');
 
     // Orders
     Route::get('/orders', [App\Http\Controllers\User\UserOrderController::class, 'index'])->name('user.orders.index');

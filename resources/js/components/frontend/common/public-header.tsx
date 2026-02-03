@@ -172,7 +172,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                     </Link>
 
                     {/* Contact Info */}
-                    <div className="hidden flex-shrink-0 items-center gap-2 lg:flex">
+                    <a href={`tel:${contactPhone.replace(/\s/g, '')}`} className="hidden flex-shrink-0 items-center gap-2 lg:flex hover:opacity-80 transition-opacity">
                         <div className="flex items-center gap-2 rounded-full border-2 border-white bg-[#A8B870] p-2">
                             <Phone className="h-4 w-4 text-white lg:h-5 lg:w-5" />
                         </div>
@@ -182,7 +182,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                 {contactPhone}
                             </span>
                         </div>
-                    </div>
+                    </a>
 
                     {/* Search Bar - Desktop */}
                     <div className="mx-2 hidden max-w-2xl flex-1 lg:flex lg:mx-4" ref={searchRef}>
@@ -563,7 +563,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                         {/* Mobile Contact Info */}
                         <div className="border-t border-[#6D182F]/30 mt-4 pt-4 px-2">
                             <div className="space-y-3">
-                                <div className="flex items-center gap-3 px-4 py-2">
+                                <a href={`tel:${contactPhone.replace(/\s/g, '')}`} className="flex items-center gap-3 px-4 py-2 hover:bg-[#6D182F]/10 rounded-md transition-colors">
                                     <Phone className="h-5 w-5 text-white" />
                                     <div className="flex flex-col">
                                         <span className="text-xs text-white/80">Call Us</span>
@@ -571,7 +571,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                             {contactPhone}
                                         </span>
                                     </div>
-                                </div>
+                                </a>
                                 <div className="flex items-center gap-3 px-4 py-2">
                                     <FaWhatsapp className="size-5 text-green-600" />
                                     <div className="flex flex-col">

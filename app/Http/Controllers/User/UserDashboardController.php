@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
@@ -16,13 +17,13 @@ class UserDashboardController extends Controller
 
         $totalOrders = Order::where('user_id', $user->id)->count();
         $pendingOrders = Order::where('user_id', $user->id)
-            ->where('status', 'pending')
+            ->where('status', OrderStatus::PENDING)
             ->count();
         $processingOrders = Order::where('user_id', $user->id)
-            ->whereIn('status', ['confirmed', 'processing'])
+            ->whereIn('status', [OrderStatus::CONFIRMED, OrderStatus::PROCESSING, OrderStatus::SHIPPED])
             ->count();
         $deliveredOrders = Order::where('user_id', $user->id)
-            ->where('status', 'delivered')
+            ->where('status', OrderStatus::DELIVERED)
             ->count();
 
         $recentOrders = Order::where('user_id', $user->id)

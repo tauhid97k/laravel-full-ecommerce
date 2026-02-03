@@ -1,4 +1,4 @@
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import UserLayout from '@/layouts/user-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User, Mail, UserCircle, FileText, Upload, X, Camera } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 
 interface UserProfileProps {
     user: {
@@ -25,7 +25,7 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
     const [currentAvatar, setCurrentAvatar] = useState<string | null>(initialUser.avatar || null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const { data, setData, put, processing, errors, recentlySuccessful } = useForm({
+    const { data, setData, post, delete: destroy, processing, errors, recentlySuccessful } = useForm({
         name: initialUser.name,
         email: initialUser.email,
         username: initialUser.username || '',
@@ -34,20 +34,14 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
         password_confirmation: '',
         avatar: null as File | null,
     });
-
-    // Update current avatar when initialUser changes (after successful save)
-    useEffect(() => {
-        if (initialUser.avatar) {
-            setCurrentAvatar(initialUser.avatar);
-        }
-    }, [initialUser.avatar]);
+    const [deletingAvatar, setDeletingAvatar] = useState(false);
 
     // Create preview when file is selected
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
             setData('avatar', file);
-            
+
             // Create preview URL
             const reader = new FileReader();
             reader.onloadend = () => {
@@ -68,7 +62,7 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         // Ensure required fields are not empty (fallback to initial values)
         if (!data.name || data.name.trim() === '') {
             setData('name', initialUser.name);
@@ -78,21 +72,33 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
         }
 
         // Submit with FormData - Inertia will include all form data
-        put('/user/profile', {
+        post('/user/profile', {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: (page: any) => {
+            onSuccess: () => {
                 // Clear preview after successful save
                 setPreviewUrl(null);
                 // Reset password fields
                 setData('password', '');
                 setData('password_confirmation', '');
-                // Update current avatar from the response
-                if (page.props.user?.avatar) {
-                    setCurrentAvatar(page.props.user.avatar);
-                }
             },
         });
+    };
+
+    const handleDeleteAvatar = () => {
+        if (confirm('Are you sure you want to remove your profile picture?')) {
+            setDeletingAvatar(true);
+            destroy('/user/profile/avatar', {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setCurrentAvatar(null);
+                    setDeletingAvatar(false);
+                },
+                onError: () => {
+                    setDeletingAvatar(false);
+                },
+            });
+        }
     };
 
     // Determine which image to show: preview > current avatar > fallback
@@ -123,8 +129,8 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                                     {/* Avatar Preview */}
                                     <div className="relative group">
                                         <Avatar className="h-32 w-32 border-4 border-gray-200 shadow-lg">
-                                            <AvatarImage 
-                                                src={displayImage || undefined} 
+                                            <AvatarImage
+                                                src={displayImage || undefined}
                                                 alt={initialUser.name}
                                                 className="object-cover"
                                             />
@@ -182,6 +188,19 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                                         )}
                                         {errors.avatar && (
                                             <p className="text-sm text-red-600">{errors.avatar}</p>
+                                        )}
+                                        {currentAvatar && !previewUrl && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
+                                                onClick={handleDeleteAvatar}
+                                                disabled={deletingAvatar}
+                                            >
+                                                <X className="h-4 w-4 mr-2" />
+                                                {deletingAvatar ? 'Removing...' : 'Remove Profile Picture'}
+                                            </Button>
                                         )}
                                     </div>
                                 </div>
