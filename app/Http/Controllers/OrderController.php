@@ -17,6 +17,8 @@ use App\Models\User;
 use App\Models\OrderDiscount;
 use App\Models\HomepageOffer;
 use App\Notifications\NewOrderPlaced;
+use App\Notifications\OrderConfirmation;
+use App\Notifications\OrderStatusUpdated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -771,6 +773,7 @@ class OrderController extends Controller
             // Send notifications after successful commit
             // For Pesapal/M-Pesa, notifications will be sent after payment confirmation
             if (!$isPesapalPayment) {
+                // Notify sellers about new orders
                 foreach ($itemsBySeller as $sellerId => $items) {
                     $seller = User::find($sellerId);
                     if ($seller) {
@@ -781,6 +784,13 @@ class OrderController extends Controller
                             $seller->notify(new NewOrderPlaced($order));
                         }
                     }
+                }
+
+                // Notify buyer about order confirmation
+                $buyerOrder = Order::whereIn('order_number', $orderNumbers)->first();
+                if ($buyerOrder) {
+                    $buyerOrder->load('items');
+                    $user->notify(new OrderConfirmation($buyerOrder));
                 }
             }
 
@@ -878,6 +888,9 @@ class OrderController extends Controller
             return back()->with('error', 'এই স্ট্যাটাস পরিবর্তন অনুমোদিত নয়।');
         }
 
+        // Store previous status for notification
+        $previousStatus = $order->status_label;
+
         // Handle specific status updates
         match ($newStatus) {
             OrderStatus::CONFIRMED => $order->confirm(),
@@ -894,6 +907,12 @@ class OrderController extends Controller
         // Update seller notes if provided
         if (!empty($validated['seller_notes']) && $newStatus !== OrderStatus::CANCELLED) {
             $order->update(['seller_notes' => $validated['seller_notes']]);
+        }
+
+        // Notify buyer about status update
+        $buyer = $order->user;
+        if ($buyer) {
+            $buyer->notify(new OrderStatusUpdated($order, $previousStatus));
         }
 
         return back()->with('success', 'Order status updated.');

@@ -911,6 +911,12 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
         return Inertia::render('user/notifications/index');
     })->name('user.notifications');
 
+    // Notification Preferences
+    Route::get('/notification-preferences', [App\Http\Controllers\NotificationSettingsController::class, 'userIndex'])
+        ->name('user.notification-preferences');
+    Route::put('/notification-preferences', [App\Http\Controllers\NotificationSettingsController::class, 'update'])
+        ->name('user.notification-preferences.update');
+
     // Support/Tickets (placeholder)
     Route::get('/support', function () {
         return Inertia::render('user/support/index');

@@ -16,6 +16,9 @@ class NotificationSetting extends Model
     public const TYPES = [
         'order_placed' => 'New order placed',
         'order_status' => 'Order status updates',
+        'order_confirmation' => 'Order confirmation (for buyers)',
+        'reservation_confirmation' => 'Reservation confirmation',
+        'reservation_reminder' => 'Reservation reminders',
         'product_approved' => 'Product approved for publishing',
         'product_rejected' => 'Product rejected',
         'low_stock' => 'Low stock alerts',
@@ -98,7 +101,7 @@ class NotificationSetting extends Model
     public function enableChannel(string $channel): void
     {
         $channels = $this->channels ?? [];
-        
+
         if (!in_array($channel, $channels)) {
             $channels[] = $channel;
             $this->update(['channels' => $channels]);

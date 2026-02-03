@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\TableReservation\StoreTableReservationRequest;
+use App\Mail\ReservationConfirmation as ReservationConfirmationMail;
 use App\Models\ReservationSetting;
 use App\Models\TableReservation;
+use App\Models\User;
+use App\Notifications\ReservationConfirmation;
 use App\Services\ReservationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -86,6 +90,21 @@ class TableReservationController extends Controller
         // Auto-assign table if auto-confirm is enabled
         if ($autoConfirm) {
             $this->reservationService->assignTable($reservation);
+        }
+
+        // Send notification to user if logged in
+        $user = Auth::user();
+        if ($user) {
+            $user->notify(new ReservationConfirmation($reservation));
+        } else {
+            // For guests, send email directly
+            Mail::to($reservation->email)->send(new ReservationConfirmationMail($reservation));
+        }
+
+        // Also notify admin about new reservation
+        $admins = User::role(['ADMIN', 'SUPER'])->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new ReservationConfirmation($reservation));
         }
 
         $message = $autoConfirm

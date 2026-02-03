@@ -7,6 +7,7 @@ import {
     MapPin,
     CreditCard,
     Bell,
+    Settings,
     HelpCircle,
     Menu,
     Calendar,
@@ -32,6 +33,7 @@ const menuItems = [
     { href: '/user/addresses', label: 'Addresses', icon: MapPin },
     { href: '/user/payments', label: 'Payments', icon: CreditCard },
     { href: '/user/notifications', label: 'Notifications', icon: Bell },
+    { href: '/user/notification-preferences', label: 'Notification Preferences', icon: Settings },
     { href: '/user/support', label: 'Support', icon: HelpCircle },
 ];
 
