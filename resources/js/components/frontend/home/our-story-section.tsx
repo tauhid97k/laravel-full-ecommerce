@@ -60,7 +60,7 @@ export function OurStorySection() {
 
                         <Button asChild className="bg-[#6D182F] px-6 py-4 md:py-6 text-base md:text-lg font-semibold text-white hover:bg-[#5a1426] w-full sm:w-auto">
                             <a href={ctaButton.url}>
-                                {ctaButton.label}
+                                {ctaButton.label || 'Read More'}
                                 <ChevronRight className="ml-2 h-5 w-5" />
                             </a>
                         </Button>
