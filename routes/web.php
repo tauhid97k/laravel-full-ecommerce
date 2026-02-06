@@ -28,6 +28,7 @@ use App\Http\Controllers\Cms\CmsMediaController;
 use App\Http\Controllers\Cms\LegalPageController;
 use App\Http\Controllers\Admin\OrderDiscountController;
 use App\Http\Controllers\Admin\HomepageOfferController;
+use App\Http\Controllers\CategoryPageController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -404,6 +405,20 @@ Route::get('/shop', function (Request $request) {
         ],
     ]);
 })->name('shop');
+
+// Dedicated Category Pages
+Route::get('/wines', [CategoryPageController::class, 'wines'])->name('category.wines');
+Route::get('/spirits-beers', [CategoryPageController::class, 'spiritsBeers'])->name('category.spirits-beers');
+Route::get('/mixers', [CategoryPageController::class, 'mixers'])->name('category.mixers');
+Route::get('/gifting', [CategoryPageController::class, 'gifting'])->name('category.gifting');
+Route::get('/testings', [CategoryPageController::class, 'testings'])->name('category.testings');
+Route::get('/exclusive-offers', [CategoryPageController::class, 'exclusiveOffers'])->name('category.exclusive-offers');
+Route::get('/reds', [CategoryPageController::class, 'reds'])->name('category.reds');
+Route::get('/whites', [CategoryPageController::class, 'whites'])->name('category.whites');
+Route::get('/rose', [CategoryPageController::class, 'rose'])->name('category.rose');
+Route::get('/sweet', [CategoryPageController::class, 'sweet'])->name('category.sweet');
+Route::get('/wine-gifts', [CategoryPageController::class, 'wineGifts'])->name('category.wine-gifts');
+Route::get('/wholesale', [CategoryPageController::class, 'wholesale'])->name('category.wholesale');
 
 // Search Suggestions API
 Route::get('/api/search-suggestions', function (Request $request) {

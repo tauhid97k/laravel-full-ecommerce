@@ -78,7 +78,7 @@ export function PublicFooter() {
                             <ul className="space-y-2">
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/reds"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Reds
@@ -86,7 +86,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/whites"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Whites
@@ -94,7 +94,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/rose"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Rosé
@@ -102,7 +102,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/sweet"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Sweet
@@ -110,7 +110,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/wine-gifts"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Wine Gifts
@@ -118,7 +118,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/wholesale"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Wholesale
