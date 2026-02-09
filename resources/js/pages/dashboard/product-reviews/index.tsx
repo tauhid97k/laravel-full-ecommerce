@@ -222,14 +222,6 @@ export default function ProductReviewsIndex({ reviews, filters }: Props) {
                                 View Product
                             </Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
-                            <Link
-                                href={`/dashboard/users/${row.original.user.id}`}
-                            >
-                                <UserIcon />
-                                View Seller
-                            </Link>
-                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                             variant="destructive"

@@ -43,7 +43,6 @@ import {
     Plus,
     Star,
     Trash,
-    User,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -356,16 +355,6 @@ export default function ProductsIndex({ products, filters }: Props) {
                                 View Product
                             </Link>
                         </DropdownMenuItem>
-                        {row.original.seller && (
-                            <DropdownMenuItem asChild>
-                                <Link
-                                    href={`/dashboard/users/${row.original.seller.id}`}
-                                >
-                                    <User />
-                                    View Seller
-                                </Link>
-                            </DropdownMenuItem>
-                        )}
                         <DropdownMenuItem asChild>
                             <Link
                                 href={`/dashboard/products/${row.original.slug}/edit`}
