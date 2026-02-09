@@ -158,12 +158,14 @@ class OrderController extends Controller
     }
 
     /**
-     * Display order details for seller.
+     * Display order details for seller/admin.
      */
     public function show(Request $request, Order $order): InertiaResponse
     {
-        // Ensure user is the seller
-        if ($order->seller_id !== $request->user()->id) {
+        $user = $request->user();
+
+        // Allow admins to view any order, sellers can only view their own
+        if (!$user->hasRole(['ADMIN', 'SUPER']) && $order->seller_id !== $user->id) {
             abort(403);
         }
 
@@ -863,12 +865,14 @@ class OrderController extends Controller
     }
 
     /**
-     * Update order status (seller action).
+     * Update order status (seller/admin action).
      */
     public function updateStatus(UpdateOrderStatusRequest $request, Order $order): RedirectResponse
     {
-        // Ensure user is the seller
-        if ($order->seller_id !== $request->user()->id) {
+        $user = $request->user();
+
+        // Allow admins to update any order, sellers can only update their own
+        if (!$user->hasRole(['ADMIN', 'SUPER']) && $order->seller_id !== $user->id) {
             abort(403);
         }
 
@@ -919,12 +923,14 @@ class OrderController extends Controller
     }
 
     /**
-     * Mark order as paid (seller action).
+     * Mark order as paid (seller/admin action).
      */
     public function markPaid(Request $request, Order $order): RedirectResponse
     {
-        // Ensure user is the seller
-        if ($order->seller_id !== $request->user()->id) {
+        $user = $request->user();
+
+        // Allow admins to mark any order as paid, sellers can only update their own
+        if (!$user->hasRole(['ADMIN', 'SUPER']) && $order->seller_id !== $user->id) {
             abort(403);
         }
 
