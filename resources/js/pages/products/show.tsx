@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,16 @@ import { useState, useRef } from 'react';
 import { Minus, Plus, ShoppingCart, Heart, ChevronLeft, ChevronRight, Star, X, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Pagination from '@/components/ui/pagination';
+import { SEOHead } from '@/components/seo-head';
+
+interface SEOData {
+    title: string;
+    description?: string;
+    keywords?: string;
+    canonical?: string;
+    ogImage?: string;
+    ogType?: 'website' | 'article' | 'product' | 'event';
+}
 
 interface Props {
     product: Product;
@@ -28,6 +38,7 @@ interface Props {
             active: boolean;
         }>;
     };
+    seo?: SEOData;
 }
 
 function StarRating({ rating, size = 'md' }: { rating: number; size?: 'sm' | 'md' | 'lg' }) {
@@ -54,7 +65,7 @@ function StarRating({ rating, size = 'md' }: { rating: number; size?: 'sm' | 'md
     );
 }
 
-export default function ProductShow({ product, relatedProducts, reviews }: Props) {
+export default function ProductShow({ product, relatedProducts, reviews, seo }: Props) {
     const { auth } = usePage<SharedData>().props;
     const [quantity, setQuantity] = useState(1);
     const [isAdding, setIsAdding] = useState(false);
@@ -216,7 +227,14 @@ export default function ProductShow({ product, relatedProducts, reviews }: Props
 
     return (
         <PublicLayout>
-            <Head title={product.name} />
+            <SEOHead
+                title={seo?.title || product.name}
+                description={seo?.description}
+                keywords={seo?.keywords}
+                canonical={seo?.canonical}
+                ogImage={seo?.ogImage || product.featured_image_url}
+                ogType="product"
+            />
 
             <div className="container mx-auto px-4 py-8">
                 {/* Product Header Section */}

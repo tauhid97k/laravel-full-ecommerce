@@ -69,6 +69,16 @@ class EventController extends Controller
     {
         $event->load(['bookings', 'media']);
 
+        // Build SEO data
+        $seo = [
+            'title' => $event->meta_title ?: $event->title,
+            'description' => $event->meta_description ?: str($event->description)->stripTags()->limit(160)->toString() ?: "Join us for {$event->title} at KenyaCaliforniaWines.",
+            'canonical' => url("/events/{$event->slug}"),
+            'ogImage' => $event->featured_image_url,
+            'ogType' => 'event',
+            'keywords' => "wine event, {$event->title}, wine tasting, Kenya wines",
+        ];
+
         return Inertia::render('events/show', [
             'event' => [
                 'id' => $event->id,
@@ -95,6 +105,7 @@ class EventController extends Controller
                 'is_available' => $event->isAvailableForBooking(),
                 'featured_image_url' => $event->featured_image_url,
             ],
+            'seo' => $seo,
         ]);
     }
 

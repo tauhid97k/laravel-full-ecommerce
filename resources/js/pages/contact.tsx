@@ -1,4 +1,5 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
+import { SEOHead } from '@/components/seo-head';
 import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +29,12 @@ export default function Contact() {
 
     return (
         <PublicLayout>
-            <Head title="Contact Us" />
+            <SEOHead
+                title="Contact Us - KenyaCaliforniaWines"
+                description="Get in touch with KenyaCaliforniaWines. Contact us for wine inquiries, orders, reservations, and event bookings. We're here to help!"
+                canonical="https://wineshop.test/contact"
+                keywords="contact, Kenya wines, wine shop, get in touch, wine inquiries"
+            />
             <div className="container mx-auto px-4 py-12">
                 <div className="max-w-6xl mx-auto">
                     <h1 className="text-4xl font-bold text-gray-900 mb-4">Contact Us</h1>

@@ -1,10 +1,11 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Calendar, Clock, MapPin, Ticket, ArrowLeft, ShoppingCart, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { SEOHead } from '@/components/seo-head';
 
 interface Event {
     id: number;
@@ -32,11 +33,21 @@ interface Event {
     featured_image_url?: string | null;
 }
 
-interface EventShowProps {
-    event: Event;
+interface SEOData {
+    title: string;
+    description?: string;
+    keywords?: string;
+    canonical?: string;
+    ogImage?: string;
+    ogType?: 'website' | 'article' | 'product' | 'event';
 }
 
-export default function EventShow({ event }: EventShowProps) {
+interface EventShowProps {
+    event: Event;
+    seo?: SEOData;
+}
+
+export default function EventShow({ event, seo }: EventShowProps) {
     const [addingToCart, setAddingToCart] = useState(false);
     const [quantity, setQuantity] = useState(1);
 
@@ -116,7 +127,14 @@ export default function EventShow({ event }: EventShowProps) {
 
     return (
         <PublicLayout>
-            <Head title={event.title} />
+            <SEOHead
+                title={seo?.title || event.title}
+                description={seo?.description}
+                keywords={seo?.keywords}
+                canonical={seo?.canonical}
+                ogImage={seo?.ogImage || event.featured_image_url || undefined}
+                ogType="event"
+            />
 
             {/* Hero Section */}
             <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-8 lg:py-12">

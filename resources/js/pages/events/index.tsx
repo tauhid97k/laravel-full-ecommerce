@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
+import { SEOHead } from '@/components/seo-head';
 import { EventCard } from '@/components/event-card';
 import { Calendar } from 'lucide-react';
 
@@ -31,7 +31,12 @@ export default function EventsIndex({ events }: EventsIndexProps) {
 
     return (
         <PublicLayout>
-            <Head title="Events - Wine Tasting & Masterclasses" />
+            <SEOHead
+                title="Wine Events & Experiences - KenyaCaliforniaWines"
+                description="Join our exclusive wine tasting events, masterclasses, and special experiences. Discover premium wines and learn from experts at KenyaCaliforniaWines."
+                canonical="https://wineshop.test/events"
+                keywords="wine events, wine tasting Kenya, wine masterclass, wine experiences"
+            />
 
             {/* Hero Section */}
             <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-12 lg:py-16 overflow-hidden">

@@ -1,4 +1,5 @@
-import { Head, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
+import { SEOHead } from '@/components/seo-head';
 import PublicLayout from '@/layouts/public-layout';
 import { HeroSection } from '@/components/frontend/home/hero-section';
 import { FeaturesSection } from '@/components/frontend/home/features-section';
@@ -48,28 +49,37 @@ interface Testimonial {
     rating: number;
 }
 
+interface SEOData {
+    title: string;
+    description?: string;
+    keywords?: string;
+    canonical?: string;
+    ogImage?: string;
+}
+
 interface HomeProps {
     bestSellers?: Product[];
     products?: Product[];
     beersSpirits?: Product[];
     events?: Event[];
     testimonials?: Testimonial[];
+    seo?: SEOData;
 }
 
-export default function Home({ bestSellers = [], products = [], beersSpirits = [], events = [], testimonials = [] }: HomeProps) {
+export default function Home({ bestSellers = [], products = [], beersSpirits = [], events = [], testimonials = [], seo }: HomeProps) {
     const { cms } = usePage<{ cms?: CmsData }>().props;
     const siteName = cms?.settings?.site_name || 'California Wines Kenya';
     const siteTagline = cms?.settings?.site_tagline || 'Premium Wines & Unforgettable Experiences';
 
     return (
         <PublicLayout>
-            <Head title={`${siteName} - ${siteTagline}`}>
-                <link rel="preconnect" href="https://fonts.bunny.net" />
-                <link
-                    href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600"
-                    rel="stylesheet"
-                />
-            </Head>
+            <SEOHead
+                title={seo?.title || `${siteName} - ${siteTagline}`}
+                description={seo?.description || 'Discover premium wines at KenyaCaliforniaWines. Shop our curated selection of fine wines, attend exclusive wine tasting events, and experience exceptional service.'}
+                keywords={seo?.keywords || 'wine shop Kenya, premium wines, California wines, wine delivery Kenya'}
+                canonical={seo?.canonical}
+                ogImage={seo?.ogImage}
+            />
             <HeroSection />
             <FeaturesSection />
             {bestSellers.length > 0 && (

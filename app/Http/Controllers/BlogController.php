@@ -163,9 +163,22 @@ class BlogController extends Controller
                 return $relatedBlog;
             });
 
+        // Build SEO data
+        $seo = [
+            'title' => $blog->meta_title ?: $blog->title,
+            'description' => $blog->meta_description ?: str($blog->excerpt)->limit(160)->toString() ?: str($blog->content)->stripTags()->limit(160)->toString(),
+            'canonical' => url("/blogs/{$blog->slug}"),
+            'ogImage' => $blog->featured_image_url,
+            'ogType' => 'article',
+            'keywords' => 'wine blog, Kenya wines, wine knowledge',
+            'author' => $blog->author_name,
+            'publishedTime' => $blog->published_at?->toIso8601String(),
+        ];
+
         return Inertia::render('blogs/show', [
             'blog' => $blog,
             'relatedBlogs' => $relatedBlogs,
+            'seo' => $seo,
         ]);
     }
 

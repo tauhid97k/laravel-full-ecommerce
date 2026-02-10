@@ -1,4 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { SEOHead } from '@/components/seo-head';
 import PublicLayout from '@/layouts/public-layout';
 import { BlogCard } from '@/components/blog-card';
 import { Button } from '@/components/ui/button';
@@ -114,7 +115,12 @@ export default function BlogsIndex({ blogs, recentBlogs, mostViewedBlogs, author
 
     return (
         <PublicLayout>
-            <Head title="Blog - Wine Stories & Insights" />
+            <SEOHead
+                title="Wine Blog - Stories & Insights | KenyaCaliforniaWines"
+                description="Explore our wine blog for expert insights, tasting notes, pairing guides, and stories from the world of wine. Learn about premium wines at KenyaCaliforniaWines."
+                canonical="https://wineshop.test/blogs"
+                keywords="wine blog, wine stories, wine insights, wine pairing, wine tasting notes"
+            />
 
             {/* Hero Section */}
             <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-12 lg:py-16 overflow-hidden">

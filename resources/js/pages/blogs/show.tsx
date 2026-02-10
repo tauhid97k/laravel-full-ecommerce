@@ -1,9 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { BlogCard } from '@/components/blog-card';
 import { Button } from '@/components/ui/button';
 import { Calendar, User, Eye, ArrowLeft, Share2 } from 'lucide-react';
 import { NoImage } from '@/components/ui/no-image';
+import { SEOHead } from '@/components/seo-head';
 
 interface Blog {
     id: number;
@@ -31,12 +32,24 @@ interface RelatedBlog {
     published_date?: string;
 }
 
+interface SEOData {
+    title: string;
+    description?: string;
+    keywords?: string;
+    canonical?: string;
+    ogImage?: string;
+    ogType?: 'website' | 'article' | 'product' | 'event';
+    author?: string;
+    publishedTime?: string;
+}
+
 interface BlogShowProps {
     blog: Blog;
     relatedBlogs: RelatedBlog[];
+    seo?: SEOData;
 }
 
-export default function BlogShow({ blog, relatedBlogs }: BlogShowProps) {
+export default function BlogShow({ blog, relatedBlogs, seo }: BlogShowProps) {
     const imageUrl = blog.featured_image_url || blog.featured_image;
 
     const handleShare = () => {
@@ -55,13 +68,17 @@ export default function BlogShow({ blog, relatedBlogs }: BlogShowProps) {
 
     return (
         <PublicLayout>
-            <Head 
-                title={blog.meta_title || blog.title}
-                meta={[
-                    { name: 'description', content: blog.meta_description || blog.excerpt || '' },
-                ]}
+            <SEOHead
+                title={seo?.title || blog.meta_title || blog.title}
+                description={seo?.description || blog.meta_description || blog.excerpt}
+                keywords={seo?.keywords}
+                canonical={seo?.canonical}
+                ogImage={seo?.ogImage || blog.featured_image_url}
+                ogType="article"
+                author={seo?.author}
+                publishedTime={seo?.publishedTime}
             />
-            
+
             {/* Hero Section with Featured Image */}
             <section className="relative bg-gradient-to-r from-[#6D182F] to-[#A42062] py-8 lg:py-12">
                 <div className="container mx-auto px-4">

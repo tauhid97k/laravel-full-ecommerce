@@ -261,6 +261,15 @@ Route::get('/', function () {
         // Table doesn't exist
     }
 
+    // SEO data for homepage
+    $seo = [
+        'title' => 'KenyaCaliforniaWines - Premium Wine Shop in Kenya',
+        'description' => 'Discover premium wines at KenyaCaliforniaWines. Shop our curated selection of fine wines, attend exclusive wine tasting events, and experience exceptional service. Free delivery on orders above KShs 5,000.',
+        'canonical' => url('/'),
+        'ogImage' => asset('images/logo.png'),
+        'keywords' => 'wine shop Kenya, premium wines, California wines, wine delivery Kenya, wine tasting events',
+    ];
+
     return Inertia::render('home', [
         'canRegister' => Features::enabled(Features::registration()),
         'bestSellers' => $bestSellers,
@@ -271,6 +280,7 @@ Route::get('/', function () {
         'offers' => $offers,
         'offersVisible' => $offersVisible,
         'homepageOffers' => $homepageOffers,
+        'seo' => $seo,
     ]);
 })->name('home');
 
@@ -543,10 +553,21 @@ Route::get('/products/{product:slug}', function (Request $request, \App\Models\P
 
     $reviews = $reviewsQuery->paginate(5)->appends($request->query());
 
+    // Build SEO data
+    $seo = [
+        'title' => $product->name,
+        'description' => str($product->description)->stripTags()->limit(160)->toString() ?: "Shop {$product->name} at KenyaCaliforniaWines. Premium wines delivered to your door.",
+        'canonical' => url("/products/{$product->slug}"),
+        'ogImage' => $product->featured_image_url,
+        'ogType' => 'product',
+        'keywords' => $product->categories->pluck('name')->implode(', ') . ', wine, Kenya wines',
+    ];
+
     return Inertia::render('products/show', [
         'product' => $product,
         'relatedProducts' => $relatedProducts,
         'reviews' => $reviews,
+        'seo' => $seo,
     ]);
 })->name('products.show');
 
