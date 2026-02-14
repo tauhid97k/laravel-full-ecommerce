@@ -37,10 +37,23 @@ return [
 
     'guards' => [
         'web' => [
-            'driver' => 'session',
+            'driver' => 'secure_session',
             'provider' => 'users',
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Remember Me Token Duration
+    |--------------------------------------------------------------------------
+    |
+    | This value determines how long the "remember me" cookie will be valid
+    | in minutes. Default Laravel is 5 years which is insecure. Standard
+    | security practice recommends 7-14 days maximum.
+    |
+    */
+
+    'remember_duration' => (int) env('AUTH_REMEMBER_DURATION', 10080), // 7 days in minutes
 
     /*
     |--------------------------------------------------------------------------

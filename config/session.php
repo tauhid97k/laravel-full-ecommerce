@@ -214,4 +214,31 @@ return [
 
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Session Inactivity Timeout
+    |--------------------------------------------------------------------------
+    |
+    | This value determines the number of minutes of inactivity before the
+    | user is automatically logged out. This is different from the session
+    | lifetime which refreshes on every request. Standard security practice
+    | recommends 2 hours (120 minutes) for general websites.
+    |
+    */
+
+    'inactivity_timeout' => (int) env('SESSION_INACTIVITY_TIMEOUT', 120),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Absolute Session Timeout
+    |--------------------------------------------------------------------------
+    |
+    | This value determines the maximum duration a session can remain active
+    | regardless of user activity. After this period, users must re-login.
+    | This provides an additional security layer. Default is 8 hours (480 min).
+    |
+    */
+
+    'absolute_timeout' => (int) env('SESSION_ABSOLUTE_TIMEOUT', 480),
+
 ];
