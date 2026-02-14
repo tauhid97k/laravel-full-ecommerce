@@ -28,7 +28,13 @@ export default defineConfig({
         emptyOutDir: true,
         rollupOptions: {
             output: {
-                entryFileNames: 'assets/[name]-[hash].js',
+                entryFileNames: (chunkInfo) => {
+                    // SSR bundle needs a consistent filename without hash
+                    if (chunkInfo.name === 'ssr') {
+                        return 'assets/ssr.js';
+                    }
+                    return 'assets/[name]-[hash].js';
+                },
                 chunkFileNames: 'assets/[name]-[hash].js',
                 assetFileNames: 'assets/[name]-[hash].[ext]',
             },
@@ -38,5 +44,6 @@ export default defineConfig({
     ssr: {
         // Exclude Swiper from SSR - it's a client-only library
         external: ['swiper'],
+        noExternal: ['@inertiajs/react'],
     },
 });
