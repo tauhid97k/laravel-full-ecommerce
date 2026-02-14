@@ -5,18 +5,20 @@ import ReactDOMServer from 'react-dom/server';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-createServer((page) =>
-    createInertiaApp({
-        page,
-        render: ReactDOMServer.renderToString,
-        title: (title) => (title ? `${title} - ${appName}` : appName),
-        resolve: (name) =>
-            resolvePageComponent(
-                `./pages/${name}.tsx`,
-                import.meta.glob('./pages/**/*.tsx'),
-            ),
-        setup: ({ App, props }) => {
-            return <App {...props} />;
-        },
-    }),
+createServer(
+    (page) =>
+        createInertiaApp({
+            page,
+            render: ReactDOMServer.renderToString,
+            title: (title) => (title ? `${title} - ${appName}` : appName),
+            resolve: (name) =>
+                resolvePageComponent(
+                    `./pages/${name}.tsx`,
+                    import.meta.glob('./pages/**/*.tsx'),
+                ),
+            setup: ({ App, props }) => {
+                return <App {...props} />;
+            },
+        }),
+    13714, // Explicit port for SSR server
 );
