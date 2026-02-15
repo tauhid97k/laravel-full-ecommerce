@@ -13,6 +13,8 @@ export function HeroSection() {
     // Use public image if CMS image doesn't exist or is from storage
     const cmsImage = section?.image;
     const image = (cmsImage && !cmsImage.includes('/storage/')) ? cmsImage : '/images/hero-wine.png';
+    const bgImage = (cmsImage && !cmsImage.includes('/storage/')) ? cmsImage : '/images/hero-bg.png';
+
 
     // Ensure buttons is always an array
     const defaultButtons = [
@@ -34,7 +36,7 @@ export function HeroSection() {
     };
 
     return (
-        <section className="bg-gradient-to-b from-[#A42062] to-[#6D182F] py-8 md:py-10 lg:py-12">
+        <section className="py-8 md:py-10 lg:py-12" style={{backgroundImage: `url(${bgImage})`}}>
             <div className="container mx-auto px-4">
                 <div className="flex flex-col-reverse items-center gap-8 md:gap-10 lg:gap-12 lg:flex-row">
                     {/* Left Section */}
@@ -57,22 +59,52 @@ export function HeroSection() {
                                 const IconComponent = button.icon === 'Wine' ? Wine : button.icon === 'Beer' ? Beer : Armchair;
                                 const isGolden = button.icon === 'Armchair';
 
-                                return (
-                                    <Button
-                                        key={index}
-                                        asChild
-                                        className={`h-12 md:h-14 justify-center sm:justify-start rounded-full border-2 ${isGolden ? 'border-[#FFD89B]' : 'border-[#A42062]'} text-base md:text-lg font-semibold ${isGolden ? 'text-primary' : 'text-white'} w-full sm:w-auto`}
-                                        style={{
-                                            background: isGolden
-                                                ? 'radial-gradient(326.88% 86.53% at 45.81% 50%, #FFD862 0%, #CA943E 100%)'
-                                                : 'radial-gradient(369.44% 97.79% at 52.21% 50%, rgba(109, 24, 47, 0.00) 0%, #6D182F 100%)',
-                                        }}
-                                    >
-                                        <Link href={button.url} className="flex items-center">
-                                            <IconComponent className="mr-2 md:mr-3 h-5 w-5 md:h-6 md:w-6" />
-                                            <span className="truncate">{button.label} →</span>
-                                        </Link>
-                                    </Button>
+                                return isGolden ? (
+                                    <div key={index} className="relative w-full sm:w-auto">
+                                        {/* Glow effect */}
+                                        <span
+                                            className="absolute inset-0 rounded-[30px]"
+                                            style={{
+                                                background: '#FFD862',
+                                                filter: 'blur(5px)',
+                                            }}
+                                        />
+                                        <Button
+                                            asChild
+                                            className="relative h-12 md:h-14 px-6 justify-center sm:justify-start rounded-[30px] border border-[#FFD862] text-base md:text-lg font-semibold text-primary w-full sm:w-auto"
+                                            style={{
+                                                background: '#FFD862',
+                                            }}
+                                        >
+                                            <Link href={button.url} className="flex items-center">
+                                                <IconComponent className="h-5 w-5 md:h-6 md:w-6" />
+                                                <span className="truncate">{button.label} →</span>
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <div key={index} className="relative w-full sm:w-auto">
+                                        {/* Glow effect */}
+                                        <span
+                                            className="absolute inset-0 rounded-[30px]"
+                                            style={{
+                                                background: '#9F2348',
+                                                filter: 'blur(10px)',
+                                            }}
+                                        />
+                                        <Button
+                                            asChild
+                                            className="relative h-12 md:h-14 px-6 justify-center sm:justify-start rounded-[30px] border-2 border-[#A42062] text-base md:text-lg font-semibold text-white w-full sm:w-auto"
+                                            style={{
+                                                background: '#9F2348',
+                                            }}
+                                        >
+                                            <Link href={button.url} className="flex items-center">
+                                                <IconComponent className="h-5 w-5 md:h-6 md:w-6" />
+                                                <span className="truncate">{button.label} →</span>
+                                            </Link>
+                                        </Button>
+                                    </div>
                                 );
                             })}
                         </div>
