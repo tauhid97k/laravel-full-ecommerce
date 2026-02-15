@@ -71,7 +71,7 @@ export function HeroSection() {
                                         />
                                         <Button
                                             asChild
-                                            className="relative h-12 md:h-14 px-6 justify-center sm:justify-start rounded-[30px] border border-[#FFD862] text-base md:text-lg font-semibold text-primary w-full sm:w-auto"
+                                            className="relative h-12 md:h-14 px-6 justify-center sm:justify-start rounded-[30px] border border-[#FFD862] text-base md:text-lg font-bold text-[#8C1841] w-full sm:w-auto"
                                             style={{
                                                 background: '#FFD862',
                                             }}
@@ -94,7 +94,7 @@ export function HeroSection() {
                                         />
                                         <Button
                                             asChild
-                                            className="relative h-12 md:h-14 px-6 justify-center sm:justify-start rounded-[30px] border-2 border-[#A42062] text-base md:text-lg font-semibold text-white w-full sm:w-auto"
+                                            className="relative h-12 md:h-14 px-6 justify-center sm:justify-start rounded-[30px] border-2 border-[#A42062] text-base md:text-lg font-bold text-white w-full sm:w-auto"
                                             style={{
                                                 background: '#9F2348',
                                             }}
