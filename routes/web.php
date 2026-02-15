@@ -421,7 +421,7 @@ Route::get('/wines', [CategoryPageController::class, 'wines'])->name('category.w
 Route::get('/spirits-beers', [CategoryPageController::class, 'spiritsBeers'])->name('category.spirits-beers');
 Route::get('/mixers', [CategoryPageController::class, 'mixers'])->name('category.mixers');
 Route::get('/gifting', [CategoryPageController::class, 'gifting'])->name('category.gifting');
-Route::get('/testings', [CategoryPageController::class, 'testings'])->name('category.testings');
+Route::get('/tastings', [CategoryPageController::class, 'tastings'])->name('category.tastings');
 Route::get('/exclusive-offers', [CategoryPageController::class, 'exclusiveOffers'])->name('category.exclusive-offers');
 Route::get('/reds', [CategoryPageController::class, 'reds'])->name('category.reds');
 Route::get('/whites', [CategoryPageController::class, 'whites'])->name('category.whites');
@@ -959,8 +959,9 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
     })->name('user.support');
 
     // My Events (Event Bookings)
-    Route::get('/events', function () {
-        $user = auth()->user();
+    Route::get('/events', function (\Illuminate\Http\Request $request) {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
         $bookings = \App\Models\EventBooking::where('user_id', $user->id)
             ->with(['event' => function ($query) {
                 $query->select('id', 'title', 'slug', 'event_date', 'start_time', 'end_time', 'location', 'venue')
@@ -1005,8 +1006,9 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
     })->name('user.events');
 
     // My Reservations (Table Bookings)
-    Route::get('/reservations', function () {
-        $user = auth()->user();
+    Route::get('/reservations', function (\Illuminate\Http\Request $request) {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
         $reservations = \App\Models\TableReservation::where('user_id', $user->id)
             ->with(['table:id,name,location'])
             ->latest()

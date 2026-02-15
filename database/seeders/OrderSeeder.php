@@ -24,7 +24,7 @@ class OrderSeeder extends Seeder
         }
 
         $products = Product::all();
-        
+
         if ($products->isEmpty()) {
             $this->command->warn('No products found. Please run ProductSeeder first.');
             return;
@@ -46,8 +46,8 @@ class OrderSeeder extends Seeder
             }
         }
 
-        $cities = ['Dhaka', 'Chittagong', 'Sylhet', 'Rajshahi', 'Khulna'];
-        $areas = ['Dhanmondi', 'Gulshan', 'Mirpur', 'Uttara', 'Banani', 'Mohammadpur'];
+        $cities = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret'];
+        $areas = ['Westlands', 'Karen', 'Kilimani', 'Lavington', 'Runda', 'Muthaiga'];
 
         $orderStatuses = [
             OrderStatus::PENDING,
@@ -67,15 +67,15 @@ class OrderSeeder extends Seeder
             $buyer = $buyers->random();
             $numProducts = min(rand(1, 3), $products->count());
             $orderProducts = $products->random($numProducts);
-            
+
             // Ensure it's always a collection
             if (!$orderProducts instanceof \Illuminate\Support\Collection) {
                 $orderProducts = collect([$orderProducts]);
             }
-            
+
             // Get seller from first product
             $seller = User::find($orderProducts->first()->user_id);
-            
+
             $subtotal = 0;
             $orderItems = [];
 
@@ -99,8 +99,8 @@ class OrderSeeder extends Seeder
             $total = $subtotal + $shippingCost;
 
             $status = $orderStatuses[array_rand($orderStatuses)];
-            $paymentStatus = $status === OrderStatus::DELIVERED 
-                ? PaymentStatus::PAID 
+            $paymentStatus = $status === OrderStatus::DELIVERED
+                ? PaymentStatus::PAID
                 : $paymentStatuses[array_rand($paymentStatuses)];
 
             $order = Order::create([

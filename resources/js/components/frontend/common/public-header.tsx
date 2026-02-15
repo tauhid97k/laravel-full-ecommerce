@@ -474,7 +474,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                     <Link href="/spirits-beers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Spirits & Beers</Link>
                     <Link href="/mixers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Mixers</Link>
                     <Link href="/gifting" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Gifting</Link>
-                    <Link href="/testings" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Testings</Link>
+                    <Link href="/tastings" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Tastings</Link>
                     <Link href="/exclusive-offers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Exclusive Offers</Link>
                     <Link href="/events" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
                     <Link href="/blogs" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>

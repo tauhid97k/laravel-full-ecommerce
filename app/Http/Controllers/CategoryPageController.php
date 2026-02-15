@@ -197,14 +197,14 @@ class CategoryPageController extends Controller
     }
 
     /**
-     * Testings page
+     * Tastings page
      */
-    public function testings(Request $request): Response
+    public function tastings(Request $request): Response
     {
-        $query = $this->buildProductQuery($request, 'testings');
+        $query = $this->buildProductQuery($request, 'teatings');
         $products = $this->formatProducts($query->paginate(24)->appends($request->query()));
 
-        return Inertia::render('categories/testings', array_merge($this->getCommonData(), [
+        return Inertia::render('categories/tastings', array_merge($this->getCommonData(), [
             'products' => $products,
             'pageTitle' => 'Wine Tastings',
             'pageDescription' => 'Experience our curated wine tasting selections.',

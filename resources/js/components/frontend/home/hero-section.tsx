@@ -8,7 +8,7 @@ export function HeroSection() {
     const section = cms?.sections?.hero;
 
     // Fallback to hardcoded content if CMS data not available
-    const title = section?.title || 'Discover Sophisticated Wines of California & Washington In Kenya';
+    const title = section?.title || 'Discover Sophisticated Wines from California & Washington in Kenya';
     const description = section?.description || 'Premium wine collection, exclusive wine tastings, personalised events and doorstep delivery across Kenya. Reward yourself with our sophisticated wines.';
     // Use public image if CMS image doesn't exist or is from storage
     const cmsImage = section?.image;
