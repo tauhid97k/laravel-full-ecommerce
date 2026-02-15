@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,6 +64,9 @@ export function ReserveTableForm({
     const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
     const [captchaLoaded, setCaptchaLoaded] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
+    const [successMessage, setSuccessMessage] = useState('');
+    const formRef = useRef<HTMLFormElement>(null);
+    const successRef = useRef<HTMLDivElement>(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         first_name: '',
@@ -151,20 +154,36 @@ export function ReserveTableForm({
         // Get CAPTCHA token if enabled
         const captchaToken = await getCaptchaToken();
 
-        // Set captcha token before submitting
+        // Update captcha token in form data
         setData('captcha_token', captchaToken);
 
-        post('/table-reservations', {
-            onSuccess: () => {
-                setSubmitSuccess(true);
-                reset();
-                setSelectedSlot(null);
-                setAvailableSlots([]);
-                if (onSuccess) {
-                    onSuccess();
-                }
-            },
-        });
+        // Use setTimeout to ensure state is updated before posting
+        setTimeout(() => {
+            post('/table-reservations', {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: (page) => {
+                    // Get success message from flash data if available
+                    const flash = page.props?.flash as { success?: string } | undefined;
+                    setSuccessMessage(flash?.success || 'Your reservation request has been submitted. You will receive a confirmation shortly.');
+                    setSubmitSuccess(true);
+                    reset();
+                    setSelectedSlot(null);
+                    setAvailableSlots([]);
+                    // Scroll to success message after a brief delay
+                    setTimeout(() => {
+                        successRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                    if (onSuccess) {
+                        onSuccess();
+                    }
+                },
+                onError: () => {
+                    // Scroll to form to show errors
+                    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                },
+            });
+        }, 0);
     };
 
     // Get today's date and max date
@@ -192,13 +211,13 @@ export function ReserveTableForm({
     // Show success message
     if (submitSuccess) {
         return (
-            <div className="text-center py-8">
+            <div ref={successRef} className="text-center py-8">
                 <CheckCircle className="h-16 w-16 mx-auto text-green-500 mb-4" />
                 <h3 className="text-2xl font-bold text-gray-900 mb-2">
                     Reservation Submitted!
                 </h3>
                 <p className="text-gray-600 mb-6">
-                    Thank you for your reservation request. You will receive a confirmation email shortly.
+                    {successMessage || 'Thank you for your reservation request. You will receive a confirmation email shortly.'}
                 </p>
                 <Button
                     onClick={() => setSubmitSuccess(false)}
@@ -211,7 +230,7 @@ export function ReserveTableForm({
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
             {/* Step 1: Select Guests and Date */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Guests */}

@@ -232,7 +232,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                 description={seo?.description}
                 keywords={seo?.keywords}
                 canonical={seo?.canonical}
-                ogImage={seo?.ogImage || product.featured_image_url}
+                ogImage={seo?.ogImage || product.featured_image_url || undefined}
                 ogType="product"
             />
 
