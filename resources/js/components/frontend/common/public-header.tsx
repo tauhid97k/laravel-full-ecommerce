@@ -476,6 +476,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                     <Link href="/gifting" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Gifting</Link>
                     <Link href="/testings" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Testings</Link>
                     <Link href="/exclusive-offers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Exclusive Offers</Link>
+                    <Link href="/events" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
                     <Link href="/blogs" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
                 </nav>
 

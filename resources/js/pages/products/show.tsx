@@ -238,11 +238,11 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
             <div className="container mx-auto px-4 py-8">
                 {/* Product Header Section */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+                <div className="grid grid-cols-1 lg:grid-cols-7 gap-8 mb-12">
                     {/* Product Image Gallery */}
-                    <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-4 col-span-3">
                         {/* Main Image */}
-                        <div className="flex justify-center items-center bg-white rounded-xl border p-4">
+                        <div className="flex justify-center items-center p-4">
                             {allImages.length > 0 ? (
                                 <img
                                     src={allImages[selectedImageIndex]}
@@ -295,7 +295,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                     </div>
 
                     {/* Product Info */}
-                    <div className="space-y-6">
+                    <div className="space-y-6 col-span-4">
                         <div>
                             <h1 className="text-2xl md:text-3xl font-semibold text-[#262329] mb-3">
                                 {product.name}
