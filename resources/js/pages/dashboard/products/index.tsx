@@ -176,8 +176,10 @@ export default function ProductsIndex({ products, filters }: Props) {
             accessorKey: 'name',
             header: 'Name',
             cell: ({ row }) => (
-                <div>
-                    <div className="font-medium">{row.original.name}</div>
+                <div className="flex flex-wrap gap-2">
+                    <div className="font-medium">
+                        {row.original.name}
+                    </div>
                     {row.original.sku && (
                         <div className="text-xs text-muted-foreground">
                             SKU: {row.original.sku}

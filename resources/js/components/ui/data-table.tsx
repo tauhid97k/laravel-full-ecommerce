@@ -68,7 +68,7 @@ export const DataTable = <TData, TValue>({
                             >
                                 {row.getVisibleCells().map((cell) => (
                                     <td
-                                        className="min-h-14 max-w-[230px] truncate px-6 py-1.5 text-sm"
+                                        className="min-h-14 max-w-[230px] px-6 py-1.5 text-sm"
                                         key={cell.id}
                                     >
                                         {flexRender(

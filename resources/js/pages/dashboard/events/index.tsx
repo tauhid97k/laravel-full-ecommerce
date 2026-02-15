@@ -197,7 +197,7 @@ export default function EventsIndex({ events, filters }: Props) {
             cell: ({ row }) => {
                 const event = row.original;
                 return (
-                    <div>
+                    <div className="flex items-center flex-wrap gap-2">
                         <Link
                             href={`/dashboard/events/${event.id}/edit`}
                             className="font-medium hover:text-[#6D182F]"
