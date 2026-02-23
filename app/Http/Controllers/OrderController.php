@@ -19,6 +19,8 @@ use App\Models\HomepageOffer;
 use App\Notifications\NewOrderPlaced;
 use App\Notifications\OrderConfirmation;
 use App\Notifications\OrderStatusUpdated;
+use App\Services\MpesaService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,9 +36,6 @@ use App\Services\PesapalService;
 
 class OrderController extends Controller
 {
-    /**
-     * Display buyer's orders.
-     */
     public function index(Request $request): InertiaResponse
     {
         $user = $request->user();
@@ -77,9 +76,6 @@ class OrderController extends Controller
         ]);
     }
 
-    /**
-     * Display seller's orders (dashboard).
-     */
     public function sellerIndex(Request $request): InertiaResponse
     {
         $user = $request->user();
@@ -249,10 +245,7 @@ class OrderController extends Controller
         ]);
     }
 
-    /**
-     * Calculate shipping charge based on address.
-     */
-    public function calculateShipping(Request $request): Response
+    public function calculateShipping(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'city' => ['required', 'string', 'max:100'],
@@ -276,14 +269,10 @@ class OrderController extends Controller
         ]);
     }
 
-    /**
-     * Show checkout page.
-     */
     public function showCheckout(Request $request): InertiaResponse|RedirectResponse
     {
         $user = $request->user();
 
-        // Get cart for user or guest
         if ($user) {
             $cart = Cart::where('user_id', $user->id)->first();
         } else {
@@ -419,26 +408,11 @@ class OrderController extends Controller
         ]);
     }
 
-    /**
-     * Checkout - create orders from cart.
-     * Handles both authenticated users and guests.
-     * Auto-creates account for guests if they don't exist.
-     */
-    public function checkout(CheckoutRequest $request): Response|RedirectResponse
+    public function checkout(CheckoutRequest $request): Response|RedirectResponse|\Symfony\Component\HttpFoundation\Response
     {
-        // Log all incoming request data for debugging
-        Log::info('Checkout request received', [
-            'all_data' => $request->all(),
-            'has_terms_accepted' => $request->has('terms_accepted'),
-            'terms_accepted_value' => $request->input('terms_accepted'),
-            'has_age_confirmed' => $request->has('age_confirmed'),
-            'age_confirmed_value' => $request->input('age_confirmed'),
-        ]);
-
         $user = $request->user();
         $validated = $request->validated();
 
-        // Get cart for user or guest
         if ($user) {
             $cart = Cart::where('user_id', $user->id)->first();
         } else {
@@ -450,19 +424,14 @@ class OrderController extends Controller
             return back()->with('error', 'Your cart is empty.');
         }
 
-        // Handle guest checkout - check if user exists or create account
         if (!$user) {
             $email = $validated['email'];
 
-            // Check if user exists with this email
             $existingUser = User::where('email', $email)->first();
 
             if ($existingUser) {
-                // User exists - log them in
                 Auth::login($existingUser);
                 $user = $existingUser;
-
-                // Merge guest cart into user cart
                 if ($cart->session_id) {
                     $userCart = Cart::firstOrCreate(['user_id' => $user->id]);
                     if ($userCart->id !== $cart->id) {
@@ -471,32 +440,26 @@ class OrderController extends Controller
                     }
                 }
             } else {
-                // Create new account automatically
                 $fullName = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
-                $password = Str::random(12); // Generate random password
+                $password = Str::random(12);
 
                 $user = User::create([
                     'name' => $fullName ?: $validated['email'],
                     'email' => $email,
                     'password' => Hash::make($password),
-                    'email_verified_at' => now(), // Auto-verify for guest checkout
+                    'email_verified_at' => now(),
                 ]);
 
-                // Assign USER role to the new user
                 try {
                     $user->assignRole(RoleEnum::USER->value);
                 } catch (\Exception $e) {
-                    // Roles might not be set up, log and continue
                     Log::warning('Failed to assign USER role during guest checkout', [
                         'user_id' => $user->id,
                         'error' => $e->getMessage(),
                     ]);
                 }
 
-                // Log in the new user
                 Auth::login($user);
-
-                // Transfer guest cart to user
                 if ($cart->session_id) {
                     $cart->update([
                         'user_id' => $user->id,
@@ -506,10 +469,7 @@ class OrderController extends Controller
             }
         }
 
-        // Load cart items with products
         $cart->load(['items.product.user']);
-
-        // Validate all products are still available
         foreach ($cart->items as $item) {
             if (!$item->product || !$item->product->isVisible()) {
                 $productName = $item->product?->name ?? 'Unknown';
@@ -520,40 +480,31 @@ class OrderController extends Controller
             }
         }
 
-        // Group items by seller
-        $itemsBySeller = $cart->items->groupBy('product.user_id');
+        $items = $cart->items;
 
         DB::beginTransaction();
 
         try {
-            $orderNumbers = [];
             $pesapalRedirectUrl = null;
-            $firstOrderNumber = null;
-            $isPesapalPayment = ($validated['payment_method'] === 'pesapal' || $validated['payment_method'] === 'mpesa');
+            $mpesaPendingRedirect = null;
+            $isPesapalPayment = $validated['payment_method'] === 'pesapal';
+            $isMpesaDirect = $validated['payment_method'] === 'mpesa';
 
             Log::info('Starting checkout process', [
                 'payment_method' => $validated['payment_method'],
                 'is_pesapal_payment' => $isPesapalPayment,
-                'sellers_count' => $itemsBySeller->count(),
+                'is_mpesa_direct' => $isMpesaDirect,
             ]);
-
-            foreach ($itemsBySeller as $sellerId => $items) {
-                // Calculate totals for this seller's items
-                $subtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
-
-                // Calculate shipping cost based on selected shipping method
+            $subtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
                 $shippingMethod = $validated['shipping_method'] ?? 'countrywide';
                 $city = $validated['city'] ?? '';
                 $area = $validated['state'] ?? null;
                 $shippingCost = 0;
 
-                // Store pickup is always free
                 if ($shippingMethod === 'store_pickup') {
                     $shippingCost = 0;
                 }
-                // Flat rate delivery
                 elseif ($shippingMethod === 'flat_rate') {
-                    // Flat rate eligible areas in Nairobi
                     $flatRateAreas = [
                         'westlands', 'nairobi cbd', 'kileleshwa', 'lavington', 'karen', 'parklands',
                         'kiambu rd', 'gigiri', 'ruaka', 'kitisuru', 'lower kabete', 'muthaiga',
@@ -563,8 +514,6 @@ class OrderController extends Controller
 
                     $cityLower = strtolower($city);
                     $areaLower = strtolower($area ?? '');
-
-                    // Check if in Nairobi and eligible area
                     $isEligible = false;
                     if (str_contains($cityLower, 'nairobi')) {
                         $isEligible = collect($flatRateAreas)->contains(function ($eligibleArea) use ($areaLower) {
@@ -573,32 +522,26 @@ class OrderController extends Controller
                     }
 
                     if ($isEligible) {
-                        // Free shipping for orders >= 6000, otherwise 300
-                        $shippingCost = $subtotal >= 600000 ? 0 : 30000; // 300 in cents
+                        $shippingCost = $subtotal >= 600000 ? 0 : 30000;
                     } else {
-                        // Not eligible for flat rate, use standard shipping
-                        $shippingCost = 30000; // Default to 300
+                        $shippingCost = 30000;
                     }
                 }
-                // Countrywide delivery - fixed rate
                 else {
-                    $shippingCost = 99900; // Default countrywide charge: 999 in cents
+                    $shippingCost = 99900;
                 }
 
-                // Check for free delivery from HomepageOffer
                 $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
                 if ($freeDeliveryThreshold && ($subtotal / 100) >= $freeDeliveryThreshold) {
                     $shippingCost = 0;
                 }
 
-                // Calculate order-based discount
                 $discountAmount = 0;
                 $completedOrderCount = Order::where('user_id', $user->id)
                     ->whereNotIn('status', [OrderStatus::CANCELLED])
                     ->count();
                 $nextOrderNumber = $completedOrderCount + 1;
 
-                // Check HomepageOffer discount first
                 $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
                 if ($homepageDiscount) {
                     $discountAmount = ($subtotal * $homepageDiscount->discount_percent) / 100;
@@ -613,10 +556,10 @@ class OrderController extends Controller
                 $total = $subtotal + $shippingCost - $discountAmount;
                 $totalInKsh = $total / 100; // Convert to KShs
 
-                // Create order
+                // Create single order (no seller_id for platform-owned products)
                 $order = Order::create([
                     'user_id' => $user->id,
-                    'seller_id' => $sellerId,
+                    'seller_id' => null, // Platform owns all products
                     'subtotal' => $subtotal,
                     'shipping_cost' => $shippingCost,
                     'discount_amount' => $discountAmount,
@@ -658,15 +601,15 @@ class OrderController extends Controller
                     'transactionable_type' => Order::class,
                     'transactionable_id' => $order->id,
                     'payer_id' => $user->id,
-                    'payee_id' => $sellerId,
+                    'payee_id' => null, // Platform receives payment
                     'payment_method_id' => $paymentMethod?->id,
                     'amount' => $total,
                     'currency' => 'KES', // Kenya Shillings
                     'status' => TransactionStatus::PENDING,
                 ]);
 
-                // Handle Pesapal and M-Pesa payments (M-Pesa goes through Pesapal)
-                if ($validated['payment_method'] === 'pesapal' || $validated['payment_method'] === 'mpesa') {
+                // Handle Pesapal payment (redirect to Pesapal gateway)
+                if ($isPesapalPayment) {
                     Log::info('Pesapal payment detected', [
                         'payment_method' => $validated['payment_method'],
                         'order_number' => $order->order_number,
@@ -756,7 +699,6 @@ class OrderController extends Controller
 
                         // Don't clear cart yet - will be cleared after payment
                         // Don't commit yet - will commit after all orders are created
-                        continue;
                     } else {
                         // Pesapal submission failed
                         Log::error('Pesapal: Failed to submit order', [
@@ -767,91 +709,79 @@ class OrderController extends Controller
                     }
                 }
 
-                $orderNumbers[] = $order->order_number;
+            // Handle Pesapal payment redirect
+            if ($isPesapalPayment) {
+                if (!empty($pesapalRedirectUrl)) {
+                    DB::commit();
+                    $cart->clear();
+
+                    Log::info('Redirecting to Pesapal', [
+                        'order_number' => $order->order_number,
+                        'redirect_url' => $pesapalRedirectUrl,
+                    ]);
+
+                    return Inertia::location($pesapalRedirectUrl);
+                }
+
+                throw new \Exception('Failed to initialize payment gateway. Please try again or contact support.');
             }
 
+            // Handle M-Pesa Direct payment (STK Push)
+            if ($isMpesaDirect) {
+                Log::info('M-Pesa Direct payment detected', [
+                    'order_number' => $order->order_number,
+                    'phone' => $validated['phone'],
+                ]);
+
+                $mpesaService = app(MpesaService::class);
+
+                if (!$mpesaService->isValidPhone($validated['phone'])) {
+                    throw new \Exception('Please provide a valid M-Pesa phone number (e.g., 07XX XXX XXX)');
+                }
+
+                $stkResponse = $mpesaService->stkPush(
+                    $validated['phone'],
+                    $total,
+                    $order->order_number,
+                    "Payment for order {$order->order_number}"
+                );
+
+                if ($stkResponse['success']) {
+                    $transaction->update([
+                        'gateway_transaction_id' => $stkResponse['checkout_request_id'],
+                    ]);
+
+                    Log::info('M-Pesa STK Push initiated successfully', [
+                        'order_number' => $order->order_number,
+                        'checkout_request_id' => $stkResponse['checkout_request_id'],
+                    ]);
+
+                    DB::commit();
+
+                    return redirect()
+                        ->route('checkout.pending', $order)
+                        ->with('info', 'Please check your phone for the M-Pesa prompt and enter your PIN to complete payment.');
+                }
+
+                throw new \Exception('Failed to initiate M-Pesa payment: ' . ($stkResponse['response_description'] ?? 'Unknown error'));
+            }
+
+            // Default path (non-redirect payments)
             DB::commit();
 
-            // Send notifications after successful commit
-            // For Pesapal/M-Pesa, notifications will be sent after payment confirmation
-            if (!$isPesapalPayment) {
-                // Notify sellers about new orders
-                foreach ($itemsBySeller as $sellerId => $items) {
-                    $seller = User::find($sellerId);
-                    if ($seller) {
-                        $order = Order::where('seller_id', $sellerId)
-                            ->whereIn('order_number', $orderNumbers)
-                            ->first();
-                        if ($order) {
-                            $seller->notify(new NewOrderPlaced($order));
-                        }
-                    }
-                }
+            $order->load('items');
+            $user->notify(new OrderConfirmation($order));
 
-                // Notify buyer about order confirmation
-                $buyerOrder = Order::whereIn('order_number', $orderNumbers)->first();
-                if ($buyerOrder) {
-                    $buyerOrder->load('items');
-                    $user->notify(new OrderConfirmation($buyerOrder));
-                }
-            }
-
-            Log::info('Checkout completed', [
-                'payment_method' => $validated['payment_method'],
-                'is_pesapal_payment' => $isPesapalPayment,
-                'has_pesapal_redirect' => !empty($pesapalRedirectUrl),
-                'pesapal_redirect_url' => $pesapalRedirectUrl ?? 'NOT SET',
-                'order_numbers' => $orderNumbers,
-            ]);
-
-            // If Pesapal or M-Pesa payment, redirect to Pesapal payment page
-            if ($isPesapalPayment && !empty($pesapalRedirectUrl)) {
-                Log::info('Redirecting to Pesapal', [
-                    'redirect_url' => $pesapalRedirectUrl,
-                    'is_inertia' => $request->header('X-Inertia'),
-                ]);
-
-                // For external redirects (Pesapal), use Inertia's location method
-                // This properly handles external redirects for Inertia requests
-                Log::info('Returning Inertia external redirect');
-                return Inertia::location($pesapalRedirectUrl);
-            }
-
-            // If it's Pesapal payment but no redirect URL, something went wrong
-            if ($isPesapalPayment && empty($pesapalRedirectUrl)) {
-                Log::error('Pesapal payment selected but no redirect URL generated', [
-                    'payment_method' => $validated['payment_method'],
-                ]);
-                return back()->with('error', 'Failed to initialize payment. Please try again or contact support.');
-            }
-
-            Log::info('No Pesapal redirect, proceeding with normal flow', [
+            Log::info('Checkout successful', [
+                'order_number' => $order->order_number,
                 'payment_method' => $validated['payment_method'],
             ]);
 
-            // Clear cart after order is created
-            // For Pesapal/M-Pesa: cart will be cleared after payment confirmation via callback
-            // For Card: clear cart now as order is created (card payment can be processed later)
-            if ($validated['payment_method'] === 'card') {
-                // For card payments, clear cart and mark order as pending payment
-                // Admin can manually confirm payment later
-                $cart->clear();
-                Log::info('Card payment - cart cleared, order created with pending payment status');
-            } else {
-                // For Pesapal/M-Pesa, don't clear cart yet - will be cleared after payment confirmation
-                // This prevents cart loss if user cancels payment
-                Log::info('Pesapal/M-Pesa payment - cart kept until payment confirmation');
-            }
+            $cart->clear();
 
-            $message = count($orderNumbers) === 1
-                ? "Order #{$orderNumbers[0]} placed successfully."
-                : count($orderNumbers) . " orders placed successfully.";
-
-            // For card payments, redirect to orders page with success message
-            // For Pesapal/M-Pesa, redirect should have already happened above
             return redirect()
-                ->route('orders.index')
-                ->with('success', $message);
+                ->route('orders.show', $order)
+                ->with('success', "Order #{$order->order_number} placed successfully.");
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -964,6 +894,52 @@ class OrderController extends Controller
         $order->cancel($request->reason);
 
         return back()->with('success', 'Order cancelled.');
+    }
+
+    /**
+     * Show pending payment page for M-Pesa Direct checkout.
+     */
+    public function pending(Request $request, Order $order): InertiaResponse
+    {
+        // Ensure user owns this order
+        if ($order->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        // Load order with items and product details
+        $order->load(['items.product', 'transactions']);
+
+        $latestTransaction = $order->transactions->first();
+
+        return Inertia::render('checkout-pending', [
+            'order' => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'total' => $order->total / 100,
+                'formatted_total' => 'KShs ' . number_format($order->total / 100, 2),
+                'payment_status' => $order->payment_status->value,
+                'status' => $order->status->value,
+                'items' => $order->items->map(fn($item) => [
+                    'id' => $item->id,
+                    'product_name' => $item->product_name,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price / 100,
+                    'total' => $item->total / 100,
+                    'product' => $item->product ? [
+                        'id' => $item->product->id,
+                        'name' => $item->product->name,
+                        'featured_image_url' => $item->product->featured_image_url,
+                    ] : null,
+                ]),
+                'shipping_phone' => $order->shipping_phone,
+            ],
+            'transaction' => $latestTransaction ? [
+                'id' => $latestTransaction->id,
+                'transaction_number' => $latestTransaction->transaction_number,
+                'status' => $latestTransaction->status->value,
+                'gateway_transaction_id' => $latestTransaction->gateway_transaction_id,
+            ] : null,
+        ]);
     }
 }
 

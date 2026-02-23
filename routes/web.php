@@ -1111,7 +1111,7 @@ Route::get('blogs/{blog:slug}', [BlogController::class, 'show'])->name('blogs.sh
 
 // Checkout (public - supports guests)
 Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');
-Route::post('checkout/calculate-shipping', [OrderController::class, 'calculateShipping'])->name('checkout.calculate-shipping');
+Route::get('checkout/calculate-shipping', [OrderController::class, 'calculateShipping'])->name('checkout.calculate-shipping');
 Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
 
 // Pesapal Payment Routes (Web - for user redirect)
@@ -1121,7 +1121,13 @@ Route::get('pesapal/callback', [\App\Http\Controllers\PesapalController::class, 
 Route::prefix('api/v1/payments/callback')->group(function () {
     Route::post('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn');
     Route::get('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn.get'); // Support GET too
+    
+    // M-Pesa STK Push Callback (public - called by Safaricom)
+    Route::post('mpesa', [\App\Http\Controllers\MpesaController::class, 'stkCallback'])->name('mpesa.callback.stk');
 });
+
+// Checkout Pending Page (for M-Pesa Direct payment waiting screen)
+Route::middleware(['auth'])->get('checkout/pending/{order}', [OrderController::class, 'pending'])->name('checkout.pending');
 
 // Buyer Orders (authenticated users only)
 Route::middleware(['auth'])->group(function () {
