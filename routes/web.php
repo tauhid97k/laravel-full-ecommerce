@@ -57,6 +57,14 @@ Route::get('/wholesale', [CategoryPageController::class, 'wholesale'])->name('ca
 // Search Suggestions API
 Route::get('/api/search-suggestions', [PublicController::class, 'searchSuggestions']);
 
+// Delivery Options API
+Route::get('/api/delivery-options', function (\Illuminate\Http\Request $request) {
+    $orderTotal = (int) $request->get('order_total', 0);
+    $itemCount = (int) $request->get('item_count', 1);
+
+    return response()->json(\App\Models\DeliverySetting::getDeliveryOptions($orderTotal, $itemCount));
+});
+
 // Product Reviews (public - requires auth)
 Route::post('/api/products/{productId}/reviews', [ProductReviewController::class, 'store'])
     ->name('products.reviews.store');
@@ -222,6 +230,12 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
         Route::post('/blocked-dates', [\App\Http\Controllers\Admin\ReservationBlockedDateController::class, 'store'])->name('blocked-dates.store');
         Route::put('/blocked-dates/{blockedDate}', [\App\Http\Controllers\Admin\ReservationBlockedDateController::class, 'update'])->name('blocked-dates.update');
         Route::delete('/blocked-dates/{blockedDate}', [\App\Http\Controllers\Admin\ReservationBlockedDateController::class, 'destroy'])->name('blocked-dates.destroy');
+    });
+
+    // Delivery Settings
+    Route::prefix('delivery-settings')->name('delivery-settings.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\DeliverySettingController::class, 'index'])->name('index');
+        Route::put('/', [\App\Http\Controllers\Admin\DeliverySettingController::class, 'update'])->name('update');
     });
 });
 

@@ -32,6 +32,7 @@ import {
     MapPin,
     Gift,
     UtensilsCrossed,
+    Truck,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -104,6 +105,11 @@ export function AppSidebar() {
                 title: 'Orders',
                 href: '/dashboard/orders',
                 icon: ShoppingCart,
+            },
+            {
+                title: 'Delivery Settings',
+                href: '/management/delivery-settings',
+                icon: Truck,
             },
             {
                 title: 'Transactions',

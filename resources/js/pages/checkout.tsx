@@ -4,14 +4,23 @@ import { Textarea } from '@/components/ui/textarea';
 import PublicLayout from '@/layouts/public-layout';
 import { type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ChevronLeft, Loader2 } from 'lucide-react';
+import { ChevronLeft, Globe, Loader2, Package, Truck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-// Constants
-const FLAT_RATE_CHARGE = 30000;
-const COUNTRYWIDE_CHARGE = 99900;
-const FREE_SHIPPING_THRESHOLD = 6000;
+// Delivery option interface
+interface DeliveryOption {
+    name: string;
+    description: string;
+    icon: string;
+    fee: number;
+    free: boolean;
+    available: boolean;
+    message: string;
+    free_threshold?: number;
+    free_threshold_formatted?: string;
+    bottle_limit?: number;
+}
 
 interface CartItem {
     id: number;
@@ -122,11 +131,51 @@ export default function Checkout({
 
     const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
+    // Delivery options state
+    const [deliveryOptions, setDeliveryOptions] = useState<Record<string, DeliveryOption>>({});
+    const [isLoadingDeliveryOptions, setIsLoadingDeliveryOptions] = useState(true);
+
     // Shipping calculation state
     const [shippingCharge, setShippingCharge] = useState('KShs 0.00');
     const [shippingChargeInCents, setShippingChargeInCents] = useState(0);
     const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
     const [isFlatRateEligible, setIsFlatRateEligible] = useState(false);
+
+    // Calculate subtotal in cents for API
+    const subtotalInCents = useMemo(() => {
+        return cart.items.reduce((sum, item) => {
+            const unitPriceInKsh = parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
+            return sum + Math.round(unitPriceInKsh * 100) * item.quantity;
+        }, 0);
+    }, [cart.items]);
+
+    // Calculate total item count
+    const totalItemCount = useMemo(() => {
+        return cart.items.reduce((sum, item) => sum + item.quantity, 0);
+    }, [cart.items]);
+
+    // Fetch delivery options from API
+    useEffect(() => {
+        const fetchDeliveryOptions = async () => {
+            try {
+                setIsLoadingDeliveryOptions(true);
+                const response = await fetch(`/api/delivery-options?order_total=${subtotalInCents}&item_count=${totalItemCount}`);
+                const data = await response.json();
+                setDeliveryOptions(data);
+            } catch (error) {
+                console.error('Error fetching delivery options:', error);
+            } finally {
+                setIsLoadingDeliveryOptions(false);
+            }
+        };
+
+        fetchDeliveryOptions();
+    }, [subtotalInCents, totalItemCount]);
+
+    // Default values (will be overridden by API)
+    const FLAT_RATE_CHARGE = deliveryOptions.nairobi?.fee ?? 30000;
+    const COUNTRYWIDE_CHARGE = deliveryOptions.countrywide?.fee ?? 60000;
+    const FREE_SHIPPING_THRESHOLD = (deliveryOptions.nairobi?.free_threshold ?? 600000) / 100;
 
     // Calculate subtotal in KShs for shipping calculation
     const subtotalInKsh = cart.items.reduce((sum, item) => {
@@ -1014,8 +1063,15 @@ export default function Checkout({
                                 Select Delivery Method
                             </h2>
 
+                            {isLoadingDeliveryOptions ? (
+                                <div className="flex items-center justify-center py-8">
+                                    <Loader2 className="h-6 w-6 animate-spin text-[#6D182F]" />
+                                    <span className="ml-2 text-gray-600">Loading delivery options...</span>
+                                </div>
+                            ) : (
                             <div className="space-y-3">
                                 {/* Store Pickup */}
+                                {deliveryOptions.store_pickup?.available && (
                                 <label
                                     className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
                                         data.shipping_method === 'store_pickup'
@@ -1040,20 +1096,24 @@ export default function Checkout({
                                         className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                     />
                                     <div className="flex-1">
-                                        <span className="block font-medium text-gray-900">
-                                            FREE Store Pickup at KENRAIL Towers
-                                            10AM - 7PM
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <Package className="h-5 w-5 text-green-600" />
+                                            <span className="font-medium text-gray-900">
+                                                {deliveryOptions.store_pickup.free ? 'FREE ' : ''}Store Pickup at KENRAIL Towers 10AM - 7PM
+                                            </span>
+                                        </div>
                                         <span className="text-sm text-gray-600">
-                                            You may also send your own rider.
+                                            {deliveryOptions.store_pickup.description}. You may also send your own rider.
                                         </span>
-                                        <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
-                                            KShs 0.00
+                                        <span className="mt-1 block text-sm font-semibold text-green-600">
+                                            {deliveryOptions.store_pickup.message}
                                         </span>
                                     </div>
                                 </label>
+                                )}
 
-                                {/* Flat Rate Delivery */}
+                                {/* Inside Nairobi Delivery */}
+                                {deliveryOptions.nairobi?.available && (
                                 <label
                                     className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
                                         data.shipping_method === 'flat_rate'
@@ -1077,49 +1137,43 @@ export default function Checkout({
                                         className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                     />
                                     <div className="flex-1">
-                                        <span className="block font-medium text-gray-900">
-                                            Ksh. 300 Flat Rate Delivery Charge
-                                        </span>
-                                        <span className="text-sm text-gray-600">
-                                            For orders below Ksh 6,000 in
-                                            Westlands, Nairobi CBD, Kileleshwa,
-                                            Lavington, Karen, Parklands, Kiambu
-                                            Rd, Gigiri, Ruaka, Kitisuru, Lower
-                                            Kabete, Muthaiga, Ngara, Upperhill,
-                                            City Stadium, KNH, South B/C, Nyayo
-                                            Stadium, Waiyaki Way, Runda,
-                                            Industrial Area, Thika Rd. For other
-                                            locations, Call/Whatsapp 0700004499
-                                            we work it out together.
-                                        </span>
-                                        <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
-                                            {data.shipping_method ===
-                                                'flat_rate' &&
-                                            isCalculatingShipping ? (
-                                                <span className="text-gray-500">
-                                                    Calculating...
+                                        <div className="flex items-center gap-2">
+                                            <Truck className="h-5 w-5 text-blue-600" />
+                                            <span className="font-medium text-gray-900">
+                                                Inside Nairobi
+                                            </span>
+                                            {deliveryOptions.nairobi.free && (
+                                                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                                                    FREE
                                                 </span>
-                                            ) : data.shipping_method ===
-                                              'flat_rate' ? (
+                                            )}
+                                        </div>
+                                        <span className="text-sm text-gray-600">
+                                            Orders above {deliveryOptions.nairobi.free_threshold_formatted} get free delivery.
+                                            Below that, delivery fee is KES {((deliveryOptions.nairobi.fee || 30000) / 100).toLocaleString()}.
+                                        </span>
+                                        <span className={`mt-1 block text-sm font-semibold ${deliveryOptions.nairobi.free ? 'text-green-600' : 'text-[#6D182F]'}`}>
+                                            {data.shipping_method === 'flat_rate' && isCalculatingShipping ? (
+                                                <span className="text-gray-500">Calculating...</span>
+                                            ) : data.shipping_method === 'flat_rate' ? (
                                                 shippingCharge
                                             ) : (
-                                                'KShs 300.00'
+                                                deliveryOptions.nairobi.message
                                             )}
                                         </span>
                                         {data.shipping_method === 'flat_rate' &&
                                             !isFlatRateEligible &&
                                             data.city && (
                                                 <span className="mt-1 block text-xs text-[#A42062]">
-                                                    * Not eligible for flat
-                                                    rate. Please select
-                                                    countrywide delivery or
-                                                    contact us.
+                                                    * Location may require countrywide delivery rates.
                                                 </span>
                                             )}
                                     </div>
                                 </label>
+                                )}
 
                                 {/* Countrywide Delivery */}
+                                {deliveryOptions.countrywide?.available && (
                                 <label
                                     className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
                                         data.shipping_method === 'countrywide'
@@ -1144,32 +1198,30 @@ export default function Checkout({
                                         className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                     />
                                     <div className="flex-1">
-                                        <span className="block font-medium text-gray-900">
-                                            We deliver countrywide in Kenya
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <Globe className="h-5 w-5 text-purple-600" />
+                                            <span className="font-medium text-gray-900">
+                                                Outside Nairobi (Countrywide)
+                                            </span>
+                                        </div>
                                         <span className="text-sm text-gray-600">
-                                            For delivery rates outside of
-                                            Nairobi, please Call/Whatsapp
-                                            0700004499 so we can give you the
-                                            exact rates based on your location.
+                                            Delivery fee: KES {((deliveryOptions.countrywide.fee || 60000) / 100).toLocaleString()} for up to {deliveryOptions.countrywide.bottle_limit || 6} bottles.
+                                            Additional charges may apply for more items.
                                         </span>
                                         <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
-                                            {data.shipping_method ===
-                                                'countrywide' &&
-                                            isCalculatingShipping ? (
-                                                <span className="text-gray-500">
-                                                    Calculating...
-                                                </span>
-                                            ) : data.shipping_method ===
-                                              'countrywide' ? (
+                                            {data.shipping_method === 'countrywide' && isCalculatingShipping ? (
+                                                <span className="text-gray-500">Calculating...</span>
+                                            ) : data.shipping_method === 'countrywide' ? (
                                                 shippingCharge
                                             ) : (
-                                                'KShs 999.00'
+                                                deliveryOptions.countrywide.message
                                             )}
                                         </span>
                                     </div>
                                 </label>
+                                )}
                             </div>
+                            )}
 
                             {/* Address Display */}
                             {data.city && (
