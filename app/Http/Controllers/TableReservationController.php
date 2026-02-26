@@ -63,9 +63,7 @@ class TableReservationController extends Controller
             return back()->with('error', 'Sorry, this time slot is no longer available. Please select a different time.');
         }
 
-        // Check if auto-confirm is enabled
-        $autoConfirm = ReservationSetting::get('auto_confirm', false);
-
+        // Auto-confirm reservations when slot is available (no manual approval needed)
         $reservation = TableReservation::create([
             'user_id' => Auth::id(),
             'reservation_number' => TableReservation::generateReservationNumber(),
@@ -83,14 +81,12 @@ class TableReservationController extends Controller
             'captcha_token' => $validated['captcha_token'] ?? null,
             'captcha_score' => $captchaScore,
             'source' => 'website',
-            'status' => $autoConfirm ? 'confirmed' : 'pending',
-            'confirmed_at' => $autoConfirm ? now() : null,
+            'status' => 'confirmed',
+            'confirmed_at' => now(),
         ]);
 
-        // Auto-assign table if auto-confirm is enabled
-        if ($autoConfirm) {
-            $this->reservationService->assignTable($reservation);
-        }
+        // Auto-assign table to the reservation
+        $this->reservationService->assignTable($reservation);
 
         // Send notification to user if logged in
         $user = Auth::user();
@@ -107,10 +103,6 @@ class TableReservationController extends Controller
             $admin->notify(new ReservationConfirmation($reservation));
         }
 
-        $message = $autoConfirm
-            ? 'Your reservation has been confirmed! We look forward to seeing you.'
-            : 'Your reservation request has been submitted. You will receive a confirmation shortly.';
-
-        return back()->with('success', $message);
+        return back()->with('success', 'Your reservation has been confirmed! We look forward to seeing you.');
     }
 }
