@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Region;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\File;
@@ -19,16 +20,23 @@ class ProductSeeder extends Seeder
     {
         // Get users to assign products to
         $users = User::all();
-        
+
         if ($users->isEmpty()) {
             $this->command->warn('No users found. Please run RolesPermissionsSeeder first.');
             return;
         }
 
         $categories = Category::all();
-        
+
         if ($categories->isEmpty()) {
             $this->command->warn('No categories found. Please run CategorySeeder first.');
+            return;
+        }
+
+        $regions = Region::all()->keyBy('slug');
+
+        if ($regions->isEmpty()) {
+            $this->command->warn('No regions found. Please run RegionSeeder first.');
             return;
         }
 
@@ -44,6 +52,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 45,
                 'stock_alert_threshold' => 10,
                 'categories' => ['Red Wine', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Canon 13 Pinot Noir',
@@ -54,6 +63,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 30,
                 'stock_alert_threshold' => 8,
                 'categories' => ['Red Wine', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Chateau Ste Michelle Merlot',
@@ -64,6 +74,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 50,
                 'stock_alert_threshold' => 12,
                 'categories' => ['Red Wine', 'Washington'],
+                'region' => 'washington',
             ],
             [
                 'name' => 'Napa Valley Reserve Cabernet',
@@ -74,6 +85,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 25,
                 'stock_alert_threshold' => 5,
                 'categories' => ['Red Wine', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Columbia Valley Syrah',
@@ -84,8 +96,9 @@ class ProductSeeder extends Seeder
                 'stock_count' => 35,
                 'stock_alert_threshold' => 8,
                 'categories' => ['Red Wine', 'Washington'],
+                'region' => 'washington',
             ],
-            
+
             // White Wines
             [
                 'name' => 'Alazani Valley Sweet White Wine',
@@ -96,6 +109,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 40,
                 'stock_alert_threshold' => 10,
                 'categories' => ['White Wine', 'Sweet Wine', 'California'],
+                'region' => 'republic-of-georgia',
             ],
             [
                 'name' => 'Chateau Ste Michelle Riesling White Dry Wine',
@@ -106,6 +120,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 55,
                 'stock_alert_threshold' => 12,
                 'categories' => ['White Wine', 'Washington'],
+                'region' => 'washington',
             ],
             [
                 'name' => 'Sonoma Coast Chardonnay',
@@ -116,6 +131,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 38,
                 'stock_alert_threshold' => 10,
                 'categories' => ['White Wine', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Sauvignon Blanc Reserve',
@@ -126,8 +142,9 @@ class ProductSeeder extends Seeder
                 'stock_count' => 42,
                 'stock_alert_threshold' => 10,
                 'categories' => ['White Wine', 'California'],
+                'region' => 'california',
             ],
-            
+
             // Rosé Wines
             [
                 'name' => 'Provence Style Rosé',
@@ -138,6 +155,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 48,
                 'stock_alert_threshold' => 12,
                 'categories' => ['Rosé', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Pink Moscato',
@@ -148,8 +166,9 @@ class ProductSeeder extends Seeder
                 'stock_count' => 60,
                 'stock_alert_threshold' => 15,
                 'categories' => ['Rosé', 'Sweet Wine', 'California'],
+                'region' => 'california',
             ],
-            
+
             // Sparkling Wines
             [
                 'name' => 'California Brut Champagne',
@@ -160,6 +179,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 28,
                 'stock_alert_threshold' => 5,
                 'categories' => ['Sparkling', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Prosecco Extra Dry',
@@ -170,8 +190,9 @@ class ProductSeeder extends Seeder
                 'stock_count' => 35,
                 'stock_alert_threshold' => 8,
                 'categories' => ['Sparkling', 'California'],
+                'region' => 'california',
             ],
-            
+
             // Sweet Wines
             [
                 'name' => 'Late Harvest Riesling',
@@ -182,6 +203,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 22,
                 'stock_alert_threshold' => 5,
                 'categories' => ['Sweet Wine', 'White Wine', 'Washington'],
+                'region' => 'washington',
             ],
             [
                 'name' => 'Moscato d\'Asti',
@@ -192,8 +214,9 @@ class ProductSeeder extends Seeder
                 'stock_count' => 50,
                 'stock_alert_threshold' => 12,
                 'categories' => ['Sweet Wine', 'Sparkling', 'California'],
+                'region' => 'california',
             ],
-            
+
             // Additional Red Wines
             [
                 'name' => 'Zinfandel Reserve',
@@ -204,6 +227,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 33,
                 'stock_alert_threshold' => 8,
                 'categories' => ['Red Wine', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Malbec Estate',
@@ -214,6 +238,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 27,
                 'stock_alert_threshold' => 6,
                 'categories' => ['Red Wine', 'California'],
+                'region' => 'republic-of-georgia',
             ],
             [
                 'name' => 'Sangiovese Toscana',
@@ -224,8 +249,9 @@ class ProductSeeder extends Seeder
                 'stock_count' => 30,
                 'stock_alert_threshold' => 8,
                 'categories' => ['Red Wine', 'California'],
+                'region' => 'california',
             ],
-            
+
             // Additional White Wines
             [
                 'name' => 'Pinot Grigio',
@@ -236,6 +262,7 @@ class ProductSeeder extends Seeder
                 'stock_count' => 45,
                 'stock_alert_threshold' => 10,
                 'categories' => ['White Wine', 'California'],
+                'region' => 'california',
             ],
             [
                 'name' => 'Viognier Reserve',
@@ -246,12 +273,13 @@ class ProductSeeder extends Seeder
                 'stock_count' => 20,
                 'stock_alert_threshold' => 5,
                 'categories' => ['White Wine', 'Washington'],
+                'region' => 'washington',
             ],
         ];
 
         foreach ($products as $index => $productData) {
             $user = $users->random();
-            
+
             $slug = Str::slug($productData['name']);
             $counter = 1;
             $originalSlug = $slug;
@@ -259,8 +287,15 @@ class ProductSeeder extends Seeder
                 $slug = $originalSlug . '-' . $counter++;
             }
 
+            // Get region_id from region slug
+            $regionId = null;
+            if (!empty($productData['region']) && isset($regions[$productData['region']])) {
+                $regionId = $regions[$productData['region']]->id;
+            }
+
             $product = Product::create([
                 'user_id' => $user->id,
+                'region_id' => $regionId,
                 'name' => $productData['name'],
                 'slug' => $slug,
                 'description' => $productData['description'],
@@ -283,7 +318,7 @@ class ProductSeeder extends Seeder
             // Map product index to image number: index 0 -> product-02.png, index 1 -> product-03.png, etc.
             $imageNumber = str_pad($index + 2, 2, '0', STR_PAD_LEFT);
             $imagePath = public_path("images/products/product-{$imageNumber}.png");
-            
+
             if (file_exists($imagePath)) {
                 // Copy the file to temporary locations first to avoid moving/deleting the original
                 // We need separate copies because addMedia() may move/consume the file
@@ -291,17 +326,17 @@ class ProductSeeder extends Seeder
                 if (!is_dir($tempDir)) {
                     mkdir($tempDir, 0755, true);
                 }
-                
+
                 $tempPath1 = $tempDir . '/product-' . uniqid() . '-1.png';
                 $tempPath2 = $tempDir . '/product-' . uniqid() . '-2.png';
-                
+
                 copy($imagePath, $tempPath1);
                 copy($imagePath, $tempPath2);
-                
+
                 // Add as featured image (first image)
                 $product->addMedia(new File($tempPath1))
                     ->toMediaCollection('featured');
-                
+
                 // Also add to images collection for gallery
                 $product->addMedia(new File($tempPath2))
                     ->toMediaCollection('images');

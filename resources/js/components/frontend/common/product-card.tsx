@@ -87,15 +87,11 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
         }
     };
 
-    // Get origin from region or fallback to categories
-    const origin = product.region?.name || product.categories?.[0]?.name || 'Unknown';
+    // Get region name directly from product
+    const regionName = product.region?.name || null;
 
-    // Get wine type from categories
-    const wineTypeCategories = ['red wine', 'white wine', 'rosé', 'rose', 'sparkling', 'sweet wine'];
-    const wineType = product.categories?.find(cat => {
-        const name = cat.name.toLowerCase();
-        return wineTypeCategories.some(type => name.includes(type));
-    })?.name || 'Red Wine';
+    // Get first category name directly from product
+    const categoryName = product.categories?.[0]?.name || null;
 
     // Calculate discount percentage
     const discountPercentage = product.discount_percentage ||
@@ -144,11 +140,17 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
 
                 {/* Product Details */}
                 <div className="p-2 md:p-4 space-y-3">
-                    {/* Origin and Type */}
+                    {/* Region and Category */}
                     <div className="flex md:flex-row flex-col justify-center items-center gap-1 md:gap-2 text-sm">
-                        <span className="text-[#B4BB6B] font-medium">{origin}</span>
-                        <span className="text-gray-400 hidden md:inline-block">•</span>
-                        <span className="text-[#A42062] font-medium">{wineType}</span>
+                        {regionName && (
+                            <span className="text-[#B4BB6B] font-medium">{regionName}</span>
+                        )}
+                        {regionName && categoryName && (
+                            <span className="text-gray-400 hidden md:inline-block">•</span>
+                        )}
+                        {categoryName && (
+                            <span className="text-[#A42062] font-medium">{categoryName}</span>
+                        )}
                     </div>
 
                     {/* Product Name */}
