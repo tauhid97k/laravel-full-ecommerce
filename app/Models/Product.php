@@ -561,4 +561,131 @@ class Product extends Model implements HasMedia
         }
         return $distribution;
     }
+
+    // ==================== QUERY BUILDER HELPERS ====================
+
+    /**
+     * Scope: With standard eager loading for frontend display
+     */
+    public function scopeWithFrontendRelations($query)
+    {
+        return $query->with(['media', 'categories:id,name,slug', 'region:id,name,slug']);
+    }
+
+    /**
+     * Scope: Select only fields needed for product cards
+     */
+    public function scopeSelectForCard($query)
+    {
+        return $query->select([
+            'id', 'user_id', 'region_id', 'name', 'slug', 'price', 'discount_type', 'discount_value',
+            'stock_count', 'status', 'moderation_status', 'published_at', 'sales_count',
+        ]);
+    }
+
+    /**
+     * Format product for frontend display (adds computed attributes)
+     */
+    public function formatForFrontend(): self
+    {
+        $this->formatted_price = $this->formatted_price;
+        $this->formatted_discounted_price = $this->hasDiscount() ? $this->formatted_discounted_price : null;
+        $this->featured_image_url = $this->featured_image_url;
+        $this->discount_percentage = $this->discount_percentage;
+
+        return $this;
+    }
+
+    /**
+     * Format product for detail page (includes more attributes)
+     */
+    public function formatForDetail(): self
+    {
+        $this->formatForFrontend();
+        $this->image_urls = $this->image_urls;
+        $this->average_rating = $this->average_rating;
+        $this->review_count = $this->review_count;
+        $this->rating_distribution = $this->rating_distribution;
+
+        return $this;
+    }
+
+    /**
+     * Get related products by category
+     */
+    public function getRelatedProducts(int $limit = 8)
+    {
+        $categoryIds = $this->categories->pluck('id');
+
+        return static::query()
+            ->selectForCard()
+            ->withFrontendRelations()
+            ->when($categoryIds->isNotEmpty(), function ($q) use ($categoryIds) {
+                $q->whereHas('categories', function ($q) use ($categoryIds) {
+                    $q->whereIn('categories.id', $categoryIds);
+                });
+            })
+            ->where('id', '!=', $this->id)
+            ->visible()
+            ->inStock()
+            ->orderBy('sales_count', 'desc')
+            ->limit($limit)
+            ->get()
+            ->each->formatForFrontend();
+    }
+
+    /**
+     * Static: Get best sellers
+     */
+    public static function getBestSellers(int $limit = 10)
+    {
+        return static::query()
+            ->selectForCard()
+            ->withFrontendRelations()
+            ->visible()
+            ->inStock()
+            ->orderBy('sales_count', 'desc')
+            ->limit($limit)
+            ->get()
+            ->each->formatForFrontend();
+    }
+
+    /**
+     * Static: Get latest products
+     */
+    public static function getLatestProducts(int $limit = 20)
+    {
+        return static::query()
+            ->selectForCard()
+            ->withFrontendRelations()
+            ->visible()
+            ->inStock()
+            ->latest('published_at')
+            ->limit($limit)
+            ->get()
+            ->each->formatForFrontend();
+    }
+
+    /**
+     * Static: Get products by category keywords
+     */
+    public static function getByCategoryKeywords(array $keywords, int $limit = 12)
+    {
+        return static::query()
+            ->selectForCard()
+            ->withFrontendRelations()
+            ->visible()
+            ->inStock()
+            ->whereHas('categories', function ($query) use ($keywords) {
+                $query->where(function ($q) use ($keywords) {
+                    foreach ($keywords as $keyword) {
+                        $q->orWhereRaw('LOWER(name) LIKE ?', ['%' . strtolower($keyword) . '%']);
+                    }
+                });
+            })
+            ->latest('published_at')
+            ->limit($limit)
+            ->get()
+            ->each->formatForFrontend();
+    }
 }
