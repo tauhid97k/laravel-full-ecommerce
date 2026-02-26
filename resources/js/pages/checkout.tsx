@@ -1,11 +1,17 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
-import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
+import PublicLayout from '@/layouts/public-layout';
+import { type SharedData } from '@/types';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { ChevronLeft, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+
+// Constants
+const FLAT_RATE_CHARGE = 30000;
+const COUNTRYWIDE_CHARGE = 99900;
+const FREE_SHIPPING_THRESHOLD = 6000;
 
 interface CartItem {
     id: number;
@@ -39,7 +45,12 @@ interface DiscountInfo {
     formatted_amount: string;
 }
 
-interface CheckoutProps {
+interface FlashData {
+    success?: string;
+    error?: string;
+}
+
+interface CheckoutPageProps extends SharedData {
     cart: {
         items: CartItem[];
         formatted_subtotal: string;
@@ -52,22 +63,51 @@ interface CheckoutProps {
         name: string;
         email: string;
     } | null;
-    isGuest?: boolean;
-    redirect_url?: string;
-    should_redirect?: boolean;
+    isGuest: boolean;
+    flash?: FlashData;
 }
 
-export default function Checkout({ cart, paymentMethods, user, isGuest = false, redirect_url, should_redirect }: CheckoutProps) {
-    const { flash } = usePage().props as { flash?: { success?: string; error?: string } };
+interface CheckoutFormData {
+    email: string;
+    phone: string;
+    first_name: string;
+    last_name: string;
+    order_notes: string;
+    house_number: string;
+    apartment: string;
+    country: string;
+    city: string;
+    state: string;
+    postcode: string;
+    create_account: boolean;
+    payment_method: string;
+    shipping_method: string;
+}
+
+export default function Checkout({
+    cart,
+    user,
+    isGuest,
+}: {
+    cart: CheckoutPageProps['cart'];
+    user: CheckoutPageProps['user'];
+    isGuest: CheckoutPageProps['isGuest'];
+}) {
+    const { flash } = usePage<CheckoutPageProps>().props;
+
+    useEffect(() => {
+        if (flash?.error) toast.error(flash.error);
+        if (flash?.success) toast.success(flash.success);
+    }, [flash?.error, flash?.success]);
 
     // Separate state for checkbox to prevent form reset
     const [ageConfirmed, setAgeConfirmed] = useState(false);
 
-    const { data, setData, post, processing, errors, transform } = useForm({
-        email: user?.email || '',
+    const { data, setData, post, processing, errors, transform } = useForm<CheckoutFormData>({
+        email: user?.email ?? '',
         phone: '',
-        first_name: user?.name?.split(' ')[0] || '',
-        last_name: user?.name?.split(' ').slice(1).join(' ') || '',
+        first_name: user?.name?.split(' ')[0] ?? '',
+        last_name: user?.name?.split(' ').slice(1).join(' ') ?? '',
         order_notes: '',
         house_number: '',
         apartment: '',
@@ -75,7 +115,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
         city: '',
         state: '',
         postcode: '',
-        create_account: isGuest,
+        create_account: isGuest ?? false,
         payment_method: 'mpesa',
         shipping_method: 'store_pickup',
     });
@@ -90,35 +130,60 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
     // Calculate subtotal in KShs for shipping calculation
     const subtotalInKsh = cart.items.reduce((sum, item) => {
-        const unitPriceInKsh = parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
-        return sum + (unitPriceInKsh * item.quantity);
+        const unitPriceInKsh =
+            parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
+        return sum + unitPriceInKsh * item.quantity;
     }, 0);
 
     // Flat rate eligible areas (Nairobi areas)
-    const flatRateAreas = [
-        'westlands', 'nairobi cbd', 'kileleshwa', 'lavington', 'karen', 'parklands',
-        'kiambu rd', 'gigiri', 'ruaka', 'kitisuru', 'lower kabete', 'muthaiga',
-        'ngara', 'upperhill', 'city stadium', 'knh', 'south b', 'south c',
-        'nyayo stadium', 'waiyaki way', 'runda', 'industrial area', 'thika rd'
-    ];
+    const flatRateAreas = useMemo(
+        () => [
+            'westlands',
+            'nairobi cbd',
+            'kileleshwa',
+            'lavington',
+            'karen',
+            'parklands',
+            'kiambu rd',
+            'gigiri',
+            'ruaka',
+            'kitisuru',
+            'lower kabete',
+            'muthaiga',
+            'ngara',
+            'upperhill',
+            'city stadium',
+            'knh',
+            'south b',
+            'south c',
+            'nyayo stadium',
+            'waiyaki way',
+            'runda',
+            'industrial area',
+            'thika rd',
+        ],
+        [],
+    );
 
     // Check if current address is eligible for flat rate
-    const checkFlatRateEligibility = (city: string, area: string) => {
+    const checkFlatRateEligibility = useCallback((city: string, area: string) => {
         const cityLower = city.toLowerCase();
         const areaLower = area.toLowerCase();
 
         // Check if in Nairobi
         if (cityLower.includes('nairobi')) {
             // Check if area matches flat rate areas
-            return flatRateAreas.some(eligibleArea =>
-                areaLower.includes(eligibleArea) || eligibleArea.includes(areaLower)
+            return flatRateAreas.some(
+                (eligibleArea) =>
+                    areaLower.includes(eligibleArea) ||
+                    eligibleArea.includes(areaLower),
             );
         }
         return false;
-    };
+    }, [flatRateAreas]);
 
     // Function to calculate shipping from zones
-    const calculateZoneShipping = (defaultCharge: number = 0) => {
+    const calculateZoneShipping = useCallback((defaultCharge: number = 0) => {
         if (!data.city || subtotalInKsh <= 0) {
             if (defaultCharge > 0) {
                 const chargeInKsh = defaultCharge / 100;
@@ -150,17 +215,22 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                 'Content-Type': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-CSRF-TOKEN': csrfToken || '',
-                'Accept': 'application/json',
+                Accept: 'application/json',
             },
         })
-            .then(res => res.json())
-            .then(result => {
+            .then((res) => res.json())
+            .then((result) => {
                 if (result.charge !== undefined) {
                     // Use zone charge if available, otherwise use default
-                    const charge = result.charge > 0 ? result.charge : defaultCharge;
+                    const charge =
+                        result.charge > 0 ? result.charge : defaultCharge;
                     const chargeInKsh = charge / 100;
 
-                    setShippingCharge(charge === 0 ? 'Free Shipping' : `KShs ${chargeInKsh.toFixed(2)}`);
+                    setShippingCharge(
+                        charge === 0
+                            ? 'Free Shipping'
+                            : `KShs ${chargeInKsh.toFixed(2)}`,
+                    );
                     setShippingChargeInCents(charge);
                 } else if (defaultCharge > 0) {
                     // Use default countrywide charge
@@ -169,7 +239,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                     setShippingChargeInCents(defaultCharge);
                 }
             })
-            .catch(error => {
+            .catch((error) => {
                 console.error('Error calculating shipping:', error);
                 if (defaultCharge > 0) {
                     const chargeInKsh = defaultCharge / 100;
@@ -182,11 +252,10 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             .finally(() => {
                 setIsCalculatingShipping(false);
             });
-    };
+    }, [data.city, data.state, subtotalInKsh]);
 
     // Calculate shipping based on selected method and address
     useEffect(() => {
-        // Store pickup is always free
         if (data.shipping_method === 'store_pickup') {
             setShippingCharge('KShs 0.00');
             setShippingChargeInCents(0);
@@ -194,161 +263,68 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
             return;
         }
 
-        // For flat_rate and countrywide, we need address
         if (!data.city || subtotalInKsh <= 0) {
-            if (data.shipping_method === 'flat_rate') {
-                setShippingCharge('KShs 300.00');
-                setShippingChargeInCents(30000);
-            } else if (data.shipping_method === 'countrywide') {
-                setShippingCharge('KShs 999.00');
-                setShippingChargeInCents(99900);
-            }
+            const charge = data.shipping_method === 'flat_rate' ? FLAT_RATE_CHARGE : COUNTRYWIDE_CHARGE;
+            setShippingCharge(`KShs ${(charge / 100).toFixed(2)}`);
+            setShippingChargeInCents(charge);
             setIsFlatRateEligible(false);
             return;
         }
 
-        // Check flat rate eligibility
-        const eligibleForFlatRate = checkFlatRateEligibility(data.city, data.state || '');
-        setIsFlatRateEligible(eligibleForFlatRate);
+        const eligible = checkFlatRateEligibility(data.city, data.state || '');
+        setIsFlatRateEligible(eligible);
 
-        // Flat rate: KShs 300 for eligible areas, only if order is below KShs 6,000
         if (data.shipping_method === 'flat_rate') {
-            if (eligibleForFlatRate && subtotalInKsh < 6000) {
-                setShippingCharge('KShs 300.00');
-                setShippingChargeInCents(30000);
-            } else if (eligibleForFlatRate && subtotalInKsh >= 6000) {
-                // Free shipping for orders above 6000 in eligible areas
+            if (eligible && subtotalInKsh < FREE_SHIPPING_THRESHOLD) {
+                setShippingCharge(`KShs ${(FLAT_RATE_CHARGE / 100).toFixed(2)}`);
+                setShippingChargeInCents(FLAT_RATE_CHARGE);
+            } else if (eligible && subtotalInKsh >= FREE_SHIPPING_THRESHOLD) {
                 setShippingCharge('Free Shipping');
                 setShippingChargeInCents(0);
             } else {
-                // Not eligible for flat rate, use standard shipping
-                calculateZoneShipping(30000); // Default to 300 if zone not found
+                calculateZoneShipping(FLAT_RATE_CHARGE);
             }
             return;
         }
 
-        // Countrywide: KShs 999 default, but check zones first
         if (data.shipping_method === 'countrywide') {
-            calculateZoneShipping(99900); // Default 999 in cents
+            calculateZoneShipping(COUNTRYWIDE_CHARGE);
         }
-    }, [data.shipping_method, data.city, data.state, subtotalInKsh]);
+    }, [data.shipping_method, data.city, data.state, subtotalInKsh, calculateZoneShipping, checkFlatRateEligibility]);
 
     // Calculate total with dynamic shipping and discount
     const discountAmountInKsh = cart.discount?.amount_in_ksh || 0;
-    const totalWithShipping = subtotalInKsh + (shippingChargeInCents / 100) - discountAmountInKsh;
+    const totalWithShipping =
+        subtotalInKsh + shippingChargeInCents / 100 - discountAmountInKsh;
     const formattedTotal = `KShs ${totalWithShipping.toFixed(2)}`;
 
-    // Handle redirect if we got a redirect URL from the backend
-    useEffect(() => {
-        if (should_redirect && redirect_url) {
-            console.log('Redirecting to payment page:', redirect_url);
-            setIsProcessingPayment(true);
-            // Redirect immediately
-            window.location.href = redirect_url;
-        }
-    }, [should_redirect, redirect_url]);
-
     const handleSubmit = () => {
-        console.log('Form submitted', {
-            payment_method: data.payment_method,
-            age_confirmed: ageConfirmed,
-            data: data,
-        });
+        if (processing) return;
 
         if (!ageConfirmed) {
-            console.log('Age not confirmed, stopping submission');
             alert('Please confirm that you are 18 years or older and accept the Terms & Conditions.');
             return;
         }
 
-        console.log('Submitting to /checkout...');
-        console.log('Current form data:', JSON.stringify(data, null, 2));
-        console.log('Country value:', data.country);
-        console.log('Shipping method value:', data.shipping_method);
-        console.log('Age confirmed:', ageConfirmed);
+        const isPaymentRedirect = ['mpesa', 'pesapal'].includes(data.payment_method);
 
-        // Set processing state for payment methods that redirect (M-Pesa and Pesapal)
-        // Card payments don't redirect, they complete the order directly
-        const isPaymentRedirect = data.payment_method === 'mpesa' || data.payment_method === 'pesapal';
-        if (isPaymentRedirect) {
-            setIsProcessingPayment(true);
-        }
-
-        // Use Inertia's transform method to add checkbox data before submission
-        transform((formData) => {
-            const transformed = {
-                ...formData,
-                terms_accepted: ageConfirmed ? 1 : 0,
-                age_confirmed: ageConfirmed ? 1 : 0,
-            };
-            console.log('Transformed data:', JSON.stringify(transformed, null, 2));
-            return transformed;
-        });
+        transform((formData) => ({
+            ...formData,
+            terms_accepted: ageConfirmed ? 1 : 0,
+            age_confirmed: ageConfirmed ? 1 : 0,
+        }));
 
         post('/checkout', {
             preserveScroll: true,
+            onError: () => setIsProcessingPayment(false),
             onStart: () => {
-                console.log('Request started');
+                if (isPaymentRedirect) setIsProcessingPayment(true);
             },
-            onProgress: () => {
-                console.log('Request in progress');
-            },
-            onError: (errors) => {
-                console.error('Checkout errors:', errors);
-                console.error('Detailed errors:', JSON.stringify(errors, null, 2));
+            onSuccess: () => {
                 setIsProcessingPayment(false);
-
-                // Show error in a more visible way
-                if (errors.message) {
-                    alert('Error: ' + errors.message);
-                } else if (typeof errors === 'string') {
-                    alert('Error: ' + errors);
-                } else {
-                    // Show all validation errors
-                    const errorMessages = Object.entries(errors)
-                        .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
-                        .join('\n');
-                    alert('Validation errors:\n' + errorMessages);
-                }
-            },
-            onSuccess: (page) => {
-                console.log('Request successful', page);
-
-                // For payment redirects (M-Pesa and Pesapal), check if we got a redirect URL
-                if (isPaymentRedirect) {
-                    console.log('Payment redirect expected, checking for redirect URL...');
-
-                    // Check if we have a redirect URL in the response props
-                    if (page?.props?.redirect_url) {
-                        console.log('Found redirect URL in props:', page.props.redirect_url);
-                        setIsProcessingPayment(true);
-                        // Redirect immediately to Pesapal payment page
-                        window.location.href = page.props.redirect_url;
-                        return;
-                    }
-
-                    // If redirect URL not found, wait a moment and check again
-                    setTimeout(() => {
-                        if (window.location.pathname === '/checkout' && isProcessingPayment) {
-                            console.warn('Still on checkout page, redirect may have failed');
-                            setIsProcessingPayment(false);
-                            alert('Payment redirect failed. Please check your payment settings or try again.');
-                        }
-                    }, 1000);
-                } else {
-                    // For card payments, order is completed, no redirect needed
-                    // The backend will redirect to orders page
-                    setIsProcessingPayment(false);
-                    console.log('Card payment - order completed, redirecting to orders page...');
-                }
             },
             onFinish: () => {
-                console.log('Request finished');
-                // For card payments, reset processing state
-                // For M-Pesa/Pesapal, keep processing state until redirect happens
-                if (!isPaymentRedirect) {
-                    setIsProcessingPayment(false);
-                }
+                if (!isPaymentRedirect) setIsProcessingPayment(false);
             },
         });
     };
@@ -361,37 +337,36 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                 {/* Breadcrumb */}
                 <div className="mb-6">
                     <nav className="flex items-center gap-2 text-sm text-gray-600">
-                        <Link href="/" className="hover:text-[#6D182F]">Home</Link>
+                        <Link href="/" className="hover:text-[#6D182F]">
+                            Home
+                        </Link>
                         <span>/</span>
-                        <Link href="/cart" className="hover:text-[#6D182F]">Cart</Link>
+                        <Link href="/cart" className="hover:text-[#6D182F]">
+                            Cart
+                        </Link>
                         <span>/</span>
                         <span className="text-gray-900">Checkout</span>
                     </nav>
                 </div>
 
                 {/* Page Title */}
-                <h1 className="text-3xl font-bold text-gray-900 mb-8 text-center">Checkout</h1>
+                <h1 className="mb-8 text-center text-3xl font-bold text-gray-900">
+                    Checkout
+                </h1>
 
-                {/* Flash Messages */}
-                {flash?.success && (
-                    <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
-                        {flash.success}
-                    </div>
-                )}
-                {flash?.error && (
-                    <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">
-                        {flash.error}
-                    </div>
-                )}
 
                 {/* Payment Processing Overlay */}
                 {isProcessingPayment && (
-                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                        <div className="bg-white rounded-lg p-8 max-w-md mx-4 text-center">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#6D182F] mx-auto mb-4"></div>
-                            <h3 className="text-xl font-semibold text-gray-900 mb-2">Processing Payment</h3>
-                            <p className="text-gray-600 mb-4">
-                                Please wait while we redirect you to the secure payment page...
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-[#6D182F]/95 via-[#8B1E3F]/95 to-[#6D182F]/95 backdrop-blur-sm">
+                        <div className="mx-4 max-w-md rounded-2xl bg-white p-10 text-center shadow-2xl">
+                            <div className="mb-6 flex justify-center">
+                                <Loader2 className="h-16 w-16 animate-spin text-[#6D182F]" />
+                            </div>
+                            <h3 className="mb-3 text-2xl font-bold text-gray-900">
+                                Processing Payment
+                            </h3>
+                            <p className="mb-4 text-base text-gray-600">
+                                Please wait while we redirect you to the secure payment page.
                             </p>
                             <p className="text-sm text-gray-500">
                                 You will be redirected automatically in a moment.
@@ -400,100 +375,140 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
                     {/* Left Column - Forms */}
-                    <div className="lg:col-span-2 space-y-8">
+                    <div className="space-y-8 lg:col-span-2">
                         {/* Billing & Shipping Info */}
-                        <div className="bg-white rounded-lg border border-gray-200 p-6">
-                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Billing & Shipping Info</h2>
-                            <p className="text-gray-600 mb-6">
-                                Fill in your details so we can deliver your order hassle-free.
+                        <div className="rounded-lg border border-gray-200 bg-white p-6">
+                            <h2 className="mb-2 text-2xl font-bold text-gray-900">
+                                Billing & Shipping Info
+                            </h2>
+                            <p className="mb-6 text-gray-600">
+                                Fill in your details so we can deliver your
+                                order hassle-free.
                             </p>
 
                             <div className="space-y-6">
                                 {/* Contact Info */}
                                 <div>
                                     {isGuest && (
-                                        <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                            <p className="text-sm text-blue-800 mb-2">
-                                                <strong>Guest Checkout:</strong> We'll automatically create an account for you using your email.
-                                                If you already have an account,{' '}
-                                                <Link href="/login" className="font-semibold underline hover:text-blue-900">
+                                        <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
+                                            <p className="mb-2 text-sm text-blue-800">
+                                                <strong>Guest Checkout:</strong>{' '}
+                                                We'll automatically create an
+                                                account for you using your
+                                                email. If you already have an
+                                                account,{' '}
+                                                <Link
+                                                    href="/login"
+                                                    className="font-semibold underline hover:text-blue-900"
+                                                >
                                                     log in here
-                                                </Link>
-                                                {' '}to use your saved information.
+                                                </Link>{' '}
+                                                to use your saved information.
                                             </p>
                                         </div>
                                     )}
                                     {!isGuest && (
                                         <div className="mb-4">
-                                            <Link href="/login" className="text-sm text-[#6D182F] hover:underline">
+                                            <Link
+                                                href="/login"
+                                                className="text-sm text-[#6D182F] hover:underline"
+                                            >
                                                 Already have an account? Log in
                                             </Link>
                                         </div>
                                     )}
 
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="mb-2 block text-sm font-medium text-gray-700">
                                                 Email *
                                             </label>
                                             <Input
                                                 type="email"
                                                 value={data.email || ''}
-                                                onChange={(e) => setData('email', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'email',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                                 className="rounded-lg"
                                                 placeholder="your@email.com"
                                             />
                                             {errors.email && (
-                                                <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+                                                <p className="mt-1 text-sm text-red-600">
+                                                    {errors.email}
+                                                </p>
                                             )}
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="mb-2 block text-sm font-medium text-gray-700">
                                                 Phone *
                                             </label>
                                             <Input
                                                 type="tel"
                                                 value={data.phone || ''}
-                                                onChange={(e) => setData('phone', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'phone',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                                 className="rounded-lg"
                                                 placeholder="Enter your phone number"
                                             />
                                             {errors.phone && (
-                                                <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
+                                                <p className="mt-1 text-sm text-red-600">
+                                                    {errors.phone}
+                                                </p>
                                             )}
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="mb-2 block text-sm font-medium text-gray-700">
                                                 First name *
                                             </label>
                                             <Input
                                                 type="text"
                                                 value={data.first_name || ''}
-                                                onChange={(e) => setData('first_name', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'first_name',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                                 className="rounded-lg"
                                             />
                                             {errors.first_name && (
-                                                <p className="mt-1 text-sm text-red-600">{errors.first_name}</p>
+                                                <p className="mt-1 text-sm text-red-600">
+                                                    {errors.first_name}
+                                                </p>
                                             )}
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="mb-2 block text-sm font-medium text-gray-700">
                                                 Last name *
                                             </label>
                                             <Input
                                                 type="text"
                                                 value={data.last_name || ''}
-                                                onChange={(e) => setData('last_name', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'last_name',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                                 className="rounded-lg"
                                             />
                                             {errors.last_name && (
-                                                <p className="mt-1 text-sm text-red-600">{errors.last_name}</p>
+                                                <p className="mt-1 text-sm text-red-600">
+                                                    {errors.last_name}
+                                                </p>
                                             )}
                                         </div>
                                     </div>
@@ -501,102 +516,153 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
                                 {/* Additional Information */}
                                 <div>
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-3">
-                                        Additional information <span className="text-gray-500 font-normal">(optional)</span>
+                                    <h3 className="mb-3 text-lg font-semibold text-gray-900">
+                                        Additional information{' '}
+                                        <span className="font-normal text-gray-500">
+                                            (optional)
+                                        </span>
                                     </h3>
                                     <Textarea
                                         value={data.order_notes || ''}
-                                        onChange={(e) => setData('order_notes', e.target.value)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'order_notes',
+                                                e.target.value,
+                                            )
+                                        }
                                         placeholder="Notes about your order...."
-                                        className="rounded-lg min-h-[100px]"
+                                        className="min-h-[100px] rounded-lg"
                                     />
                                 </div>
 
                                 {/* Shipping Address */}
                                 <div>
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-3">Shipping Address</h3>
+                                    <h3 className="mb-3 text-lg font-semibold text-gray-900">
+                                        Shipping Address
+                                    </h3>
                                     <div className="space-y-4">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="mb-2 block text-sm font-medium text-gray-700">
                                                 House number and street name *
                                             </label>
                                             <Input
                                                 type="text"
                                                 value={data.house_number || ''}
-                                                onChange={(e) => setData('house_number', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'house_number',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                                 className="rounded-lg"
                                             />
                                             {errors.house_number && (
-                                                <p className="mt-1 text-sm text-red-600">{errors.house_number}</p>
+                                                <p className="mt-1 text-sm text-red-600">
+                                                    {errors.house_number}
+                                                </p>
                                             )}
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
-                                                Apartment, suite, unit, etc. (optional)
+                                            <label className="mb-2 block text-sm font-medium text-gray-700">
+                                                Apartment, suite, unit, etc.
+                                                (optional)
                                             </label>
                                             <Input
                                                 type="text"
                                                 value={data.apartment || ''}
-                                                onChange={(e) => setData('apartment', e.target.value)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'apartment',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 className="rounded-lg"
                                             />
                                         </div>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                <label className="mb-2 block text-sm font-medium text-gray-700">
                                                     Country *
                                                 </label>
                                                 <select
-                                                    value={data.country || 'Kenya'}
-                                                    onChange={(e) => setData('country', e.target.value)}
+                                                    value={
+                                                        data.country || 'Kenya'
+                                                    }
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'country',
+                                                            e.target.value,
+                                                        )
+                                                    }
                                                     required
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#6D182F]"
+                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-[#6D182F] focus:outline-none"
                                                 >
-                                                    <option value="Kenya">Kenya</option>
+                                                    <option value="Kenya">
+                                                        Kenya
+                                                    </option>
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                <label className="mb-2 block text-sm font-medium text-gray-700">
                                                     Town/City *
                                                 </label>
                                                 <Input
                                                     type="text"
                                                     value={data.city || ''}
-                                                    onChange={(e) => setData('city', e.target.value)}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'city',
+                                                            e.target.value,
+                                                        )
+                                                    }
                                                     required
                                                     className="rounded-lg"
                                                 />
                                                 {errors.city && (
-                                                    <p className="mt-1 text-sm text-red-600">{errors.city}</p>
+                                                    <p className="mt-1 text-sm text-red-600">
+                                                        {errors.city}
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                <label className="mb-2 block text-sm font-medium text-gray-700">
                                                     State/territory
                                                 </label>
                                                 <Input
                                                     type="text"
                                                     value={data.state || ''}
-                                                    onChange={(e) => setData('state', e.target.value)}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'state',
+                                                            e.target.value,
+                                                        )
+                                                    }
                                                     className="rounded-lg"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                <label className="mb-2 block text-sm font-medium text-gray-700">
                                                     Postcode
                                                 </label>
                                                 <Input
                                                     type="text"
                                                     value={data.postcode || ''}
-                                                    onChange={(e) => setData('postcode', e.target.value)}
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'postcode',
+                                                            e.target.value,
+                                                        )
+                                                    }
                                                     className="rounded-lg"
                                                     maxLength={20}
                                                 />
                                                 {errors.postcode && (
-                                                    <p className="mt-1 text-sm text-red-600">{errors.postcode}</p>
+                                                    <p className="mt-1 text-sm text-red-600">
+                                                        {errors.postcode}
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>
@@ -605,18 +671,31 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                                 <input
                                                     type="checkbox"
                                                     id="create_account"
-                                                    checked={data.create_account || false}
-                                                    onChange={(e) => setData('create_account', e.target.checked)}
-                                                    className="h-4 w-4 text-[#6D182F] focus:ring-[#6D182F] border-gray-300 rounded"
+                                                    checked={
+                                                        data.create_account ||
+                                                        false
+                                                    }
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            'create_account',
+                                                            e.target.checked,
+                                                        )
+                                                    }
+                                                    className="h-4 w-4 rounded border-gray-300 text-[#6D182F] focus:ring-[#6D182F]"
                                                 />
-                                                <label htmlFor="create_account" className="text-sm text-gray-700">
+                                                <label
+                                                    htmlFor="create_account"
+                                                    className="text-sm text-gray-700"
+                                                >
                                                     Create an account?
                                                 </label>
                                             </div>
                                         )}
                                         {isGuest && (
                                             <div className="text-sm text-gray-600 italic">
-                                                * An account will be automatically created for you using your email address
+                                                * An account will be
+                                                automatically created for you
+                                                using your email address
                                             </div>
                                         )}
                                     </div>
@@ -625,172 +704,241 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                         </div>
 
                         {/* Payment Method */}
-                        <div className="bg-white rounded-lg border border-gray-200 p-6">
-                                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Payment Method</h2>
-                                    <p className="text-gray-600 mb-6">
-                                        Select your preferred payment option to proceed safely.
-                                    </p>
+                        <div className="rounded-lg border border-gray-200 bg-white p-6">
+                            <h2 className="mb-2 text-2xl font-bold text-gray-900">
+                                Select Payment Method
+                            </h2>
+                            <p className="mb-6 text-gray-600">
+                                Select your preferred payment option to proceed
+                                safely.
+                            </p>
 
-                                    <div className="space-y-4 mb-6">
-                                        {/* M-Pesa Payment */}
-                                        <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                            data.payment_method === 'mpesa'
-                                                ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                                : 'border-gray-200 hover:border-[#6D182F]'
-                                        }`}>
-                                            <input
-                                                type="radio"
-                                                name="payment_method"
-                                                value="mpesa"
-                                                checked={data.payment_method === 'mpesa'}
-                                                onChange={(e) => setData('payment_method', e.target.value)}
-                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
-                                            />
-                                            <div className="flex-1">
-                                                <div className="flex items-center gap-3">
-                                                    <span className="font-semibold text-gray-900">M-Pesa Payment</span>
-                                                    <div className="flex items-center gap-2 px-3 py-1 bg-green-100 rounded">
-                                                        <span className="text-green-700 font-bold text-sm">M-PESA</span>
-                                                    </div>
-                                                </div>
-                                                <p className="text-sm text-gray-600 mt-1">
-                                                    Pay securely via M-Pesa through Pesapal gateway
-                                                </p>
-                                            </div>
-                                        </label>
-
-                                        {/* Pesapal Payment */}
-                                        <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                            <div className="mb-6 space-y-4">
+                                {/* Pesapal Payment - All methods in one */}
+                                <label
+                                    className={`flex cursor-pointer items-start gap-4 rounded-lg border-2 p-4 transition-colors ${
+                                        data.payment_method === 'pesapal'
+                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                            : 'border-gray-200 hover:border-[#6D182F]'
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="payment_method"
+                                        value="pesapal"
+                                        checked={
                                             data.payment_method === 'pesapal'
-                                                ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                                : 'border-gray-200 hover:border-[#6D182F]'
-                                        }`}>
-                                            <input
-                                                type="radio"
-                                                name="payment_method"
-                                                value="pesapal"
-                                                checked={data.payment_method === 'pesapal'}
-                                                onChange={(e) => setData('payment_method', e.target.value)}
-                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
-                                            />
-                                            <div className="flex-1">
-                                                <div className="flex items-center gap-3 mb-2">
-                                                    <span className="font-semibold text-gray-900">Pesapal Payment</span>
-                                                    <div className="flex items-center gap-2 px-3 py-1 bg-blue-100 rounded">
-                                                        <span className="text-blue-700 font-bold text-sm">PESAPAL</span>
-                                                    </div>
-                                                </div>
-                                                <p className="text-sm text-gray-600">
-                                                    Pay securely with M-Pesa, Airtel Money, Visa, Mastercard and more
-                                                </p>
-                                            </div>
-                                        </label>
-
-                                        {/* Credit Card Payment */}
-                                        <label className={`flex items-start gap-4 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                            data.payment_method === 'card'
-                                                ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                                : 'border-gray-200 hover:border-[#6D182F]'
-                                        }`}>
-                                            <input
-                                                type="radio"
-                                                name="payment_method"
-                                                value="card"
-                                                checked={data.payment_method === 'card'}
-                                                onChange={(e) => setData('payment_method', e.target.value)}
-                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
-                                            />
-                                            <div className="flex-1">
-                                                <div className="flex items-center gap-3 mb-2">
-                                                    <span className="font-semibold text-gray-900">Credit Card/Debit Card Payment</span>
-                                                </div>
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <span className="text-xs text-gray-600 font-medium">VISA</span>
-                                                    <span className="text-xs text-gray-400">•</span>
-                                                    <span className="text-xs text-gray-600 font-medium">Mastercard</span>
-                                                    <span className="text-xs text-gray-400">•</span>
-                                                    <span className="text-xs text-gray-600 font-medium">American Express</span>
-                                                </div>
-                                                <p className="text-sm text-gray-600">
-                                                    Order will be created and payment can be processed manually
-                                                </p>
-                                            </div>
-                                        </label>
-                                    </div>
-
-                                    {/* Terms & Conditions */}
-                                    <div className="space-y-3 mb-6">
-                                        <p className="text-sm text-gray-700">
-                                            By placing an order I confirm that I'm 18 years or older and accept the{' '}
-                                            <Link href="#" className="text-[#6D182F] hover:underline">Terms & Conditions</Link>
-                                        </p>
-                                        <div className="flex items-start gap-2">
-                                            <input
-                                                type="checkbox"
-                                                id="age_confirmed"
-                                                checked={ageConfirmed}
-                                                onChange={(e) => setAgeConfirmed(e.target.checked)}
-                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F] border-gray-300 rounded"
-                                            />
-                                            <label htmlFor="age_confirmed" className="text-sm text-gray-700">
-                                                I have read and agree to the website{' '}
-                                                <Link href="#" className="text-[#6D182F] hover:underline">Terms & Conditions</Link>
-                                            </label>
+                                        }
+                                        onChange={(e) =>
+                                            setData(
+                                                'payment_method',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
+                                    />
+                                    <div className="flex-1">
+                                        <div className="mb-2 flex items-center gap-3">
+                                            <span className="font-semibold text-gray-900">
+                                                Pesapal
+                                            </span>
                                         </div>
-                                        {!ageConfirmed && (errors as any).terms_accepted && (
-                                            <p className="text-sm text-red-600">{(errors as any).terms_accepted}</p>
-                                        )}
-                                        {!ageConfirmed && (errors as any).age_confirmed && (
-                                            <p className="text-sm text-red-600">{(errors as any).age_confirmed}</p>
-                                        )}
+                                        <p className="mb-3 text-sm text-gray-600">
+                                            Pay securely with M-Pesa, Bank
+                                            Transfer, Visa, Mastercard, or
+                                            American Express
+                                        </p>
+                                        {/* Payment method logos */}
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            {/* M-Pesa Logo */}
+                                            <div className="flex items-center gap-1 rounded bg-green-100 px-2 py-1">
+                                                <span className="text-xs font-bold text-green-700">
+                                                    M-PESA
+                                                </span>
+                                            </div>
+                                            {/* Bank Icon */}
+                                            <div className="flex items-center gap-1 rounded bg-blue-100 px-2 py-1">
+                                                <span className="text-xs font-bold text-blue-700">
+                                                    BANK
+                                                </span>
+                                            </div>
+                                            {/* Visa */}
+                                            <span className="text-xs font-medium text-gray-600">
+                                                VISA
+                                            </span>
+                                            <span className="text-xs text-gray-400">
+                                                •
+                                            </span>
+                                            {/* Mastercard */}
+                                            <span className="text-xs font-medium text-gray-600">
+                                                Mastercard
+                                            </span>
+                                            <span className="text-xs text-gray-400">
+                                                •
+                                            </span>
+                                            {/* Amex */}
+                                            <span className="text-xs font-medium text-gray-600">
+                                                Amex
+                                            </span>
+                                        </div>
                                     </div>
+                                </label>
+
+                                {/* M-Pesa Direct Payment */}
+                                <label
+                                    className={`flex cursor-pointer items-start gap-4 rounded-lg border-2 p-4 transition-colors ${
+                                        data.payment_method === 'mpesa'
+                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                            : 'border-gray-200 hover:border-[#6D182F]'
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="payment_method"
+                                        value="mpesa"
+                                        checked={
+                                            data.payment_method === 'mpesa'
+                                        }
+                                        onChange={(e) =>
+                                            setData(
+                                                'payment_method',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
+                                    />
+                                    <div className="flex-1">
+                                        <div className="mb-2 flex items-center gap-3">
+                                            <span className="font-semibold text-gray-900">
+                                                M-Pesa (Direct)
+                                            </span>
+                                            <div className="flex items-center gap-2 rounded bg-green-100 px-3 py-1">
+                                                <span className="text-sm font-bold text-green-700">
+                                                    M-PESA
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <p className="text-sm text-gray-600">
+                                            Pay directly via M-Pesa STK Push -
+                                            you'll receive a prompt on your
+                                            phone to enter PIN
+                                        </p>
+                                    </div>
+                                </label>
+                            </div>
+
+                            {/* Terms & Conditions */}
+                            <div className="mb-6 space-y-3">
+                                <p className="text-sm text-gray-700">
+                                    By placing an order I confirm that I'm 18
+                                    years or older and accept the{' '}
+                                    <Link
+                                        href="#"
+                                        className="text-[#6D182F] hover:underline"
+                                    >
+                                        Terms & Conditions
+                                    </Link>
+                                </p>
+                                <div className="flex items-start gap-2">
+                                    <input
+                                        type="checkbox"
+                                        id="age_confirmed"
+                                        checked={ageConfirmed}
+                                        onChange={(e) =>
+                                            setAgeConfirmed(e.target.checked)
+                                        }
+                                        className="mt-1 h-4 w-4 rounded border-gray-300 text-[#6D182F] focus:ring-[#6D182F]"
+                                    />
+                                    <label
+                                        htmlFor="age_confirmed"
+                                        className="text-sm text-gray-700"
+                                    >
+                                        I have read and agree to the website{' '}
+                                        <Link
+                                            href="#"
+                                            className="text-[#6D182F] hover:underline"
+                                        >
+                                            Terms & Conditions
+                                        </Link>
+                                    </label>
+                                </div>
+                                {!ageConfirmed &&
+                                    (errors as Record<string, string>).terms_accepted && (
+                                        <p className="text-sm text-red-600">
+                                            {(errors as Record<string, string>).terms_accepted}
+                                        </p>
+                                    )}
+                                {!ageConfirmed &&
+                                    (errors as Record<string, string>).age_confirmed && (
+                                        <p className="text-sm text-red-600">
+                                            {(errors as Record<string, string>).age_confirmed}
+                                        </p>
+                                    )}
+                            </div>
 
                             {/* Action Buttons */}
-                            <div className="flex items-center justify-between pt-6 border-t">
+                            <div className="flex items-center justify-between border-t pt-6">
                                 <Link
                                     href="/cart"
-                                    className="flex items-center gap-2 text-gray-600 hover:text-[#6D182F] transition-colors"
+                                    className="flex items-center gap-2 text-gray-600 transition-colors hover:text-[#6D182F]"
                                 >
                                     <ChevronLeft className="h-4 w-4" />
                                     Return to cart
                                 </Link>
                                 <Button
                                     onClick={handleSubmit}
-                                    disabled={processing || !ageConfirmed || isProcessingPayment}
-                                    className="bg-[#6D182F] hover:bg-[#5a1426] text-white px-8 py-6 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                                    disabled={
+                                        processing ||
+                                        !ageConfirmed ||
+                                        isProcessingPayment
+                                    }
+                                    className="bg-[#6D182F] px-8 py-6 text-lg font-semibold text-white hover:bg-[#5a1426] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {isProcessingPayment
                                         ? 'Redirecting to Payment...'
                                         : processing
-                                        ? 'Placing Order...'
-                                        : 'Place Order'}
+                                          ? 'Placing Order...'
+                                          : 'Place Order'}
                                 </Button>
                             </div>
                         </div>
                     </div>
 
                     {/* Right Column - Cart Summary & Shipping */}
-                    <div className="lg:col-span-1 space-y-6">
+                    <div className="space-y-6 lg:col-span-1">
                         {/* Cart Summary */}
-                        <div className="bg-white rounded-lg border border-gray-200 p-6 sticky top-4">
-                            <h2 className="text-xl font-bold text-gray-900 mb-4">Cart Summary</h2>
+                        <div className="sticky top-4 rounded-lg border border-gray-200 bg-white p-6">
+                            <h2 className="mb-4 text-xl font-bold text-gray-900">
+                                Cart Summary
+                            </h2>
 
                             {/* Product List */}
-                            <div className="space-y-4 mb-6 pb-6 border-b">
+                            <div className="mb-6 space-y-4 border-b pb-6">
                                 {cart.items.map((item) => (
-                                    <div key={item.id} className="flex items-center gap-3">
+                                    <div
+                                        key={item.id}
+                                        className="flex items-center gap-3"
+                                    >
                                         {item.product && (
                                             <>
                                                 <img
-                                                    src={item.product.featured_image_url || '/images/placeholder.png'}
+                                                    src={
+                                                        item.product
+                                                            .featured_image_url ||
+                                                        '/images/placeholder.png'
+                                                    }
                                                     alt={item.product.name}
-                                                    className="w-16 h-16 object-cover rounded"
+                                                    className="h-16 w-16 rounded object-cover"
                                                 />
                                                 <div className="flex-1">
                                                     <p className="text-sm font-medium text-gray-900">
                                                         {item.product.name}
                                                     </p>
-                                                    <p className="text-sm text-gray-600">{item.formatted_unit_price}</p>
+                                                    <p className="text-sm text-gray-600">
+                                                        {
+                                                            item.formatted_unit_price
+                                                        }
+                                                    </p>
                                                 </div>
                                             </>
                                         )}
@@ -799,7 +947,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                             </div>
 
                             {/* Order Totals */}
-                            <div className="space-y-2 mb-6 pb-6 border-b">
+                            <div className="mb-6 space-y-2 border-b pb-6">
                                 <div className="flex justify-between text-gray-600">
                                     <span>Sub Total:</span>
                                     <span>{cart.formatted_subtotal}</span>
@@ -809,19 +957,33 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                         Discount:
                                         {cart.discount && (
                                             <span className="ml-1 text-xs text-green-600">
-                                                ({cart.discount.percentage}% off - {cart.discount.title || `Order #${cart.discount.order_number}`})
+                                                ({cart.discount.percentage}% off
+                                                -{' '}
+                                                {cart.discount.title ||
+                                                    `Order #${cart.discount.order_number}`}
+                                                )
                                             </span>
                                         )}
                                     </span>
-                                    <span className={cart.discount ? 'text-green-600 font-medium' : ''}>
-                                        {cart.discount ? `-${cart.discount.formatted_amount}` : 'KShs 0.00'}
+                                    <span
+                                        className={
+                                            cart.discount
+                                                ? 'font-medium text-green-600'
+                                                : ''
+                                        }
+                                    >
+                                        {cart.discount
+                                            ? `-${cart.discount.formatted_amount}`
+                                            : 'KShs 0.00'}
                                     </span>
                                 </div>
                                 <div className="flex justify-between text-gray-600">
                                     <span>Shipping Charge:</span>
                                     <span>
                                         {isCalculatingShipping ? (
-                                            <span className="text-sm text-gray-500">Calculating...</span>
+                                            <span className="text-sm text-gray-500">
+                                                Calculating...
+                                            </span>
                                         ) : (
                                             shippingCharge
                                         )}
@@ -830,11 +992,15 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                             </div>
 
                             {/* Payable Total */}
-                            <div className="flex justify-between items-center">
-                                <span className="text-lg font-bold text-gray-900">Payable Total:</span>
+                            <div className="flex items-center justify-between">
+                                <span className="text-lg font-bold text-gray-900">
+                                    Payable Total:
+                                </span>
                                 <span className="text-lg font-bold text-[#6D182F]">
                                     {isCalculatingShipping ? (
-                                        <span className="text-sm text-gray-500">Calculating...</span>
+                                        <span className="text-sm text-gray-500">
+                                            Calculating...
+                                        </span>
                                     ) : (
                                         formattedTotal
                                     )}
@@ -843,99 +1009,162 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                         </div>
 
                         {/* Delivery Method Selection */}
-                        <div className="bg-white rounded-lg border border-gray-200 p-6">
-                            <h2 className="text-xl font-bold text-gray-900 mb-4">Select Delivery Method</h2>
+                        <div className="rounded-lg border border-gray-200 bg-white p-6">
+                            <h2 className="mb-4 text-xl font-bold text-gray-900">
+                                Select Delivery Method
+                            </h2>
 
                             <div className="space-y-3">
                                 {/* Store Pickup */}
-                                <label className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                    data.shipping_method === 'store_pickup'
-                                        ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                        : 'border-gray-200 hover:border-[#6D182F]'
-                                }`}>
+                                <label
+                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
+                                        data.shipping_method === 'store_pickup'
+                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                            : 'border-gray-200 hover:border-[#6D182F]'
+                                    }`}
+                                >
                                     <input
                                         type="radio"
                                         name="shipping_method"
                                         value="store_pickup"
-                                        checked={data.shipping_method === 'store_pickup'}
-                                        onChange={(e) => setData('shipping_method', e.target.value)}
+                                        checked={
+                                            data.shipping_method ===
+                                            'store_pickup'
+                                        }
+                                        onChange={(e) =>
+                                            setData(
+                                                'shipping_method',
+                                                e.target.value,
+                                            )
+                                        }
                                         className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                     />
                                     <div className="flex-1">
-                                        <span className="font-medium text-gray-900 block">
-                                            FREE Store Pickup at KENRAIL Towers 10AM - 7PM
+                                        <span className="block font-medium text-gray-900">
+                                            FREE Store Pickup at KENRAIL Towers
+                                            10AM - 7PM
                                         </span>
                                         <span className="text-sm text-gray-600">
                                             You may also send your own rider.
                                         </span>
-                                        <span className="text-sm font-semibold text-[#6D182F] block mt-1">
+                                        <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
                                             KShs 0.00
                                         </span>
                                     </div>
                                 </label>
 
                                 {/* Flat Rate Delivery */}
-                                <label className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                    data.shipping_method === 'flat_rate'
-                                        ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                        : 'border-gray-200 hover:border-[#6D182F]'
-                                }`}>
+                                <label
+                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
+                                        data.shipping_method === 'flat_rate'
+                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                            : 'border-gray-200 hover:border-[#6D182F]'
+                                    }`}
+                                >
                                     <input
                                         type="radio"
                                         name="shipping_method"
                                         value="flat_rate"
-                                        checked={data.shipping_method === 'flat_rate'}
-                                        onChange={(e) => setData('shipping_method', e.target.value)}
+                                        checked={
+                                            data.shipping_method === 'flat_rate'
+                                        }
+                                        onChange={(e) =>
+                                            setData(
+                                                'shipping_method',
+                                                e.target.value,
+                                            )
+                                        }
                                         className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                     />
                                     <div className="flex-1">
-                                        <span className="font-medium text-gray-900 block">
+                                        <span className="block font-medium text-gray-900">
                                             Ksh. 300 Flat Rate Delivery Charge
                                         </span>
                                         <span className="text-sm text-gray-600">
-                                            For orders below Ksh 6,000 in Westlands, Nairobi CBD, Kileleshwa, Lavington, Karen, Parklands, Kiambu Rd, Gigiri, Ruaka, Kitisuru, Lower Kabete, Muthaiga, Ngara, Upperhill, City Stadium, KNH, South B/C, Nyayo Stadium, Waiyaki Way, Runda, Industrial Area, Thika Rd. For other locations, Call/Whatsapp 0700004499 we work it out together.
+                                            For orders below Ksh 6,000 in
+                                            Westlands, Nairobi CBD, Kileleshwa,
+                                            Lavington, Karen, Parklands, Kiambu
+                                            Rd, Gigiri, Ruaka, Kitisuru, Lower
+                                            Kabete, Muthaiga, Ngara, Upperhill,
+                                            City Stadium, KNH, South B/C, Nyayo
+                                            Stadium, Waiyaki Way, Runda,
+                                            Industrial Area, Thika Rd. For other
+                                            locations, Call/Whatsapp 0700004499
+                                            we work it out together.
                                         </span>
-                                        <span className="text-sm font-semibold text-[#6D182F] block mt-1">
-                                            {data.shipping_method === 'flat_rate' && isCalculatingShipping ? (
-                                                <span className="text-gray-500">Calculating...</span>
+                                        <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
+                                            {data.shipping_method ===
+                                                'flat_rate' &&
+                                            isCalculatingShipping ? (
+                                                <span className="text-gray-500">
+                                                    Calculating...
+                                                </span>
+                                            ) : data.shipping_method ===
+                                              'flat_rate' ? (
+                                                shippingCharge
                                             ) : (
-                                                data.shipping_method === 'flat_rate' ? shippingCharge : 'KShs 300.00'
+                                                'KShs 300.00'
                                             )}
                                         </span>
-                                        {data.shipping_method === 'flat_rate' && !isFlatRateEligible && data.city && (
-                                            <span className="text-xs text-[#A42062] block mt-1">
-                                                * Not eligible for flat rate. Please select countrywide delivery or contact us.
-                                            </span>
-                                        )}
+                                        {data.shipping_method === 'flat_rate' &&
+                                            !isFlatRateEligible &&
+                                            data.city && (
+                                                <span className="mt-1 block text-xs text-[#A42062]">
+                                                    * Not eligible for flat
+                                                    rate. Please select
+                                                    countrywide delivery or
+                                                    contact us.
+                                                </span>
+                                            )}
                                     </div>
                                 </label>
 
                                 {/* Countrywide Delivery */}
-                                <label className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                                    data.shipping_method === 'countrywide'
-                                        ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                        : 'border-gray-200 hover:border-[#6D182F]'
-                                }`}>
+                                <label
+                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
+                                        data.shipping_method === 'countrywide'
+                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                            : 'border-gray-200 hover:border-[#6D182F]'
+                                    }`}
+                                >
                                     <input
                                         type="radio"
                                         name="shipping_method"
                                         value="countrywide"
-                                        checked={data.shipping_method === 'countrywide'}
-                                        onChange={(e) => setData('shipping_method', e.target.value)}
+                                        checked={
+                                            data.shipping_method ===
+                                            'countrywide'
+                                        }
+                                        onChange={(e) =>
+                                            setData(
+                                                'shipping_method',
+                                                e.target.value,
+                                            )
+                                        }
                                         className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
                                     />
                                     <div className="flex-1">
-                                        <span className="font-medium text-gray-900 block">
+                                        <span className="block font-medium text-gray-900">
                                             We deliver countrywide in Kenya
                                         </span>
                                         <span className="text-sm text-gray-600">
-                                            For delivery rates outside of Nairobi, please Call/Whatsapp 0700004499 so we can give you the exact rates based on your location.
+                                            For delivery rates outside of
+                                            Nairobi, please Call/Whatsapp
+                                            0700004499 so we can give you the
+                                            exact rates based on your location.
                                         </span>
-                                        <span className="text-sm font-semibold text-[#6D182F] block mt-1">
-                                            {data.shipping_method === 'countrywide' && isCalculatingShipping ? (
-                                                <span className="text-gray-500">Calculating...</span>
+                                        <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
+                                            {data.shipping_method ===
+                                                'countrywide' &&
+                                            isCalculatingShipping ? (
+                                                <span className="text-gray-500">
+                                                    Calculating...
+                                                </span>
+                                            ) : data.shipping_method ===
+                                              'countrywide' ? (
+                                                shippingCharge
                                             ) : (
-                                                data.shipping_method === 'countrywide' ? shippingCharge : 'KShs 999.00'
+                                                'KShs 999.00'
                                             )}
                                         </span>
                                     </div>
@@ -944,10 +1173,15 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
 
                             {/* Address Display */}
                             {data.city && (
-                                <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                                <div className="mt-4 rounded-lg bg-gray-50 p-3">
                                     <p className="text-sm text-gray-700">
-                                        <strong>Shipping to:</strong> {data.house_number} {data.apartment && `${data.apartment}, `}
-                                        {data.city}{data.state && `, ${data.state}`}{data.postcode && `, ${data.postcode}`}
+                                        <strong>Shipping to:</strong>{' '}
+                                        {data.house_number}{' '}
+                                        {data.apartment &&
+                                            `${data.apartment}, `}
+                                        {data.city}
+                                        {data.state && `, ${data.state}`}
+                                        {data.postcode && `, ${data.postcode}`}
                                     </p>
                                     <button
                                         type="button"
@@ -958,7 +1192,7 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
                                             setData('apartment', '');
                                             setData('postcode', '');
                                         }}
-                                        className="text-sm text-[#6D182F] hover:underline mt-2"
+                                        className="mt-2 text-sm text-[#6D182F] hover:underline"
                                     >
                                         Change address
                                     </button>
@@ -971,4 +1205,3 @@ export default function Checkout({ cart, paymentMethods, user, isGuest = false, 
         </PublicLayout>
     );
 }
-

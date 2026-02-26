@@ -92,6 +92,12 @@ class HandleInertiaRequests extends Middleware
             'headerNotifications' => fn () => $this->getNotifications($request),
             'cms' => $cmsData,
             'seo' => $seoData,
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'info' => fn () => $request->session()->get('info'),
+                'warning' => fn () => $request->session()->get('warning'),
+            ],
         ];
     }
 

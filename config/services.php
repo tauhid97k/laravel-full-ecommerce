@@ -48,4 +48,13 @@ return [
         'secret_key' => env('RECAPTCHA_SECRET_KEY'),
     ],
 
+    'mpesa' => [
+        'consumer_key' => env('SAFARICOM_M_PESA_CONSUMER_KEY'),
+        'consumer_secret' => env('SAFARICOM_M_PESA_CONSUMER_SECRET'),
+        'base_url' => env('SAFARICOM_M_PESA_BASE_URL', 'https://sandbox.safaricom.co.ke'),
+        'shortcode' => env('SAFARICOM_M_PESA_SHORTCODE', '174379'),
+        'passkey' => env('SAFARICOM_M_PESA_PASSKEY', ''),
+        'callback_url' => env('SAFARICOM_M_PESA_CALLBACK_URL', env('APP_URL') . '/api/v1/payments/callback/mpesa'),
+    ],
+
 ];

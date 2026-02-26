@@ -69,6 +69,17 @@ class PaymentMethodSeeder extends Seeder
                 'sort_order' => 5,
             ],
             [
+                'name' => 'M-Pesa (Direct)',
+                'slug' => 'mpesa',
+                'type' => 'mobile_money',
+                'description' => 'Pay directly via M-Pesa STK Push on your phone',
+                'instructions' => 'You will receive an M-Pesa prompt on your phone. Enter your PIN to complete payment.',
+                'icon' => 'mpesa',
+                'is_active' => true,
+                'is_cod' => false,
+                'sort_order' => 2,
+            ],
+            [
                 'name' => 'Pesapal',
                 'slug' => 'pesapal',
                 'type' => 'online_payment',
