@@ -1,6 +1,6 @@
 import { home } from '@/routes';
 import { Link, usePage } from '@inertiajs/react';
-import { Instagram, Mail, MapPin, Phone, Twitter } from 'lucide-react';
+import { Instagram, Mail, MapPin, Phone, Twitter, Facebook, Linkedin, Youtube } from 'lucide-react';
 import type { CmsData } from '@/types/cms';
 
 // Pinterest Icon Component
@@ -25,6 +25,14 @@ export function PublicFooter() {
     const email = cms?.settings?.contact_email || 'info@californiawineskenya.com';
     const copyright = cms?.settings?.footer_copyright || `© ${new Date().getFullYear()} California Wines Kenya. All rights reserved.`;
     const logo = cms?.settings?.site_logo_white || '/images/white-logo.png';
+
+    // Social media links from CMS
+    const socialFacebook = cms?.settings?.social_facebook || '';
+    const socialInstagram = cms?.settings?.social_instagram || '';
+    const socialTwitter = cms?.settings?.social_twitter || '';
+    const socialPinterest = cms?.settings?.social_pinterest || '';
+    const socialLinkedin = cms?.settings?.social_linkedin || '';
+    const socialYoutube = cms?.settings?.social_youtube || '';
 
     return (
         <footer className="bg-[#141313] text-white">
@@ -243,27 +251,72 @@ export function PublicFooter() {
                             Follow Us
                         </span>
                         <div className="flex items-center gap-2 md:gap-3">
-                            {/* Twitter/X */}
-                            <a
-                                href="#"
-                                className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
-                            >
-                                <Twitter className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
-                            </a>
+                            {/* Facebook */}
+                            {socialFacebook && (
+                                <a
+                                    href={socialFacebook}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                >
+                                    <Facebook className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
+                                </a>
+                            )}
                             {/* Instagram */}
-                            <a
-                                href="#"
-                                className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
-                            >
-                                <Instagram className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
-                            </a>
+                            {socialInstagram && (
+                                <a
+                                    href={socialInstagram}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                >
+                                    <Instagram className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
+                                </a>
+                            )}
+                            {/* Twitter/X */}
+                            {socialTwitter && (
+                                <a
+                                    href={socialTwitter}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                >
+                                    <Twitter className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
+                                </a>
+                            )}
                             {/* Pinterest */}
-                            <a
-                                href="#"
-                                className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
-                            >
-                                <PinterestIcon className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
-                            </a>
+                            {socialPinterest && (
+                                <a
+                                    href={socialPinterest}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                >
+                                    <PinterestIcon className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
+                                </a>
+                            )}
+                            {/* LinkedIn */}
+                            {socialLinkedin && (
+                                <a
+                                    href={socialLinkedin}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                >
+                                    <Linkedin className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
+                                </a>
+                            )}
+                            {/* YouTube */}
+                            {socialYoutube && (
+                                <a
+                                    href={socialYoutube}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-full border-2 border-[#1B2430] bg-white transition-opacity hover:opacity-80"
+                                >
+                                    <Youtube className="h-4 w-4 md:h-5 md:w-5 text-[#1B2430]" />
+                                </a>
+                            )}
                         </div>
                     </div>
                 </div>

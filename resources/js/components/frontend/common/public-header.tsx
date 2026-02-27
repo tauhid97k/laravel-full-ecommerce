@@ -272,7 +272,12 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                         </button>
 
                         {/* WhatsApp */}
-                        <div className="hidden items-center gap-2 lg:flex">
+                        <a
+                            href={`https://wa.me/${contactWhatsapp.replace(/[^0-9]/g, '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hidden items-center gap-2 lg:flex hover:opacity-80 transition-opacity"
+                        >
                             <div className="flex items-center gap-2 rounded-full p-2">
                                 <FaWhatsapp className="size-6 lg:size-8 text-green-600" />
                             </div>
@@ -284,7 +289,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                     {contactWhatsapp}
                                 </span>
                             </div>
-                        </div>
+                        </a>
 
                         {/* User Icon / Dropdown - Show if authenticated */}
                         {user ? (
@@ -573,7 +578,12 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                         </span>
                                     </div>
                                 </a>
-                                <div className="flex items-center gap-3 px-4 py-2">
+                                <a
+                                    href={`https://wa.me/${contactWhatsapp.replace(/[^0-9]/g, '')}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-3 px-4 py-2 hover:bg-[#6D182F]/10 rounded-md transition-colors"
+                                >
                                     <FaWhatsapp className="size-5 text-green-600" />
                                     <div className="flex flex-col">
                                         <span className="text-xs text-white/80">WhatsApp</span>
@@ -581,7 +591,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                                             {contactWhatsapp}
                                         </span>
                                     </div>
-                                </div>
+                                </a>
                             </div>
                         </div>
                     </div>
