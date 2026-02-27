@@ -200,7 +200,7 @@ export function PublicFooter() {
                                 </li>
                                 <li>
                                     <Link
-                                        href="#"
+                                        href="/delivery"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Delivery Info

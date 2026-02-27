@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             CmsSettingsSeeder::class,
             CmsSectionsSeeder::class,
             FaqSeeder::class,
+            LegalPagesSeeder::class,
             CategorySeeder::class,
             RegionSeeder::class,
             ProductSeeder::class,
