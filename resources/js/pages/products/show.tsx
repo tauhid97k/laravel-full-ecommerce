@@ -78,6 +78,8 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
         ...(product.image_urls || [])
     ].filter(Boolean) as string[];
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+    const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
+    const [isHovering, setIsHovering] = useState(false);
 
     // Review form state
     const [showReviewForm, setShowReviewForm] = useState(false);
@@ -241,14 +243,30 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                 <div className="grid grid-cols-1 lg:grid-cols-7 gap-8 mb-12">
                     {/* Product Image Gallery */}
                     <div className="flex flex-col gap-4 col-span-3">
-                        {/* Main Image */}
+                        {/* Main Image with Zoom */}
                         <div className="flex justify-center items-center p-4">
                             {allImages.length > 0 ? (
-                                <img
-                                    src={allImages[selectedImageIndex]}
-                                    alt={product.name}
-                                    className="max-w-md w-full h-auto max-h-[400px] object-contain"
-                                />
+                                <div
+                                    className="relative overflow-hidden cursor-crosshair max-w-md w-full"
+                                    onMouseEnter={() => setIsHovering(true)}
+                                    onMouseLeave={() => setIsHovering(false)}
+                                    onMouseMove={(e) => {
+                                        const rect = e.currentTarget.getBoundingClientRect();
+                                        const x = ((e.clientX - rect.left) / rect.width) * 100;
+                                        const y = ((e.clientY - rect.top) / rect.height) * 100;
+                                        setZoomPosition({ x, y });
+                                    }}
+                                >
+                                    <img
+                                        src={allImages[selectedImageIndex]}
+                                        alt={product.name}
+                                        className="w-full h-auto max-h-[400px] object-contain transition-transform duration-200"
+                                        style={{
+                                            transform: isHovering ? 'scale(2)' : 'scale(1)',
+                                            transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                                        }}
+                                    />
+                                </div>
                             ) : (
                                 <div className="w-full h-96 bg-gray-100 flex items-center justify-center rounded-lg">
                                     <span className="text-gray-400">No Image</span>
@@ -724,6 +742,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                     )}
                 </div>
             </div>
+
         </PublicLayout>
     );
 }
