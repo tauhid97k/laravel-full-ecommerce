@@ -1,10 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Calendar, Clock, Users, Loader2, CheckCircle, Gift } from 'lucide-react';
 import {
     Select,
     SelectContent,
@@ -12,6 +8,17 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useForm } from '@inertiajs/react';
+import {
+    Calendar,
+    CheckCircle,
+    Clock,
+    Gift,
+    Loader2,
+    Users,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface TimeSlot {
     start_time: string;
@@ -48,7 +55,10 @@ declare global {
     interface Window {
         grecaptcha: {
             ready: (callback: () => void) => void;
-            execute: (siteKey: string, options: { action: string }) => Promise<string>;
+            execute: (
+                siteKey: string,
+                options: { action: string },
+            ) => Promise<string>;
         };
     }
 }
@@ -111,7 +121,7 @@ export function ReserveTableForm({
 
         try {
             const response = await fetch(
-                `/api/reservations/available-slots?date=${data.reservation_date}&guests=${data.number_of_guests}`
+                `/api/reservations/available-slots?date=${data.reservation_date}&guests=${data.number_of_guests}`,
             );
             const result = await response.json();
             setAvailableSlots(result.slots || []);
@@ -134,14 +144,21 @@ export function ReserveTableForm({
     };
 
     const getCaptchaToken = async (): Promise<string> => {
-        if (!settings?.captcha_enabled || !settings?.recaptcha_site_key || !captchaLoaded) {
+        if (
+            !settings?.captcha_enabled ||
+            !settings?.recaptcha_site_key ||
+            !captchaLoaded
+        ) {
             return '';
         }
 
         try {
-            return await window.grecaptcha.execute(settings.recaptcha_site_key, {
-                action: 'reservation',
-            });
+            return await window.grecaptcha.execute(
+                settings.recaptcha_site_key,
+                {
+                    action: 'reservation',
+                },
+            );
         } catch (error) {
             console.error('reCAPTCHA error:', error);
             return '';
@@ -164,15 +181,23 @@ export function ReserveTableForm({
                 preserveState: true,
                 onSuccess: (page) => {
                     // Get success message from flash data if available
-                    const flash = page.props?.flash as { success?: string } | undefined;
-                    setSuccessMessage(flash?.success || 'Your reservation request has been submitted. You will receive a confirmation shortly.');
+                    const flash = page.props?.flash as
+                        | { success?: string }
+                        | undefined;
+                    setSuccessMessage(
+                        flash?.success ||
+                            'Your reservation request has been submitted. You will receive a confirmation shortly.',
+                    );
                     setSubmitSuccess(true);
                     reset();
                     setSelectedSlot(null);
                     setAvailableSlots([]);
                     // Scroll to success message after a brief delay
                     setTimeout(() => {
-                        successRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        successRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center',
+                        });
                     }, 100);
                     if (onSuccess) {
                         onSuccess();
@@ -180,7 +205,10 @@ export function ReserveTableForm({
                 },
                 onError: () => {
                     // Scroll to form to show errors
-                    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    formRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start',
+                    });
                 },
             });
         }, 0);
@@ -195,9 +223,9 @@ export function ReserveTableForm({
     // Check if reservations are disabled
     if (settings && !settings.enabled) {
         return (
-            <div className="text-center py-8">
-                <Calendar className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            <div className="py-8 text-center">
+                <Calendar className="mx-auto mb-4 h-12 w-12 text-gray-400" />
+                <h3 className="mb-2 text-lg font-semibold text-gray-900">
                     Reservations Currently Unavailable
                 </h3>
                 <p className="text-gray-600">
@@ -211,13 +239,14 @@ export function ReserveTableForm({
     // Show success message
     if (submitSuccess) {
         return (
-            <div ref={successRef} className="text-center py-8">
-                <CheckCircle className="h-16 w-16 mx-auto text-green-500 mb-4" />
-                <h3 className="text-2xl font-bold text-gray-900 mb-2">
+            <div ref={successRef} className="py-8 text-center">
+                <CheckCircle className="mx-auto mb-4 h-16 w-16 text-green-500" />
+                <h3 className="mb-2 text-2xl font-bold text-gray-900">
                     Reservation Submitted!
                 </h3>
-                <p className="text-gray-600 mb-6">
-                    {successMessage || 'Thank you for your reservation request. You will receive a confirmation email shortly.'}
+                <p className="mb-6 text-gray-600">
+                    {successMessage ||
+                        'Thank you for your reservation request. You will receive a confirmation email shortly.'}
                 </p>
                 <Button
                     onClick={() => setSubmitSuccess(false)}
@@ -232,59 +261,76 @@ export function ReserveTableForm({
     return (
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
             {/* Step 1: Select Guests and Date */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {/* Guests */}
                 <div className="space-y-2">
                     <Label className="flex items-center gap-2">
                         <Users className="h-4 w-4" />
                         Number of Guests
+                        <span className="text-lg text-red-500">*</span>
                     </Label>
                     <Select
                         value={data.number_of_guests}
-                        onValueChange={(value) => setData('number_of_guests', value)}
+                        onValueChange={(value) =>
+                            setData('number_of_guests', value)
+                        }
                     >
                         <SelectTrigger className="w-full">
                             <SelectValue placeholder="Select number of guests" />
                         </SelectTrigger>
                         <SelectContent>
-                            {guestOptions.length > 0 ? (
-                                guestOptions.map((option) => (
-                                    <SelectItem key={option.value} value={option.value.toString()}>
-                                        {option.label}
-                                    </SelectItem>
-                                ))
-                            ) : (
-                                [...Array(20)].map((_, i) => (
-                                    <SelectItem key={i + 1} value={(i + 1).toString()}>
-                                        {i + 1} {i === 0 ? 'Guest' : 'Guests'}
-                                    </SelectItem>
-                                ))
-                            )}
+                            {guestOptions.length > 0
+                                ? guestOptions.map((option) => (
+                                      <SelectItem
+                                          key={option.value}
+                                          value={option.value.toString()}
+                                      >
+                                          {option.label}
+                                      </SelectItem>
+                                  ))
+                                : [...Array(20)].map((_, i) => (
+                                      <SelectItem
+                                          key={i + 1}
+                                          value={(i + 1).toString()}
+                                      >
+                                          {i + 1} {i === 0 ? 'Guest' : 'Guests'}
+                                      </SelectItem>
+                                  ))}
                         </SelectContent>
                     </Select>
                     {errors.number_of_guests && (
-                        <p className="text-sm text-red-600">{errors.number_of_guests}</p>
+                        <p className="text-sm text-red-600">
+                            {errors.number_of_guests}
+                        </p>
                     )}
                 </div>
 
                 {/* Date */}
                 <div className="space-y-2">
-                    <Label htmlFor="reservation_date" className="flex items-center gap-2">
+                    <Label
+                        htmlFor="reservation_date"
+                        className="flex items-center gap-2"
+                    >
                         <Calendar className="h-4 w-4" />
                         Select Date
+                        <span className="text-lg text-red-500">*</span>
                     </Label>
                     <Input
                         id="reservation_date"
                         type="date"
                         value={data.reservation_date}
-                        onChange={(e) => setData('reservation_date', e.target.value)}
+                        onChange={(e) =>
+                            setData('reservation_date', e.target.value)
+                        }
                         min={today}
                         max={maxDateStr}
                         className="w-full"
                         required
                     />
                     {errors.reservation_date && (
-                        <p className="text-sm text-red-600">{errors.reservation_date}</p>
+                        <p className="text-sm text-red-600">
+                            {errors.reservation_date}
+                        </p>
                     )}
                 </div>
             </div>
@@ -295,44 +341,53 @@ export function ReserveTableForm({
                     <Label className="flex items-center gap-2">
                         <Clock className="h-4 w-4" />
                         Select Time Slot
+                        <span className="text-lg text-red-500">*</span>
                     </Label>
 
                     {loadingSlots ? (
                         <div className="flex items-center justify-center py-8">
                             <Loader2 className="h-6 w-6 animate-spin text-[#6D182F]" />
-                            <span className="ml-2 text-gray-600">Loading available times...</span>
+                            <span className="ml-2 text-gray-600">
+                                Loading available times...
+                            </span>
                         </div>
                     ) : availableSlots.length > 0 ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                             {availableSlots.map((slot) => (
                                 <button
                                     key={slot.start_time}
                                     type="button"
                                     onClick={() => handleSlotSelect(slot)}
-                                    className={`p-3 rounded-lg border text-sm font-medium transition-all ${
-                                        selectedSlot?.start_time === slot.start_time
+                                    className={`rounded-lg border p-3 text-sm font-medium transition-all ${
+                                        selectedSlot?.start_time ===
+                                        slot.start_time
                                             ? 'border-[#6D182F] bg-[#6D182F] text-white'
                                             : 'border-gray-300 hover:border-[#6D182F] hover:bg-[#6D182F]/5'
                                     }`}
                                 >
                                     {slot.display}
-                                    <div className="text-xs opacity-75 mt-1">
-                                        {slot.available_tables} table{slot.available_tables !== 1 ? 's' : ''} available
+                                    <div className="mt-1 text-xs opacity-75">
+                                        {slot.available_tables} table
+                                        {slot.available_tables !== 1 ? 's' : ''}{' '}
+                                        available
                                     </div>
                                 </button>
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center py-8 bg-gray-50 rounded-lg">
-                            <Clock className="h-8 w-8 mx-auto text-gray-400 mb-2" />
+                        <div className="rounded-lg bg-gray-50 py-8 text-center">
+                            <Clock className="mx-auto mb-2 h-8 w-8 text-gray-400" />
                             <p className="text-gray-600">
-                                No available slots for this date. Please select a different date.
+                                No available slots for this date. Please select
+                                a different date.
                             </p>
                         </div>
                     )}
 
                     {(errors.slot_start_time || errors.slot_end_time) && (
-                        <p className="text-sm text-red-600">Please select a time slot</p>
+                        <p className="text-sm text-red-600">
+                            Please select a time slot
+                        </p>
                     )}
                 </div>
             )}
@@ -349,14 +404,19 @@ export function ReserveTableForm({
                             </Label>
                             <Select
                                 value={data.occasion}
-                                onValueChange={(value) => setData('occasion', value)}
+                                onValueChange={(value) =>
+                                    setData('occasion', value)
+                                }
                             >
                                 <SelectTrigger className="w-full">
                                     <SelectValue placeholder="Select an occasion (optional)" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {occasionOptions.map((option) => (
-                                        <SelectItem key={option.value || 'none'} value={option.value || 'none'}>
+                                        <SelectItem
+                                            key={option.value || 'none'}
+                                            value={option.value || 'none'}
+                                        >
                                             {option.label}
                                         </SelectItem>
                                     ))}
@@ -365,102 +425,143 @@ export function ReserveTableForm({
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                         {/* First Name */}
                         <div className="space-y-2">
-                            <Label htmlFor="first_name">First Name</Label>
+                            <Label htmlFor="first_name">
+                                First Name{' '}
+                                <span className="text-lg text-red-500">*</span>
+                            </Label>
                             <Input
                                 id="first_name"
                                 type="text"
                                 value={data.first_name}
-                                onChange={(e) => setData('first_name', e.target.value)}
+                                onChange={(e) =>
+                                    setData('first_name', e.target.value)
+                                }
                                 placeholder="Enter your first name"
                                 className="w-full"
                                 required
                             />
                             {errors.first_name && (
-                                <p className="text-sm text-red-600">{errors.first_name}</p>
+                                <p className="text-sm text-red-600">
+                                    {errors.first_name}
+                                </p>
                             )}
                         </div>
 
                         {/* Last Name */}
                         <div className="space-y-2">
-                            <Label htmlFor="last_name">Last Name</Label>
+                            <Label htmlFor="last_name">
+                                Last Name{' '}
+                                <span className="text-lg text-red-500">*</span>
+                            </Label>
                             <Input
                                 id="last_name"
                                 type="text"
                                 value={data.last_name}
-                                onChange={(e) => setData('last_name', e.target.value)}
+                                onChange={(e) =>
+                                    setData('last_name', e.target.value)
+                                }
                                 placeholder="Enter your last name"
                                 className="w-full"
                                 required
                             />
                             {errors.last_name && (
-                                <p className="text-sm text-red-600">{errors.last_name}</p>
+                                <p className="text-sm text-red-600">
+                                    {errors.last_name}
+                                </p>
                             )}
                         </div>
                     </div>
 
-                    {/* Email */}
-                    <div className="space-y-2">
-                        <Label htmlFor="email">Email Address</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            value={data.email}
-                            onChange={(e) => setData('email', e.target.value)}
-                            placeholder="Enter your email address"
-                            className="w-full"
-                            required
-                        />
-                        {errors.email && (
-                            <p className="text-sm text-red-600">{errors.email}</p>
-                        )}
-                    </div>
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        {/* Email */}
+                        <div className="space-y-2">
+                            <Label htmlFor="email">
+                                Email Address{' '}
+                                <span className="text-lg text-red-500">*</span>
+                            </Label>
+                            <Input
+                                id="email"
+                                type="email"
+                                value={data.email}
+                                onChange={(e) =>
+                                    setData('email', e.target.value)
+                                }
+                                placeholder="Enter your email address"
+                                className="w-full"
+                                required
+                            />
+                            {errors.email && (
+                                <p className="text-sm text-red-600">
+                                    {errors.email}
+                                </p>
+                            )}
+                        </div>
 
-                    {/* Phone Number */}
-                    <div className="space-y-2">
-                        <Label htmlFor="phone">Phone Number</Label>
-                        <Input
-                            id="phone"
-                            type="tel"
-                            value={data.phone}
-                            onChange={(e) => setData('phone', e.target.value)}
-                            placeholder="+254 or 07XXXXXXXX"
-                            className="w-full"
-                            required
-                        />
-                        <p className="text-xs text-gray-500">
-                            Kenyan phone number format (e.g., +254712345678 or 0712345678)
-                        </p>
-                        {errors.phone && (
-                            <p className="text-sm text-red-600">{errors.phone}</p>
-                        )}
+                        {/* Phone Number */}
+                        <div className="space-y-2">
+                            <Label htmlFor="phone">
+                                Phone Number{' '}
+                                <span className="text-lg text-red-500">*</span>
+                            </Label>
+                            <Input
+                                id="phone"
+                                type="tel"
+                                value={data.phone}
+                                onChange={(e) =>
+                                    setData('phone', e.target.value)
+                                }
+                                placeholder="+254 or 07XXXXXXXX"
+                                className="w-full"
+                                required
+                            />
+                            <p className="text-xs text-gray-500">
+                                Kenyan phone number format (e.g., +254712345678
+                                or 0712345678)
+                            </p>
+                            {errors.phone && (
+                                <p className="text-sm text-red-600">
+                                    {errors.phone}
+                                </p>
+                            )}
+                        </div>
                     </div>
 
                     {/* Special Notes */}
                     <div className="space-y-2">
-                        <Label htmlFor="special_notes">Special Requests (optional)</Label>
+                        <Label htmlFor="special_notes">
+                            Special Requests (optional)
+                        </Label>
                         <Textarea
                             id="special_notes"
                             value={data.special_notes}
-                            onChange={(e) => setData('special_notes', e.target.value)}
+                            onChange={(e) =>
+                                setData('special_notes', e.target.value)
+                            }
                             placeholder="Any dietary requirements, accessibility needs, or special requests..."
                             rows={3}
                             className="w-full"
                         />
                         {errors.special_notes && (
-                            <p className="text-sm text-red-600">{errors.special_notes}</p>
+                            <p className="text-sm text-red-600">
+                                {errors.special_notes}
+                            </p>
                         )}
                     </div>
 
                     {/* Reservation Summary */}
-                    <div className="bg-[#6D182F]/5 rounded-lg p-4 border border-[#6D182F]/20">
-                        <h4 className="font-semibold text-gray-900 mb-2">Reservation Summary</h4>
+                    <div className="rounded-lg border border-[#6D182F]/20 bg-[#6D182F]/5 p-4">
+                        <h4 className="mb-2 font-semibold text-gray-900">
+                            Reservation Summary
+                        </h4>
                         <div className="grid grid-cols-2 gap-2 text-sm">
                             <div className="text-gray-600">Date:</div>
                             <div className="font-medium">
-                                {new Date(data.reservation_date).toLocaleDateString('en-US', {
+                                {new Date(
+                                    data.reservation_date,
+                                ).toLocaleDateString('en-US', {
                                     weekday: 'long',
                                     year: 'numeric',
                                     month: 'long',
@@ -468,21 +569,35 @@ export function ReserveTableForm({
                                 })}
                             </div>
                             <div className="text-gray-600">Time:</div>
-                            <div className="font-medium">{selectedSlot.display}</div>
+                            <div className="font-medium">
+                                {selectedSlot.display}
+                            </div>
                             <div className="text-gray-600">Guests:</div>
-                            <div className="font-medium">{data.number_of_guests}</div>
+                            <div className="font-medium">
+                                {data.number_of_guests}
+                            </div>
                         </div>
                     </div>
 
                     {/* reCAPTCHA Notice */}
                     {settings?.captcha_enabled && (
-                        <p className="text-xs text-gray-500 text-center">
+                        <p className="text-center text-xs text-gray-500">
                             This site is protected by reCAPTCHA and the Google{' '}
-                            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline">
+                            <a
+                                href="https://policies.google.com/privacy"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline"
+                            >
                                 Privacy Policy
                             </a>{' '}
                             and{' '}
-                            <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="underline">
+                            <a
+                                href="https://policies.google.com/terms"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline"
+                            >
                                 Terms of Service
                             </a>{' '}
                             apply.
@@ -493,7 +608,7 @@ export function ReserveTableForm({
                     <Button
                         type="submit"
                         disabled={processing}
-                        className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white py-6 text-lg font-semibold"
+                        className="w-full bg-[#6D182F] py-6 text-lg font-semibold text-white hover:bg-[#5a1426]"
                     >
                         {processing ? (
                             <>
@@ -509,4 +624,3 @@ export function ReserveTableForm({
         </form>
     );
 }
-

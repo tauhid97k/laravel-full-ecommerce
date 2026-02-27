@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { type Product } from '@/types/models';
-import { Minus, Plus, ShoppingCart, X } from 'lucide-react';
+import { Check, Loader2, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { toast } from 'sonner';
@@ -16,6 +16,7 @@ interface ProductQuickViewProps {
 export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewProps) {
     const [quantity, setQuantity] = useState(1);
     const [isAdding, setIsAdding] = useState(false);
+    const [isAdded, setIsAdded] = useState(false);
 
     const handleDecrease = () => {
         if (quantity > 1) {
@@ -67,12 +68,13 @@ export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewP
                     })
                     .catch(() => {});
 
-                // Reset quantity
+                // Reset quantity and show cart buttons
                 setQuantity(1);
+                setIsAdded(true);
             } else {
                 toast.error(data.message || 'Failed to add product to cart');
             }
-        } catch (error) {
+        } catch {
             toast.error('Failed to add product to cart. Please try again.');
         } finally {
             setIsAdding(false);
@@ -99,7 +101,13 @@ export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewP
         (product.discount_type === 'percentage' && product.discount_value ? product.discount_value : null);
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose}>
+        <Dialog open={isOpen} onOpenChange={(open) => {
+            if (!open) {
+                setIsAdded(false);
+                setQuantity(1);
+            }
+            onClose();
+        }}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="sr-only">Quick View: {product.name}</DialogTitle>
@@ -195,13 +203,47 @@ export function ProductQuickView({ product, isOpen, onClose }: ProductQuickViewP
                             {/* Add to Cart Button */}
                             <Button
                                 onClick={handleAddToCart}
-                                disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                                className="flex-1 bg-[#FFD862] hover:bg-[#CA943E] text-[#6D182F] font-semibold rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={isAdding || isAdded || !product.stock_count || product.stock_count === 0}
+                                className={`flex-1 font-semibold rounded-md disabled:cursor-not-allowed ${
+                                    isAdded
+                                        ? 'bg-green-600 hover:bg-green-700 text-white disabled:opacity-100'
+                                        : 'bg-[#FFD862] hover:bg-[#CA943E] text-[#6D182F] disabled:opacity-50'
+                                }`}
                             >
-                                <ShoppingCart className="h-4 w-4 mr-2" />
-                                {isAdding ? 'Adding...' : 'Add to Cart'}
+                                {isAdding ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                        Adding...
+                                    </>
+                                ) : isAdded ? (
+                                    <>
+                                        <Check className="h-4 w-4 mr-2" />
+                                        Added to Cart
+                                    </>
+                                ) : (
+                                    <>
+                                        <ShoppingCart className="h-4 w-4 mr-2" />
+                                        Add to Cart
+                                    </>
+                                )}
                             </Button>
                         </div>
+
+                        {/* View Cart and Checkout Buttons - shown after adding to cart */}
+                        {isAdded && (
+                            <div className="flex gap-2 pt-2">
+                                <Link href="/cart" className="flex-1">
+                                    <Button variant="outline" className="w-full border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F]/5">
+                                        View Cart
+                                    </Button>
+                                </Link>
+                                <Link href="/checkout" className="flex-1">
+                                    <Button className="w-full bg-[#6D182F] hover:bg-[#5a1426] text-white">
+                                        Checkout
+                                    </Button>
+                                </Link>
+                            </div>
+                        )}
 
                         {/* View Full Details Link */}
                         <Link href={`/products/${product.slug}`}>
