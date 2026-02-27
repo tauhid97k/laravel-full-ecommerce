@@ -26,8 +26,8 @@ interface ShopProps {
             active: boolean;
         }>;
     };
-    categories: Category[];
-    regions: Region[];
+    categories: (Category & { products_count: number })[];
+    regions: (Region & { products_count: number })[];
     priceRange: {
         min: number;
         max: number;
@@ -302,7 +302,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                 <CollapsibleContent className="pt-2">
                                     <div className="space-y-0.5">
                                         {regions.map((region) => {
-                                            const regionProducts = products.total;
                                             const isSelected = selectedRegion === region.id.toString();
                                             return (
                                                 <label
@@ -329,7 +328,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                                         {region.name}
                                                     </span>
                                                     <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                                                        {regionProducts}
+                                                        {region.products_count}
                                                     </span>
                                                 </label>
                                             );
@@ -356,7 +355,6 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                 <CollapsibleContent className="pt-2">
                                     <div className="space-y-0.5 pr-2">
                                         {categories.map((category) => {
-                                            const categoryProducts = products.total;
                                             const isSelected = selectedCategory === category.id.toString();
                                             return (
                                                 <label
@@ -383,7 +381,7 @@ export default function Shop({ products, categories, regions, priceRange, filter
                                                         {category.name}
                                                     </span>
                                                     <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-                                                        {categoryProducts}
+                                                        {category.products_count}
                                                     </span>
                                                 </label>
                                             );

@@ -52,11 +52,11 @@ class PublicController extends Controller
     public function shop(Request $request)
     {
         $products = $this->getFilteredProducts($request);
-        
+
         return Inertia::render('shop', [
             'products' => $products,
-            'categories' => $this->getCachedCategories(),
-            'regions' => $this->getCachedRegions(),
+            'categories' => $this->getCategoriesWithCounts($request),
+            'regions' => $this->getRegionsWithCounts($request),
             'priceRange' => $this->getPriceRange(),
             'filters' => [
                 'q' => $request->get('q', ''),
@@ -91,7 +91,7 @@ class PublicController extends Controller
             'reviews' => $reviews,
             'seo' => [
                 'title' => $product->name,
-                'description' => str($product->description)->stripTags()->limit(160)->toString() 
+                'description' => str($product->description)->stripTags()->limit(160)->toString()
                     ?: "Shop {$product->name} at KenyaCaliforniaWines. Premium wines delivered to your door.",
                 'canonical' => url("/products/{$product->slug}"),
                 'ogImage' => $product->featured_image_url,
@@ -213,7 +213,7 @@ class PublicController extends Controller
     private function getProductReviews(Product $product, Request $request)
     {
         $sortBy = $request->get('review_sort', 'latest');
-        
+
         $reviewsQuery = $product->reviews()->with(['user:id,name,username,avatar']);
 
         match ($sortBy) {
@@ -405,6 +405,92 @@ class PublicController extends Controller
                 ->ordered()
                 ->get();
         });
+    }
+
+    /**
+     * Get categories with product counts based on current filters (excluding category filter)
+     */
+    private function getCategoriesWithCounts(Request $request)
+    {
+        $query = Product::query()
+            ->visible()
+            ->inStock();
+
+        // Apply filters except category
+        if ($search = $request->get('q')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($regionId = $request->get('region')) {
+            $query->where('region_id', $regionId);
+        }
+
+        if ($minPrice = $request->get('min_price')) {
+            $query->where('price', '>=', $minPrice * 100);
+        }
+
+        if ($maxPrice = $request->get('max_price')) {
+            $query->where('price', '<=', $maxPrice * 100);
+        }
+
+        // Get product IDs matching filters
+        $productIds = $query->pluck('id');
+
+        return Category::query()
+            ->select('id', 'name', 'slug')
+            ->active()
+            ->ordered()
+            ->withCount(['products' => function ($q) use ($productIds) {
+                $q->whereIn('products.id', $productIds);
+            }])
+            ->get();
+    }
+
+    /**
+     * Get regions with product counts based on current filters (excluding region filter)
+     */
+    private function getRegionsWithCounts(Request $request)
+    {
+        $query = Product::query()
+            ->visible()
+            ->inStock();
+
+        // Apply filters except region
+        if ($search = $request->get('q')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($categoryId = $request->get('category')) {
+            $query->whereHas('categories', function ($q) use ($categoryId) {
+                $q->where('categories.id', $categoryId);
+            });
+        }
+
+        if ($minPrice = $request->get('min_price')) {
+            $query->where('price', '>=', $minPrice * 100);
+        }
+
+        if ($maxPrice = $request->get('max_price')) {
+            $query->where('price', '<=', $maxPrice * 100);
+        }
+
+        // Get product IDs matching filters
+        $productIds = $query->pluck('id');
+
+        return Region::query()
+            ->select('id', 'name', 'slug')
+            ->active()
+            ->ordered()
+            ->withCount(['products' => function ($q) use ($productIds) {
+                $q->whereIn('products.id', $productIds);
+            }])
+            ->get();
     }
 
     /**
