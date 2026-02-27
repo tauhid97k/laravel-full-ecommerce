@@ -390,9 +390,9 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                             </Button>
                         </div>
 
-                        {/* Specifications */}
+                        {/* Specification */}
                         <div className="border-t pt-6">
-                            <h3 className="font-semibold text-gray-900 mb-4">Specifications</h3>
+                            <h3 className="font-semibold text-gray-900 mb-4">Specification</h3>
                             <div className="space-y-2 text-sm">
                                 <div className="flex">
                                     <span className="font-medium text-gray-700 w-32">Category:</span>
@@ -429,21 +429,28 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                 )}
                             </div>
                         </div>
+
+                        {/* Description */}
+                        <div className="border-t pt-6">
+                            <h3 className="font-semibold text-gray-900 mb-4">Description</h3>
+                            {product.description ? (
+                                <div
+                                    className="prose max-w-none text-gray-600 leading-relaxed text-sm"
+                                    dangerouslySetInnerHTML={{ __html: product.description }}
+                                />
+                            ) : (
+                                <p className="text-gray-500 text-sm">No description available.</p>
+                            )}
+                        </div>
                     </div>
                 </div>
 
-                {/* Product Information Tabs */}
-                {(product.description || (product.attributes && product.attributes.length > 0)) && (
+                {/* More Information Tabs */}
+                {product.attributes && product.attributes.length > 0 && (
                     <div className="mb-12 !bg-white/80 border shadow rounded-xl">
-                        <Tabs defaultValue="description" className="w-full p-3">
+                        <Tabs defaultValue={`attr-${product.attributes[0]?.id}`} className="w-full p-3">
                             <TabsList className="w-full justify-start rounded-none h-auto border-b-2 border-primary p-0 bg-white">
-                                <TabsTrigger
-                                    value="description"
-                                    className="rounded-none max-w-[200px] border-b-2 border-transparent data-[state=active]:bg-primary data-[state=active]:text-white x-6 py-3"
-                                >
-                                    Description
-                                </TabsTrigger>
-                                {product.attributes?.map((attr) => (
+                                {product.attributes.map((attr) => (
                                     <TabsTrigger
                                         key={attr.id}
                                         value={`attr-${attr.id}`}
@@ -453,17 +460,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                     </TabsTrigger>
                                 ))}
                             </TabsList>
-                            <TabsContent value="description" className="pt-2 pb-5">
-                                {product.description ? (
-                                    <div
-                                        className="prose max-w-none text-gray-600 leading-relaxed"
-                                        dangerouslySetInnerHTML={{ __html: product.description }}
-                                    />
-                                ) : (
-                                    <p className="text-gray-500">No description available.</p>
-                                )}
-                            </TabsContent>
-                            {product.attributes?.map((attr) => (
+                            {product.attributes.map((attr) => (
                                 <TabsContent key={attr.id} value={`attr-${attr.id}`} className="pt-2 pb-5">
                                     <div
                                         className="prose max-w-none text-gray-600 leading-relaxed"

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductAttribute;
 use App\Models\Region;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -350,8 +351,49 @@ class ProductSeeder extends Seeder
                     $product->categories()->attach($category->id);
                 }
             }
+
+            // Add More Information tab
+            ProductAttribute::create([
+                'product_id' => $product->id,
+                'title' => 'More Information',
+                'content' => $this->getMoreInformation($productData['name']),
+                'sort_order' => 1,
+            ]);
         }
 
         $this->command->info('Created ' . count($products) . ' wine products.');
+    }
+
+    /**
+     * Generate More Information content for a product
+     */
+    private function getMoreInformation(string $productName): string
+    {
+        return <<<HTML
+<h3>About This Wine</h3>
+<p>{$productName} is crafted with care using traditional winemaking techniques combined with modern innovations. Our winemakers carefully select the finest grapes to ensure exceptional quality in every bottle.</p>
+
+<h3>Storage Recommendations</h3>
+<ul>
+<li>Store in a cool, dark place between 12-18°C (54-64°F)</li>
+<li>Keep bottles on their side to keep the cork moist</li>
+<li>Avoid exposure to direct sunlight and temperature fluctuations</li>
+<li>Ideal humidity level: 60-70%</li>
+</ul>
+
+<h3>Serving Suggestions</h3>
+<ul>
+<li>Red wines: Serve at 16-18°C (61-64°F)</li>
+<li>White wines: Serve at 8-12°C (46-54°F)</li>
+<li>Sparkling wines: Serve at 6-8°C (43-46°F)</li>
+<li>Allow red wines to breathe for 15-30 minutes before serving</li>
+</ul>
+
+<h3>Food Pairing</h3>
+<p>This wine pairs excellently with a variety of dishes. Consider serving with grilled meats, aged cheeses, pasta dishes, or hearty stews. The complex flavors complement both simple and sophisticated cuisine.</p>
+
+<h3>Quality Assurance</h3>
+<p>All our wines undergo rigorous quality control processes. Each bottle is inspected before shipping to ensure you receive a perfect product. We stand behind the quality of our wines with our satisfaction guarantee.</p>
+HTML;
     }
 }
