@@ -568,6 +568,12 @@ Route::get('wine-lounge', function () {
         'captcha_enabled' => \App\Models\ReservationSetting::get('captcha_enabled', true),
         'recaptcha_site_key' => \App\Models\ReservationSetting::get('recaptcha_site_key', ''),
         'max_advance_days' => \App\Models\ReservationSetting::get('max_advance_days', 30),
+        'slot_duration_minutes' => \App\Models\ReservationSetting::get('slot_duration_minutes', 120),
+        'operating_hours' => \App\Models\ReservationSetting::getOperatingHours(),
+        'contact_phones' => \App\Models\ReservationSetting::get('contact_phones', ''),
+        'location_text' => \App\Models\ReservationSetting::get('location_text', ''),
+        'notice_text' => \App\Models\ReservationSetting::get('notice_text', ''),
+        'sidebar_content' => \App\Models\ReservationSetting::get('sidebar_content', ''),
     ];
 
     return Inertia::render('wine-lounge', [

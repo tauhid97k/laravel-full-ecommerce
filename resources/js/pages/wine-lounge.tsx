@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { ReserveTableForm } from '@/components/reserve-table-form';
-import { Wine, Package, Heart, MapPin } from 'lucide-react';
+import { Wine, Package, Heart, MapPin, Clock, Phone, MapPinned } from 'lucide-react';
 
 interface GuestOption {
     value: number;
@@ -13,11 +13,23 @@ interface OccasionOption {
     label: string;
 }
 
+interface OperatingHour {
+    open: string;
+    close: string;
+    is_open: boolean;
+}
+
 interface ReservationSettings {
     enabled: boolean;
     captcha_enabled: boolean;
     recaptcha_site_key: string;
     max_advance_days: number;
+    slot_duration_minutes: number;
+    operating_hours: Record<string, OperatingHour>;
+    contact_phones: string;
+    location_text: string;
+    notice_text: string;
+    sidebar_content: string;
 }
 
 interface Props {
@@ -159,16 +171,117 @@ export default function WineLounge({
                         </div>
                     </div>
 
-                    {/* Reserve Table Form Section */}
-                    <div className="bg-white rounded-lg shadow-lg p-8 max-w-4xl mx-auto">
-                        <h3 className="text-2xl font-bold text-gray-900 mb-6 text-center">
-                            Reserve a Table
-                        </h3>
-                        <ReserveTableForm
-                            settings={reservationSettings}
-                            guestOptions={guestOptions}
-                            occasionOptions={occasionOptions}
-                        />
+                    {/* Reserve Table Section - Two Column Layout */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        {/* Left Column - Form */}
+                        <div className="lg:col-span-2 bg-white rounded-lg shadow-lg p-6 md:p-8">
+                            <h3 className="text-2xl font-bold text-[#6D182F] mb-6">
+                                Reserve a Table
+                            </h3>
+                            <ReserveTableForm
+                                settings={reservationSettings}
+                                guestOptions={guestOptions}
+                                occasionOptions={occasionOptions}
+                            />
+                        </div>
+
+                        {/* Right Column - Info Sidebar */}
+                        <div className="space-y-6">
+                            {/* Opening Hours */}
+                            {reservationSettings?.operating_hours && (
+                                <div className="bg-white rounded-lg shadow-lg p-6">
+                                    <h4 className="text-xl font-bold text-[#6D182F] mb-4 flex items-center gap-2">
+                                        <Clock className="h-5 w-5" />
+                                        Opening Hours:
+                                    </h4>
+                                    <div className="space-y-2">
+                                        {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day) => {
+                                            const hours = reservationSettings.operating_hours[day];
+                                            if (!hours) return null;
+
+                                            const formatTime = (time: string) => {
+                                                const [h, m] = time.split(':');
+                                                const hour = parseInt(h);
+                                                const ampm = hour >= 12 ? 'PM' : 'AM';
+                                                const hour12 = hour % 12 || 12;
+                                                return `${hour12}:${m} ${ampm}`;
+                                            };
+
+                                            return (
+                                                <div key={day} className="flex justify-between text-sm">
+                                                    <span className="font-medium uppercase text-gray-700">
+                                                        {day}
+                                                    </span>
+                                                    <span className="text-[#6D182F]">
+                                                        {hours.is_open
+                                                            ? `${formatTime(hours.open)} - ${formatTime(hours.close)}`
+                                                            : 'Closed'
+                                                        }
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Max Duration Note */}
+                                    {reservationSettings?.slot_duration_minutes && (
+                                        <p className="mt-4 text-sm text-gray-600 border-t pt-4">
+                                            Reservations will have a maximum duration of{' '}
+                                            <strong>{Math.floor(reservationSettings.slot_duration_minutes / 60)}</strong>
+                                            {reservationSettings.slot_duration_minutes % 60 > 0 && (
+                                                <> hours {reservationSettings.slot_duration_minutes % 60} minutes</>
+                                            )}
+                                            {reservationSettings.slot_duration_minutes % 60 === 0 && ' hours'}.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Contact Info */}
+                            {reservationSettings?.contact_phones && (
+                                <div className="bg-white rounded-lg shadow-lg p-6">
+                                    <h4 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                                        <Phone className="h-4 w-4 text-[#6D182F]" />
+                                        Contact us on:
+                                    </h4>
+                                    <p className="text-gray-700">
+                                        {reservationSettings.contact_phones}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Location */}
+                            {reservationSettings?.location_text && (
+                                <div className="bg-white rounded-lg shadow-lg p-6">
+                                    <h4 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                                        <MapPinned className="h-4 w-4 text-[#6D182F]" />
+                                        Location
+                                    </h4>
+                                    <p className="text-gray-700">
+                                        {reservationSettings.location_text}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Special Notice */}
+                            {reservationSettings?.notice_text && (
+                                <div className="bg-[#6D182F]/5 border border-[#6D182F]/20 rounded-lg p-6 text-center">
+                                    <p className="text-2xl font-bold text-[#6D182F] italic">
+                                        {reservationSettings.notice_text}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Custom Sidebar Content */}
+                            {reservationSettings?.sidebar_content && (
+                                <div className="bg-white rounded-lg shadow-lg p-6">
+                                    <div
+                                        className="prose prose-sm max-w-none prose-headings:text-[#6D182F] prose-a:text-[#6D182F]"
+                                        dangerouslySetInnerHTML={{ __html: reservationSettings.sidebar_content }}
+                                    />
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </section>

@@ -17,7 +17,7 @@ class ReservationSettingController extends Controller
     public function index(): Response
     {
         $settings = ReservationSetting::all()->keyBy('key');
-        
+
         return Inertia::render('dashboard/reservations/settings', [
             'settings' => $settings->map(function ($setting) {
                 $value = $setting->value;
@@ -28,7 +28,7 @@ class ReservationSettingController extends Controller
                 } elseif ($setting->type === 'integer') {
                     $value = (int) $setting->value;
                 }
-                
+
                 return [
                     'key' => $setting->key,
                     'value' => $value,
@@ -66,6 +66,10 @@ class ReservationSettingController extends Controller
             'recaptcha_site_key' => 'nullable|string|max:255',
             'recaptcha_secret_key' => 'nullable|string|max:255',
             'recaptcha_min_score' => 'nullable|numeric|min:0|max:1',
+            'contact_phones' => 'nullable|string|max:500',
+            'location_text' => 'nullable|string|max:500',
+            'notice_text' => 'nullable|string|max:500',
+            'sidebar_content' => 'nullable|string|max:10000',
         ]);
 
         foreach ($validated as $key => $value) {

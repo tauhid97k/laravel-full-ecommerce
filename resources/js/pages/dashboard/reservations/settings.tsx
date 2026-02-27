@@ -3,9 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { toast } from 'sonner';
 
 interface OperatingHour {
@@ -53,6 +54,10 @@ export default function ReservationSettings({ settings }: Props) {
         recaptcha_site_key: settings.recaptcha_site_key?.value ?? '',
         recaptcha_secret_key: settings.recaptcha_secret_key?.value ?? '',
         recaptcha_min_score: settings.recaptcha_min_score?.value ?? '0.5',
+        contact_phones: settings.contact_phones?.value ?? '',
+        location_text: settings.location_text?.value ?? '',
+        notice_text: settings.notice_text?.value ?? '',
+        sidebar_content: settings.sidebar_content?.value ?? '',
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -379,7 +384,7 @@ export default function ReservationSettings({ settings }: Props) {
                                         Google reCAPTCHA Admin Console
                                     </a>
                                 </p>
-                                
+
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <Label htmlFor="recaptcha_site_key">Site Key</Label>
@@ -421,6 +426,73 @@ export default function ReservationSettings({ settings }: Props) {
                                 </div>
                             </div>
                         )}
+                    </CardContent>
+                </Card>
+
+                {/* Public Display Settings */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Public Display Information</CardTitle>
+                        <CardDescription>
+                            Information displayed on the reservation page sidebar
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="contact_phones">Contact Phone Numbers</Label>
+                            <Input
+                                id="contact_phones"
+                                type="text"
+                                placeholder="0757979574, 0757976191, 0714116851"
+                                value={data.contact_phones}
+                                onChange={(e) => setData('contact_phones', e.target.value)}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Comma-separated phone numbers shown on reservation page
+                            </p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="location_text">Location Address</Label>
+                            <Input
+                                id="location_text"
+                                type="text"
+                                placeholder="Karen Plains Arcade, opposite Waterfront Mall, Karen Plains Road"
+                                value={data.location_text}
+                                onChange={(e) => setData('location_text', e.target.value)}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Venue location shown on reservation page
+                            </p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="notice_text">Special Notice</Label>
+                            <Input
+                                id="notice_text"
+                                type="text"
+                                placeholder="We Are Cashless!"
+                                value={data.notice_text}
+                                onChange={(e) => setData('notice_text', e.target.value)}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Optional notice displayed prominently (e.g., "We Are Cashless!")
+                            </p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Additional Sidebar Content</Label>
+                            <RichTextEditor
+                                value={data.sidebar_content}
+                                onChange={(value) => setData('sidebar_content', value)}
+                                placeholder="Add any additional information, notes, or content to display in the reservation page sidebar..."
+                                className="min-h-[200px]"
+                                uploadContext="reservations"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Custom content displayed in the reservation page sidebar. You can add formatted text, images, links, etc.
+                            </p>
+                        </div>
                     </CardContent>
                 </Card>
 

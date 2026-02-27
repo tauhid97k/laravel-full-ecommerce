@@ -78,15 +78,18 @@ export function ReserveTableForm({
     const formRef = useRef<HTMLFormElement>(null);
     const successRef = useRef<HTMLDivElement>(null);
 
+    // Get today's date for default value
+    const today = new Date().toISOString().split('T')[0];
+
     const { data, setData, post, processing, errors, reset } = useForm({
         first_name: '',
         last_name: '',
         email: '',
         phone: '',
-        reservation_date: '',
+        reservation_date: today,
         slot_start_time: '',
         slot_end_time: '',
-        number_of_guests: '',
+        number_of_guests: '1',
         occasion: '',
         special_notes: '',
         captcha_token: '',
@@ -214,8 +217,7 @@ export function ReserveTableForm({
         }, 0);
     };
 
-    // Get today's date and max date
-    const today = new Date().toISOString().split('T')[0];
+    // Get max date for date picker
     const maxDate = new Date();
     maxDate.setDate(maxDate.getDate() + (settings?.max_advance_days || 30));
     const maxDateStr = maxDate.toISOString().split('T')[0];
