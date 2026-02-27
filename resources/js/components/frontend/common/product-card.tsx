@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { type Product } from '@/types/models';
 import { Link } from '@inertiajs/react';
-import { Minus, Plus, ShoppingCart, Eye } from 'lucide-react';
+import { Check, Loader2, Minus, Plus, ShoppingCart, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { NoImage } from '@/components/ui/no-image';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ interface ProductCardProps {
 export function ProductCard({ product, highlighted = false, onCartUpdate }: ProductCardProps) {
     const [quantity, setQuantity] = useState(1);
     const [isAdding, setIsAdding] = useState(false);
+    const [isAdded, setIsAdded] = useState(false);
     const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
 
     const handleDecrease = () => {
@@ -75,8 +76,9 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                     })
                     .catch(() => {});
 
-                // Reset quantity
+                // Reset quantity and show added state
                 setQuantity(1);
+                setIsAdded(true);
             } else {
                 toast.error(data.message || 'Failed to add product to cart');
             }
@@ -218,13 +220,47 @@ export function ProductCard({ product, highlighted = false, onCartUpdate }: Prod
                         {/* Add to Cart Button */}
                         <Button
                             onClick={handleAddToCart}
-                            disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                            className="flex-1 bg-[#FFD89B] hover:bg-[#CA943E] text-sm text-[#6D182F] font-bold rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={isAdding || isAdded || !product.stock_count || product.stock_count === 0}
+                            className={`flex-1 text-sm font-bold rounded-full disabled:cursor-not-allowed ${
+                                isAdded
+                                    ? 'bg-green-600 hover:bg-green-700 text-white disabled:opacity-100'
+                                    : 'bg-[#FFD89B] hover:bg-[#CA943E] text-[#6D182F] disabled:opacity-50'
+                            }`}
                         >
-                            <ShoppingCart className="size-3 md:mr-0.5" />
-                            <span className="hidden md:inline-block text-xs md:text-sm">{isAdding ? 'Adding...' : 'Add to Cart'}</span>
+                            {isAdding ? (
+                                <>
+                                    <Loader2 className="size-3 md:mr-0.5 animate-spin" />
+                                    <span className="hidden md:inline-block text-xs md:text-sm">Adding...</span>
+                                </>
+                            ) : isAdded ? (
+                                <>
+                                    <Check className="size-3 md:mr-0.5" />
+                                    <span className="hidden md:inline-block text-xs md:text-sm">Added</span>
+                                </>
+                            ) : (
+                                <>
+                                    <ShoppingCart className="size-3 md:mr-0.5" />
+                                    <span className="hidden md:inline-block text-xs md:text-sm">Add to Cart</span>
+                                </>
+                            )}
                         </Button>
                     </div>
+
+                    {/* View Cart and Checkout Buttons - shown after adding to cart */}
+                    {isAdded && (
+                        <div className="flex gap-2 pt-2">
+                            <Link href="/cart" className="flex-1">
+                                <Button variant="outline" className="w-full text-xs md:text-sm border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F]/5 rounded-full">
+                                    View Cart
+                                </Button>
+                            </Link>
+                            <Link href="/checkout" className="flex-1">
+                                <Button className="w-full text-xs md:text-sm bg-[#6D182F] hover:bg-[#5a1426] text-white rounded-full">
+                                    Checkout
+                                </Button>
+                            </Link>
+                        </div>
+                    )}
                 </div>
             </Card>
 
