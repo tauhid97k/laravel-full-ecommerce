@@ -78,7 +78,8 @@ class UserGiftCardController extends Controller
 
         // Ensure user can view this gift card
         if (!$giftCard->isOwnedBy($user) && !$giftCard->isPurchasedBy($user)) {
-            abort(403);
+            return redirect()->route('user.gift-cards.index')
+                ->with('error', 'You do not have permission to view this gift card.');
         }
 
         $giftCard->load([
