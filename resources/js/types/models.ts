@@ -281,6 +281,93 @@ export interface PaymentMethod {
     updated_at: string;
 }
 
+// ==================== GIFT CARD MODELS ====================
+
+export interface GiftCardProduct {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    amount: number; // In cents/paisa
+    status: 'draft' | 'published' | 'archived';
+    published_at: string | null;
+    sales_count: number;
+    sort_order: number;
+    created_at: string;
+    updated_at: string;
+    // Computed
+    amount_in_taka?: number;
+    amount_value?: number;
+    formatted_amount?: string;
+    formatted_price?: string;
+    featured_image_url?: string | null;
+    image_urls?: string[];
+    description_html?: string;
+}
+
+export interface GiftCard {
+    id: string;
+    code: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    original_amount: number; // In cents/paisa
+    balance: number; // In cents/paisa
+    currency: string;
+    status: 'pending' | 'active' | 'claimed' | 'partially_used' | 'fully_used' | 'expired' | 'cancelled';
+    purchaser_user_id: number;
+    recipient_email: string | null;
+    recipient_user_id: number | null;
+    claim_token: string | null;
+    claimed_at: string | null;
+    gift_message: string | null;
+    is_gift: boolean;
+    expires_at: string | null;
+    activated_at: string | null;
+    created_at: string;
+    updated_at: string;
+    // Relations
+    purchaser?: User;
+    recipient?: User;
+    transactions?: GiftCardTransaction[];
+    // Computed
+    original_amount_in_taka?: number;
+    balance_in_taka?: number;
+    used_amount?: number;
+    used_amount_in_taka?: number;
+    formatted_original_amount?: string;
+    formatted_balance?: string;
+    formatted_used_amount?: string;
+    is_usable?: boolean;
+    is_expired?: boolean;
+    is_owned?: boolean;
+    is_purchased?: boolean;
+    from?: string;
+}
+
+export interface GiftCardTransaction {
+    id: string;
+    gift_card_id: string;
+    type: 'issue' | 'redeem' | 'refund_redeem' | 'expire' | 'admin_adjust';
+    amount: number;
+    balance_after: number;
+    order_id: number | null;
+    created_by: number | null;
+    note: string | null;
+    created_at: string;
+    updated_at: string;
+    // Relations
+    order?: Order;
+    creator?: User;
+    // Computed
+    amount_in_taka?: number;
+    balance_after_in_taka?: number;
+    formatted_amount?: string;
+    formatted_balance_after?: string;
+    type_display?: string;
+    order_number?: string;
+}
+
 export interface Transaction {
     id: number;
     transaction_number: string;

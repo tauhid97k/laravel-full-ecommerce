@@ -29,6 +29,8 @@ class DatabaseSeeder extends Seeder
             EventSeeder::class,
             BlogSeeder::class,
             TestimonialSeeder::class,
+            GiftCardProductSeeder::class,
+            GiftCardSeeder::class,
         ]);
     }
 }

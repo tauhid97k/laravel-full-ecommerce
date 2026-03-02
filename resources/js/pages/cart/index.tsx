@@ -5,19 +5,26 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product } from '@/types/models';
 import { useState, useMemo } from 'react';
-import { Minus, Plus, Trash2, ChevronLeft, ChevronRight, Calendar, MapPin, Clock } from 'lucide-react';
+import { Minus, Plus, Trash2, ChevronLeft, ChevronRight, Calendar, MapPin, Clock, Gift } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface CartItem {
-    id: number;
-    product_id: number | null;
-    event_id: number | null;
+    id: number | string;
+    product_id?: number | null;
+    event_id?: number | null;
+    gift_card_product_id?: number | null;
     quantity: number;
     unit_price: number;
     formatted_unit_price: string;
     total: number;
     formatted_total: string;
-    type: 'product' | 'event';
+    type: 'product' | 'event' | 'gift_card';
+    name?: string;
+    formatted_amount?: string;
+    is_gift?: boolean;
+    recipient_email?: string | null;
+    gift_message?: string | null;
+    featured_image_url?: string | null;
     product: {
         id: number;
         name: string;
@@ -45,6 +52,7 @@ interface CartItem {
 interface CartProps {
     cart: {
         items: CartItem[];
+        gift_card_items?: CartItem[];
         total_items: number;
         subtotal: number;
         subtotal_in_ksh: number;
@@ -60,15 +68,45 @@ interface CartProps {
 
 export default function Cart({ cart, topRatedProducts }: CartProps) {
     const [items, setItems] = useState<CartItem[]>(cart.items);
+    const [giftCardItems, setGiftCardItems] = useState<CartItem[]>(cart.gift_card_items || []);
     const [selectedShipping, setSelectedShipping] = useState<string>('free_delivery');
     const [discountCode, setDiscountCode] = useState('');
-    const [isUpdating, setIsUpdating] = useState<Record<number, boolean>>({});
+    const [isUpdating, setIsUpdating] = useState<Record<string | number, boolean>>({});
     const [topRatedRef, setTopRatedRef] = useState<HTMLDivElement | null>(null);
     const [browsingHistoryRef, setBrowsingHistoryRef] = useState<HTMLDivElement | null>(null);
 
     // Separate products and events
     const productItems = useMemo(() => items.filter(item => item.type === 'product'), [items]);
     const eventItems = useMemo(() => items.filter(item => item.type === 'event'), [items]);
+
+    // Remove gift card from cart
+    const removeGiftCard = async (index: number) => {
+        try {
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
+            const response = await fetch(`/gifting/cart/${index}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    'Accept': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                setGiftCardItems(prev => prev.filter((_, i) => i !== index));
+                toast.success('Gift card removed from cart');
+                router.reload();
+            } else {
+                toast.error('Failed to remove gift card');
+            }
+        } catch {
+            toast.error('Failed to remove gift card');
+        }
+    };
 
     const updateQuantity = async (itemId: number, newQuantity: number) => {
         if (newQuantity < 1) {
@@ -385,8 +423,81 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                             </div>
                         )}
 
+                        {/* Gift Cards Table */}
+                        {giftCardItems.length > 0 && (
+                            <div>
+                                <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                    <Gift className="h-5 w-5 text-[#A42062]" />
+                                    Gift Cards
+                                </h2>
+                                <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                                    <table className="w-full">
+                                        <thead className="bg-gray-50 border-b">
+                                            <tr>
+                                                <th className="text-left px-4 py-3 text-sm font-medium text-gray-600">Gift Card</th>
+                                                <th className="text-left px-4 py-3 text-sm font-medium text-gray-600">Amount</th>
+                                                <th className="text-center px-4 py-3 text-sm font-medium text-gray-600">Qty</th>
+                                                <th className="text-right px-4 py-3 text-sm font-medium text-gray-600">Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y">
+                                            {giftCardItems.map((item, index) => (
+                                                <tr key={item.id}>
+                                                    <td className="px-4 py-4">
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="w-16 h-16 rounded-lg overflow-hidden bg-gradient-to-br from-[#6D182F] via-[#A42062] to-[#B4BB6B] flex items-center justify-center flex-shrink-0">
+                                                                {item.featured_image_url ? (
+                                                                    <img
+                                                                        src={item.featured_image_url}
+                                                                        alt={item.name || 'Gift Card'}
+                                                                        className="w-full h-full object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    <Gift className="h-8 w-8 text-white" />
+                                                                )}
+                                                            </div>
+                                                            <div>
+                                                                <h3 className="font-medium text-gray-900">{item.name}</h3>
+                                                                {item.is_gift && (
+                                                                    <p className="text-sm text-[#A42062]">
+                                                                        🎁 Gift for: {item.recipient_email}
+                                                                    </p>
+                                                                )}
+                                                                {item.gift_message && (
+                                                                    <p className="text-xs text-gray-500 truncate max-w-xs">
+                                                                        "{item.gift_message}"
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-4 text-gray-600">
+                                                        {item.formatted_unit_price}
+                                                    </td>
+                                                    <td className="px-4 py-4">
+                                                        <div className="flex items-center justify-center gap-2">
+                                                            <span className="text-sm font-medium">{item.quantity}</span>
+                                                            <button
+                                                                onClick={() => removeGiftCard(index)}
+                                                                className="text-red-600 hover:text-red-700 p-2"
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-4 text-right font-semibold text-gray-900">
+                                                        {item.formatted_total}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+
                         {/* Empty Cart Message */}
-                        {items.length === 0 && (
+                        {items.length === 0 && giftCardItems.length === 0 && (
                             <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
                                 <p className="text-gray-600 mb-4">Your cart is empty</p>
                                 <Button

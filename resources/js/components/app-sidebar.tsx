@@ -31,8 +31,10 @@ import {
     Globe,
     MapPin,
     Gift,
+    Sparkles,
     UtensilsCrossed,
     Truck,
+    CreditCard,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import AppLogo from './app-logo';
@@ -115,6 +117,23 @@ export function AppSidebar() {
                 title: 'Transactions',
                 href: '/dashboard/transactions',
                 icon: Banknote,
+            },
+            {
+                title: 'Gift Cards',
+                href: '/management/gift-cards',
+                icon: CreditCard,
+                items: [
+                    {
+                        title: 'Issued Cards',
+                        href: '/management/gift-cards',
+                        icon: Gift,
+                    },
+                    {
+                        title: 'Products',
+                        href: '/management/gift-cards/products',
+                        icon: Sparkles,
+                    },
+                ],
             },
             {
                 title: 'Homepage Offers',

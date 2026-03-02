@@ -3,39 +3,47 @@ import { PublicFooter } from '@/components/frontend/common/public-footer';
 import { CartDrawer } from '@/components/cart-drawer';
 import { type PropsWithChildren, useState, useEffect } from 'react';
 
-interface CartData {
-    items: Array<{
+interface CartItem {
+    id: number | string;
+    product_id: number | null;
+    event_id: number | null;
+    gift_card_product_id?: number | null;
+    quantity: number;
+    unit_price: number;
+    formatted_unit_price: string;
+    total: number;
+    formatted_total: string;
+    type: 'product' | 'event' | 'gift_card';
+    name?: string;
+    is_gift?: boolean;
+    recipient_email?: string | null;
+    featured_image_url?: string | null;
+    product: {
         id: number;
-        product_id: number | null;
-        event_id: number | null;
-        quantity: number;
-        unit_price: number;
-        formatted_unit_price: string;
-        total: number;
-        formatted_total: string;
-        type: 'product' | 'event';
-        product: {
-            id: number;
-            name: string;
-            slug: string;
-            formatted_price: string;
-            featured_image_url: string | null;
-            stock_count: number;
-        } | null;
-        event: {
-            id: number;
-            title: string;
-            slug: string;
-            formatted_price_per_ticket: string;
-            event_date: string;
-            start_time: string;
-            end_time: string;
-            location: string;
-            venue: string | null;
-            available_tickets: number | null;
-            featured_image_url: string | null;
-        } | null;
-    }>;
+        name: string;
+        slug: string;
+        formatted_price: string;
+        featured_image_url: string | null;
+        stock_count: number;
+    } | null;
+    event: {
+        id: number;
+        title: string;
+        slug: string;
+        formatted_price_per_ticket: string;
+        event_date: string;
+        start_time: string;
+        end_time: string;
+        location: string;
+        venue: string | null;
+        available_tickets: number | null;
+        featured_image_url: string | null;
+    } | null;
+}
+
+interface CartData {
+    items: CartItem[];
+    gift_card_items: CartItem[];
     formatted_subtotal: string;
     formatted_total: string;
 }
@@ -65,6 +73,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                     if (data.cart) {
                         setCartData({
                             items: data.cart.items || [],
+                            gift_card_items: data.cart.gift_card_items || [],
                             formatted_subtotal: data.cart.formatted_subtotal || 'KShs 0.00',
                             formatted_total: data.cart.formatted_total || 'KShs 0.00',
                         });
@@ -106,6 +115,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                     if (data.cart) {
                         setCartData({
                             items: data.cart.items || [],
+                            gift_card_items: data.cart.gift_card_items || [],
                             formatted_subtotal: data.cart.formatted_subtotal || 'KShs 0.00',
                             formatted_total: data.cart.formatted_total || 'KShs 0.00',
                         });
@@ -146,6 +156,7 @@ export default function PublicLayout({ children }: PropsWithChildren) {
                 isOpen={isCartOpen}
                 onClose={() => setIsCartOpen(false)}
                 cartItems={cartData?.items}
+                giftCardItems={cartData?.gift_card_items}
                 cartSubtotal={cartData?.formatted_subtotal}
                 cartTotal={cartData?.formatted_total}
             />

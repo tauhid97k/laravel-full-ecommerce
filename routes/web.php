@@ -44,7 +44,7 @@ Route::get('/shop', [PublicController::class, 'shop'])->name('shop');
 Route::get('/wines', [CategoryPageController::class, 'wines'])->name('category.wines');
 Route::get('/spirits-beers', [CategoryPageController::class, 'spiritsBeers'])->name('category.spirits-beers');
 Route::get('/mixers', [CategoryPageController::class, 'mixers'])->name('category.mixers');
-Route::get('/gifting', [CategoryPageController::class, 'gifting'])->name('category.gifting');
+// Gift cards page is handled by GiftCardController at /gifting route below
 Route::get('/tastings', [CategoryPageController::class, 'tastings'])->name('category.tastings');
 Route::get('/exclusive-offers', [CategoryPageController::class, 'exclusiveOffers'])->name('category.exclusive-offers');
 Route::get('/reds', [CategoryPageController::class, 'reds'])->name('category.reds');
@@ -236,6 +236,26 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     Route::prefix('delivery-settings')->name('delivery-settings.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\DeliverySettingController::class, 'index'])->name('index');
         Route::put('/', [\App\Http\Controllers\Admin\DeliverySettingController::class, 'update'])->name('update');
+    });
+
+    // Gift Card Products (Catalog Management)
+    Route::prefix('gift-cards/products')->name('gift-cards.products.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsIndex'])->name('index');
+        Route::get('/create', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsCreate'])->name('create');
+        Route::post('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsStore'])->name('store');
+        Route::get('/{giftCardProduct}/edit', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsEdit'])->name('edit');
+        Route::put('/{giftCardProduct}', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsUpdate'])->name('update');
+        Route::delete('/{giftCardProduct}', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsDestroy'])->name('destroy');
+    });
+
+    // Gift Cards (Issued Cards Management)
+    Route::prefix('gift-cards')->name('gift-cards.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'index'])->name('index');
+        Route::get('/{giftCard}', [\App\Http\Controllers\Admin\GiftCardController::class, 'show'])->name('show');
+        Route::post('/{giftCard}/adjust', [\App\Http\Controllers\Admin\GiftCardController::class, 'adjust'])->name('adjust');
+        Route::post('/{giftCard}/extend-expiry', [\App\Http\Controllers\Admin\GiftCardController::class, 'extendExpiry'])->name('extend-expiry');
+        Route::post('/{giftCard}/cancel', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->name('cancel');
+        Route::post('/{giftCard}/resend-claim', [\App\Http\Controllers\Admin\GiftCardController::class, 'resendClaimEmail'])->name('resend-claim');
     });
 });
 
@@ -465,6 +485,11 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
         return Inertia::render('user/support/index');
     })->name('user.support');
 
+    // User Gift Cards
+    Route::get('/gifting', [App\Http\Controllers\User\UserGiftCardController::class, 'index'])->name('user.gift-cards.index');
+    Route::get('/gifting/{giftCard}', [App\Http\Controllers\User\UserGiftCardController::class, 'show'])->name('user.gift-cards.show');
+    Route::post('/gifting/{giftCard}/resend-claim', [App\Http\Controllers\User\UserGiftCardController::class, 'resendClaimEmail'])->name('user.gift-cards.resend-claim');
+
     // My Events (Event Bookings)
     Route::get('/events', function (\Illuminate\Http\Request $request) {
         /** @var \App\Models\User $user */
@@ -621,6 +646,17 @@ Route::post('event-bookings', [EventBookingController::class, 'store'])->name('e
 // Blog Routes (public)
 Route::get('blogs', [BlogController::class, 'index'])->name('blogs.index');
 Route::get('blogs/{blog:slug}', [BlogController::class, 'show'])->name('blogs.show');
+
+// Gift Card Routes (public)
+Route::get('gifting', [\App\Http\Controllers\GiftCardController::class, 'index'])->name('gift-cards.index');
+Route::get('gifting/{giftCardProduct:slug}', [\App\Http\Controllers\GiftCardController::class, 'show'])->name('gift-cards.show');
+Route::post('gifting/purchase', [\App\Http\Controllers\GiftCardController::class, 'purchase'])->name('gift-cards.purchase')->middleware('auth');
+Route::delete('gifting/cart/{index}', [\App\Http\Controllers\GiftCardController::class, 'removeFromCart'])->name('gift-cards.cart.remove');
+Route::get('claim-gift', [\App\Http\Controllers\GiftCardController::class, 'claim'])->name('gift-cards.claim');
+Route::post('claim-gift', [\App\Http\Controllers\GiftCardController::class, 'processClaim'])->name('gift-cards.claim.process')->middleware('auth');
+Route::get('api/gifting/available', [\App\Http\Controllers\GiftCardController::class, 'getAvailableForCheckout'])->name('api.gift-cards.available');
+Route::post('api/gifting/apply', [\App\Http\Controllers\GiftCardController::class, 'apply'])->name('api.gift-cards.apply')->middleware('auth');
+Route::post('api/gifting/remove', [\App\Http\Controllers\GiftCardController::class, 'remove'])->name('api.gift-cards.remove');
 
 // Checkout (public - supports guests)
 Route::get('checkout', [OrderController::class, 'showCheckout'])->name('checkout.show');

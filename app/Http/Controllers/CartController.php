@@ -143,12 +143,56 @@ class CartController extends Controller
 
         $totalInKsh = $subtotalInKsh + $shippingCharge;
 
+        // Get gift cards from session
+        $giftCardItems = collect(session()->get('cart_gift_cards', []))->map(function ($item, $index) {
+            $unitPriceInKsh = $item['amount'] / 100;
+            $totalInKsh = ($item['amount'] * ($item['quantity'] ?? 1)) / 100;
+
+            return [
+                'id' => 'gc_' . $index,
+                'gift_card_product_id' => $item['gift_card_product_id'],
+                'quantity' => $item['quantity'] ?? 1,
+                'unit_price' => $item['amount'],
+                'unit_price_in_ksh' => $unitPriceInKsh,
+                'formatted_unit_price' => 'KShs ' . number_format($unitPriceInKsh, 2),
+                'total' => $item['amount'] * ($item['quantity'] ?? 1),
+                'total_in_ksh' => $totalInKsh,
+                'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
+                'type' => 'gift_card',
+                'name' => $item['name'],
+                'formatted_amount' => $item['formatted_amount'],
+                'is_gift' => $item['is_gift'] ?? false,
+                'recipient_email' => $item['recipient_email'] ?? null,
+                'gift_message' => $item['gift_message'] ?? null,
+                'featured_image_url' => $item['featured_image_url'] ?? null,
+                'product' => null,
+                'event' => null,
+            ];
+        })->values();
+
+        // Calculate gift card totals
+        $giftCardSubtotal = $giftCardItems->sum('total');
+        $giftCardSubtotalInKsh = $giftCardSubtotal / 100;
+
+        // Combined totals
+        $combinedSubtotalInKsh = $subtotalInKsh + $giftCardSubtotalInKsh;
+        $combinedTotalItems = $cart->total_items + $giftCardItems->sum('quantity');
+
+        // Recalculate shipping with combined subtotal
+        if ($combinedSubtotalInKsh >= $freeShippingThreshold) {
+            $shippingCharge = 0;
+            $shippingLabel = 'Free Shipping';
+        }
+
+        $totalInKsh = $combinedSubtotalInKsh + $shippingCharge;
+
         $cartData = [
             'items' => $items,
-            'total_items' => $cart->total_items,
-            'subtotal' => $cart->subtotal,
-            'subtotal_in_ksh' => $subtotalInKsh,
-            'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
+            'gift_card_items' => $giftCardItems,
+            'total_items' => $combinedTotalItems,
+            'subtotal' => $cart->subtotal + $giftCardSubtotal,
+            'subtotal_in_ksh' => $combinedSubtotalInKsh,
+            'formatted_subtotal' => 'KShs ' . number_format($combinedSubtotalInKsh, 2),
             'shipping_charge' => $shippingCharge * 100, // In cents
             'shipping_label' => $shippingLabel,
             'total' => $totalInKsh * 100, // In cents
@@ -408,8 +452,11 @@ class CartController extends Controller
     {
         $cart = $this->getCart($request);
 
+        // Include gift cards from session
+        $giftCardCount = collect(session()->get('cart_gift_cards', []))->sum(fn($item) => $item['quantity'] ?? 1);
+
         return response()->json([
-            'count' => $cart->total_items,
+            'count' => $cart->total_items + $giftCardCount,
         ]);
     }
 

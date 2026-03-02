@@ -280,46 +280,94 @@ class OrderController extends Controller
             $cart = Cart::where('session_id', $sessionId)->first();
         }
 
-        if (!$cart || $cart->isEmpty()) {
+        // Get gift cards from session
+        $cartGiftCards = session()->get('cart_gift_cards', []);
+        $hasGiftCards = !empty($cartGiftCards);
+        $hasCartItems = $cart && !$cart->isEmpty();
+
+        // Check if cart is completely empty (no products AND no gift cards)
+        if (!$hasCartItems && !$hasGiftCards) {
             return redirect()->route('cart.index')->with('error', 'Your cart is empty.');
         }
 
-        $cart->load([
-            'items.product' => function ($query) {
-                $query->select('id', 'user_id', 'name', 'slug', 'price', 'stock_count', 'status', 'moderation_status')
-                    ->with(['media']);
-            }
-        ]);
+        $items = collect();
+        $cartSubtotal = 0;
+        $cartTotalItems = 0;
 
-        // Transform items with computed attributes (formatted in KShs)
-        $items = $cart->items->map(function ($item) {
-            $unitPriceInKsh = $item->unit_price / 100;
-            $totalInKsh = $item->total / 100;
+        if ($hasCartItems) {
+            $cart->load([
+                'items.product' => function ($query) {
+                    $query->select('id', 'user_id', 'name', 'slug', 'price', 'stock_count', 'status', 'moderation_status')
+                        ->with(['media']);
+                }
+            ]);
+
+            // Transform items with computed attributes (formatted in KShs)
+            $items = $cart->items->map(function ($item) {
+                $unitPriceInKsh = $item->unit_price / 100;
+                $totalInKsh = $item->total / 100;
+
+                return [
+                    'id' => $item->id,
+                    'product_id' => $item->product_id,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'unit_price_in_ksh' => $unitPriceInKsh,
+                    'formatted_unit_price' => 'KShs ' . number_format($unitPriceInKsh, 2),
+                    'total' => $item->total,
+                    'total_in_ksh' => $totalInKsh,
+                    'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
+                    'type' => 'product',
+                    'product' => $item->product ? [
+                        'id' => $item->product->id,
+                        'name' => $item->product->name,
+                        'slug' => $item->product->slug,
+                        'price' => $item->product->price,
+                        'formatted_price' => 'KShs ' . number_format($item->product->price / 100, 2),
+                        'stock_count' => $item->product->stock_count,
+                        'featured_image_url' => $item->product->featured_image_url,
+                    ] : null,
+                ];
+            });
+
+            $cartSubtotal = $cart->subtotal;
+            $cartTotalItems = $cart->total_items;
+        }
+
+        // Transform gift card items
+        $giftCardItems = collect($cartGiftCards)->map(function ($item, $index) {
+            $unitPriceInKsh = $item['amount'] / 100;
+            $totalInKsh = ($item['amount'] * ($item['quantity'] ?? 1)) / 100;
 
             return [
-                'id' => $item->id,
-                'product_id' => $item->product_id,
-                'quantity' => $item->quantity,
-                'unit_price' => $item->unit_price,
+                'id' => 'gc_' . $index,
+                'gift_card_product_id' => $item['gift_card_product_id'],
+                'quantity' => $item['quantity'] ?? 1,
+                'unit_price' => $item['amount'],
                 'unit_price_in_ksh' => $unitPriceInKsh,
                 'formatted_unit_price' => 'KShs ' . number_format($unitPriceInKsh, 2),
-                'total' => $item->total,
+                'total' => $item['amount'] * ($item['quantity'] ?? 1),
                 'total_in_ksh' => $totalInKsh,
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
-                'product' => $item->product ? [
-                    'id' => $item->product->id,
-                    'name' => $item->product->name,
-                    'slug' => $item->product->slug,
-                    'price' => $item->product->price,
-                    'formatted_price' => 'KShs ' . number_format($item->product->price / 100, 2),
-                    'stock_count' => $item->product->stock_count,
-                    'featured_image_url' => $item->product->featured_image_url,
-                ] : null,
+                'type' => 'gift_card',
+                'name' => $item['name'],
+                'formatted_amount' => $item['formatted_amount'],
+                'is_gift' => $item['is_gift'] ?? false,
+                'recipient_email' => $item['recipient_email'] ?? null,
+                'gift_message' => $item['gift_message'] ?? null,
+                'featured_image_url' => $item['featured_image_url'] ?? null,
+                'product' => null,
             ];
-        });
+        })->values();
 
-        // Calculate subtotal
-        $subtotalInKsh = $cart->subtotal / 100;
+        // Calculate gift card totals
+        $giftCardSubtotal = $giftCardItems->sum('total');
+        $giftCardTotalItems = $giftCardItems->sum('quantity');
+
+        // Combined totals
+        $combinedSubtotal = $cartSubtotal + $giftCardSubtotal;
+        $combinedTotalItems = $cartTotalItems + $giftCardTotalItems;
+        $subtotalInKsh = $combinedSubtotal / 100;
 
         // Calculate shipping - check for free delivery threshold from HomepageOffer
         $defaultShipping = 30000; // 300 KShs in cents
@@ -338,7 +386,7 @@ class OrderController extends Controller
         $discountAmount = 0;
         $discountAmountInKsh = 0;
 
-        if ($user) {
+        if ($user && $cartSubtotal > 0) {
             // Get user's completed order count
             $completedOrderCount = Order::where('user_id', $user->id)
                 ->whereNotIn('status', [OrderStatus::CANCELLED])
@@ -351,7 +399,7 @@ class OrderController extends Controller
             $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
 
             if ($homepageDiscount) {
-                $discountAmount = ($cart->subtotal * $homepageDiscount->discount_percent) / 100;
+                $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
                 $discountAmountInKsh = $discountAmount / 100;
                 $discountData = [
                     'order_number' => $nextOrderNumber,
@@ -366,7 +414,7 @@ class OrderController extends Controller
                 $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
 
                 if ($discount) {
-                    $discountAmount = $discount->calculateDiscount($cart->subtotal);
+                    $discountAmount = $discount->calculateDiscount($cartSubtotal);
                     $discountAmountInKsh = $discountAmount / 100;
                     $discountData = [
                         'order_number' => $nextOrderNumber,
@@ -388,8 +436,9 @@ class OrderController extends Controller
         return Inertia::render('checkout', [
             'cart' => [
                 'items' => $items,
-                'total_items' => $cart->total_items,
-                'subtotal' => $cart->subtotal,
+                'gift_card_items' => $giftCardItems,
+                'total_items' => $combinedTotalItems,
+                'subtotal' => $combinedSubtotal,
                 'subtotal_in_ksh' => $subtotalInKsh,
                 'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
                 'shipping_charge' => $shippingCharge, // In cents
@@ -420,7 +469,13 @@ class OrderController extends Controller
             $cart = Cart::where('session_id', $sessionId)->first();
         }
 
-        if (!$cart || $cart->isEmpty()) {
+        // Get gift cards from session
+        $cartGiftCards = session()->get('cart_gift_cards', []);
+        $hasGiftCards = !empty($cartGiftCards);
+        $hasCartItems = $cart && !$cart->isEmpty();
+
+        // Check if cart is completely empty (no products AND no gift cards)
+        if (!$hasCartItems && !$hasGiftCards) {
             return back()->with('error', 'Your cart is empty.');
         }
 
@@ -432,7 +487,7 @@ class OrderController extends Controller
             if ($existingUser) {
                 Auth::login($existingUser);
                 $user = $existingUser;
-                if ($cart->session_id) {
+                if ($cart && $cart->session_id) {
                     $userCart = Cart::firstOrCreate(['user_id' => $user->id]);
                     if ($userCart->id !== $cart->id) {
                         $userCart->mergeFrom($cart);
@@ -460,7 +515,7 @@ class OrderController extends Controller
                 }
 
                 Auth::login($user);
-                if ($cart->session_id) {
+                if ($cart && $cart->session_id) {
                     $cart->update([
                         'user_id' => $user->id,
                         'session_id' => null,
@@ -469,18 +524,20 @@ class OrderController extends Controller
             }
         }
 
-        $cart->load(['items.product.user']);
-        foreach ($cart->items as $item) {
-            if (!$item->product || !$item->product->isVisible()) {
-                $productName = $item->product?->name ?? 'Unknown';
-                return back()->with('error', "Product '{$productName}' is no longer available.");
+        $items = collect();
+        if ($hasCartItems) {
+            $cart->load(['items.product.user']);
+            foreach ($cart->items as $item) {
+                if (!$item->product || !$item->product->isVisible()) {
+                    $productName = $item->product?->name ?? 'Unknown';
+                    return back()->with('error', "Product '{$productName}' is no longer available.");
+                }
+                if ($item->quantity > $item->product->stock_count) {
+                    return back()->with('error', "Product '{$item->product->name}' only has {$item->product->stock_count} in stock.");
+                }
             }
-            if ($item->quantity > $item->product->stock_count) {
-                return back()->with('error', "Product '{$item->product->name}' only has {$item->product->stock_count} in stock.");
-            }
+            $items = $cart->items;
         }
-
-        $items = $cart->items;
 
         DB::beginTransaction();
 
@@ -495,7 +552,14 @@ class OrderController extends Controller
                 'is_pesapal_payment' => $isPesapalPayment,
                 'is_mpesa_direct' => $isMpesaDirect,
             ]);
-            $subtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
+
+            // Calculate subtotal from cart items
+            $cartSubtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
+
+            // Calculate gift card subtotal
+            $giftCardSubtotal = collect($cartGiftCards)->sum(fn($gc) => ($gc['amount'] ?? 0) * ($gc['quantity'] ?? 1));
+
+            $subtotal = $cartSubtotal + $giftCardSubtotal;
                 $shippingMethod = $validated['shipping_method'] ?? 'countrywide';
                 $city = $validated['city'] ?? '';
                 $area = $validated['state'] ?? null;
@@ -537,19 +601,22 @@ class OrderController extends Controller
                 }
 
                 $discountAmount = 0;
-                $completedOrderCount = Order::where('user_id', $user->id)
-                    ->whereNotIn('status', [OrderStatus::CANCELLED])
-                    ->count();
-                $nextOrderNumber = $completedOrderCount + 1;
+                // Only apply discount to cart items (products), not gift cards
+                if ($cartSubtotal > 0) {
+                    $completedOrderCount = Order::where('user_id', $user->id)
+                        ->whereNotIn('status', [OrderStatus::CANCELLED])
+                        ->count();
+                    $nextOrderNumber = $completedOrderCount + 1;
 
-                $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
-                if ($homepageDiscount) {
-                    $discountAmount = ($subtotal * $homepageDiscount->discount_percent) / 100;
-                } else {
-                    // Fallback to OrderDiscount
-                    $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
-                    if ($discount) {
-                        $discountAmount = $discount->calculateDiscount($subtotal);
+                    $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
+                    if ($homepageDiscount) {
+                        $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
+                    } else {
+                        // Fallback to OrderDiscount
+                        $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+                        if ($discount) {
+                            $discountAmount = $discount->calculateDiscount($cartSubtotal);
+                        }
                     }
                 }
 
@@ -777,7 +844,11 @@ class OrderController extends Controller
                 'payment_method' => $validated['payment_method'],
             ]);
 
-            $cart->clear();
+            // Clear cart and gift cards from session
+            if ($cart) {
+                $cart->clear();
+            }
+            session()->forget('cart_gift_cards');
 
             return redirect()
                 ->route('orders.show', $order)

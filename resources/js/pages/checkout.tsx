@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import PublicLayout from '@/layouts/public-layout';
 import { type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ChevronLeft, Globe, Loader2, Package, Truck } from 'lucide-react';
+import { ChevronLeft, Gift, Globe, Loader2, Package, Truck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -23,11 +23,17 @@ interface DeliveryOption {
 }
 
 interface CartItem {
-    id: number;
-    product_id: number;
+    id: number | string;
+    product_id?: number;
+    gift_card_product_id?: number;
     quantity: number;
     formatted_unit_price: string;
     formatted_total: string;
+    type?: 'product' | 'gift_card';
+    name?: string;
+    is_gift?: boolean;
+    recipient_email?: string | null;
+    featured_image_url?: string | null;
     product: {
         id: number;
         name: string;
@@ -62,6 +68,7 @@ interface FlashData {
 interface CheckoutPageProps extends SharedData {
     cart: {
         items: CartItem[];
+        gift_card_items?: CartItem[];
         formatted_subtotal: string;
         shipping_label: string;
         formatted_total: string;
@@ -141,18 +148,25 @@ export default function Checkout({
     const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
     const [isFlatRateEligible, setIsFlatRateEligible] = useState(false);
 
-    // Calculate subtotal in cents for API
+    // Calculate subtotal in cents for API (including gift cards)
     const subtotalInCents = useMemo(() => {
-        return cart.items.reduce((sum, item) => {
+        const itemsSubtotal = cart.items.reduce((sum, item) => {
             const unitPriceInKsh = parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
             return sum + Math.round(unitPriceInKsh * 100) * item.quantity;
         }, 0);
-    }, [cart.items]);
+        const giftCardSubtotal = (cart.gift_card_items || []).reduce((sum, item) => {
+            const unitPriceInKsh = parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
+            return sum + Math.round(unitPriceInKsh * 100) * item.quantity;
+        }, 0);
+        return itemsSubtotal + giftCardSubtotal;
+    }, [cart.items, cart.gift_card_items]);
 
-    // Calculate total item count
+    // Calculate total item count (including gift cards)
     const totalItemCount = useMemo(() => {
-        return cart.items.reduce((sum, item) => sum + item.quantity, 0);
-    }, [cart.items]);
+        const itemsCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+        const giftCardCount = (cart.gift_card_items || []).reduce((sum, item) => sum + item.quantity, 0);
+        return itemsCount + giftCardCount;
+    }, [cart.items, cart.gift_card_items]);
 
     // Fetch delivery options from API
     useEffect(() => {
@@ -177,12 +191,20 @@ export default function Checkout({
     const COUNTRYWIDE_CHARGE = deliveryOptions.countrywide?.fee ?? 60000;
     const FREE_SHIPPING_THRESHOLD = (deliveryOptions.nairobi?.free_threshold ?? 600000) / 100;
 
-    // Calculate subtotal in KShs for shipping calculation
-    const subtotalInKsh = cart.items.reduce((sum, item) => {
-        const unitPriceInKsh =
-            parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
-        return sum + unitPriceInKsh * item.quantity;
-    }, 0);
+    // Calculate subtotal in KShs for shipping calculation (including gift cards)
+    const subtotalInKsh = useMemo(() => {
+        const itemsSubtotal = cart.items.reduce((sum, item) => {
+            const unitPriceInKsh =
+                parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
+            return sum + unitPriceInKsh * item.quantity;
+        }, 0);
+        const giftCardSubtotal = (cart.gift_card_items || []).reduce((sum, item) => {
+            const unitPriceInKsh =
+                parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
+            return sum + unitPriceInKsh * item.quantity;
+        }, 0);
+        return itemsSubtotal + giftCardSubtotal;
+    }, [cart.items, cart.gift_card_items]);
 
     // Flat rate eligible areas (Nairobi areas)
     const flatRateAreas = useMemo(
@@ -991,6 +1013,38 @@ export default function Checkout({
                                                 </div>
                                             </>
                                         )}
+                                    </div>
+                                ))}
+                                {/* Gift Card Items */}
+                                {cart.gift_card_items?.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="flex items-center gap-3"
+                                    >
+                                        <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#6D182F] via-[#A42062] to-[#B4BB6B]">
+                                            {item.featured_image_url ? (
+                                                <img
+                                                    src={item.featured_image_url}
+                                                    alt={item.name || 'Gift Card'}
+                                                    className="h-full w-full rounded-lg object-cover"
+                                                />
+                                            ) : (
+                                                <Gift className="h-8 w-8 text-white" />
+                                            )}
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="text-sm font-medium text-gray-900">
+                                                {item.name}
+                                            </p>
+                                            {item.is_gift && item.recipient_email && (
+                                                <p className="text-xs text-[#A42062]">
+                                                    🎁 Gift for: {item.recipient_email}
+                                                </p>
+                                            )}
+                                            <p className="text-sm text-gray-600">
+                                                {item.formatted_unit_price} × {item.quantity}
+                                            </p>
+                                        </div>
                                     </div>
                                 ))}
                             </div>

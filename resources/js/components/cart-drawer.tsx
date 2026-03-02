@@ -1,19 +1,24 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { X, ShoppingCart, Minus, Plus, Trash2, Calendar, MapPin, Clock } from 'lucide-react';
+import { X, ShoppingCart, Minus, Plus, Trash2, Calendar, MapPin, Clock, Gift } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface CartItem {
-    id: number;
+    id: number | string;
     product_id: number | null;
     event_id: number | null;
+    gift_card_product_id?: number | null;
     quantity: number;
     unit_price: number;
     formatted_unit_price: string;
     total: number;
     formatted_total: string;
-    type: 'product' | 'event';
+    type: 'product' | 'event' | 'gift_card';
+    name?: string;
+    is_gift?: boolean;
+    recipient_email?: string | null;
+    featured_image_url?: string | null;
     product: {
         id: number;
         name: string;
@@ -41,14 +46,17 @@ interface CartDrawerProps {
     isOpen: boolean;
     onClose: () => void;
     cartItems?: CartItem[];
+    giftCardItems?: CartItem[];
     cartSubtotal?: string;
     cartTotal?: string;
 }
 
-export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 0.00' }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, cartItems = [], giftCardItems = [], cartTotal = 'KShs 0.00' }: CartDrawerProps) {
     const [items, setItems] = useState<CartItem[]>(cartItems);
-    const [isUpdating, setIsUpdating] = useState<Record<number, boolean>>({});
+    const [giftCards, setGiftCards] = useState<CartItem[]>(giftCardItems);
+    const [isUpdating, setIsUpdating] = useState<Record<string | number, boolean>>({});
     const prevCartItemsRef = useRef<string>('');
+    const prevGiftCardsRef = useRef<string>('');
 
     useEffect(() => {
         // Only update if cartItems actually changed (compare by serializing)
@@ -64,6 +72,19 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 
             setItems(cartItems);
         }
     }, [cartItems]);
+
+    useEffect(() => {
+        // Only update if giftCardItems actually changed
+        const currentSerialized = JSON.stringify(giftCardItems.map(item => ({
+            id: item.id,
+            quantity: item.quantity,
+        })));
+
+        if (prevGiftCardsRef.current !== currentSerialized) {
+            prevGiftCardsRef.current = currentSerialized;
+            setGiftCards(giftCardItems);
+        }
+    }, [giftCardItems]);
 
     const updateQuantity = async (itemId: number, newQuantity: number) => {
         if (newQuantity < 1) {
@@ -116,6 +137,38 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 
             toast.error('Failed to update cart. Please try again.');
         } finally {
             setIsUpdating(prev => ({ ...prev, [itemId]: false }));
+        }
+    };
+
+    const removeGiftCard = async (index: number) => {
+        const itemKey = `gc_${index}`;
+        setIsUpdating(prev => ({ ...prev, [itemKey]: true }));
+
+        try {
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
+            const response = await fetch(`/gifting/cart/${index}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    'Accept': 'application/json',
+                },
+            });
+
+            if (response.ok) {
+                setGiftCards(prev => prev.filter((_, i) => i !== index));
+                toast.success('Gift card removed from cart');
+                window.dispatchEvent(new CustomEvent('cart-updated', { detail: {} }));
+            } else {
+                toast.error('Failed to remove gift card');
+            }
+        } catch {
+            toast.error('Failed to remove gift card. Please try again.');
+        } finally {
+            setIsUpdating(prev => ({ ...prev, [itemKey]: false }));
         }
     };
 
@@ -208,7 +261,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 
 
                 {/* Cart Items */}
                 <div className="flex-1 overflow-y-auto p-4">
-                    {items.length > 0 ? (
+                    {(items.length > 0 || giftCards.length > 0) ? (
                         <div className="space-y-4">
                             {items.map((item) => (
                                 <div key={item.id} className="flex gap-4 pb-4 border-b last:border-b-0">
@@ -274,6 +327,42 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 
                                                 <p className="text-sm font-semibold text-gray-900 mt-2">
                                                     {item.formatted_total}
                                                 </p>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {/* Gift Card Item */}
+                                    {item.type === 'gift_card' && (
+                                        <>
+                                            <div className="flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden bg-gradient-to-br from-[#6D182F] via-[#A42062] to-[#B4BB6B] flex items-center justify-center">
+                                                {item.featured_image_url ? (
+                                                    <img
+                                                        src={item.featured_image_url}
+                                                        alt={item.name || 'Gift Card'}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <Gift className="h-8 w-8 text-white" />
+                                                )}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <h3 className="font-semibold text-gray-900 truncate">
+                                                    {item.name}
+                                                </h3>
+                                                {item.is_gift && item.recipient_email && (
+                                                    <p className="text-xs text-[#A42062] mt-0.5">
+                                                        🎁 Gift for: {item.recipient_email}
+                                                    </p>
+                                                )}
+                                                <p className="text-sm text-gray-600 mt-1">
+                                                    {item.formatted_unit_price}
+                                                </p>
+                                                <div className="flex items-center justify-between mt-2">
+                                                    <span className="text-sm text-gray-600">Qty: {item.quantity}</span>
+                                                    <p className="text-sm font-semibold text-gray-900">
+                                                        {item.formatted_total}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </>
                                     )}
@@ -361,6 +450,48 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 
                                     )}
                                 </div>
                             ))}
+                            {/* Gift Card Items */}
+                            {giftCards.map((item, index) => (
+                                <div key={`gc_${index}`} className="flex gap-4 pb-4 border-b last:border-b-0">
+                                    <div className="flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden bg-gradient-to-br from-[#6D182F] via-[#A42062] to-[#B4BB6B] flex items-center justify-center">
+                                        {item.featured_image_url ? (
+                                            <img
+                                                src={item.featured_image_url}
+                                                alt={item.name || 'Gift Card'}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <Gift className="h-8 w-8 text-white" />
+                                        )}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="font-semibold text-gray-900 truncate">
+                                            {item.name}
+                                        </h3>
+                                        {item.is_gift && item.recipient_email && (
+                                            <p className="text-xs text-[#A42062] mt-0.5">
+                                                🎁 Gift for: {item.recipient_email}
+                                            </p>
+                                        )}
+                                        <p className="text-sm text-gray-600 mt-1">
+                                            {item.formatted_unit_price}
+                                        </p>
+                                        <div className="flex items-center gap-4 mt-3">
+                                            <span className="text-sm text-gray-600">Qty: {item.quantity}</span>
+                                            <button
+                                                onClick={() => removeGiftCard(index)}
+                                                disabled={isUpdating[`gc_${index}`]}
+                                                className="text-red-600 hover:text-red-700 disabled:opacity-50"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                        <p className="text-sm font-semibold text-gray-900 mt-2">
+                                            {item.formatted_total}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     ) : (
                         <div className="flex flex-col items-center justify-center h-full text-center">
@@ -378,7 +509,7 @@ export function CartDrawer({ isOpen, onClose, cartItems = [], cartTotal = 'KShs 
                 </div>
 
                 {/* Footer */}
-                {items.length > 0 && (
+                {(items.length > 0 || giftCards.length > 0) && (
                     <div className="border-t p-4 space-y-4 bg-gray-50">
                         <div className="flex justify-between text-lg font-semibold">
                             <span>Total:</span>
