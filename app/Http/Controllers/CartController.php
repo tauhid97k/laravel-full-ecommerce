@@ -27,7 +27,7 @@ class CartController extends Controller
 
         $cart->load([
             'items.product' => function ($query) {
-                $query->select('id', 'user_id', 'name', 'slug', 'price', 'stock_count', 'status', 'moderation_status')
+                $query->select('id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value', 'stock_count', 'status', 'moderation_status')
                     ->with(['media', 'user:id,name']);
             },
             'items.event' => function ($query) {
@@ -38,7 +38,8 @@ class CartController extends Controller
 
         // Transform items with computed attributes (formatted in KShs)
         $items = $cart->items->map(function ($item) {
-            $unitPriceInKsh = $item->unit_price / 100;
+            $effectivePrice = $item->effective_unit_price;
+            $unitPriceInKsh = $effectivePrice / 100;
             $totalInKsh = $item->total / 100;
 
             $data = [
@@ -47,7 +48,7 @@ class CartController extends Controller
                 'event_id' => $item->event_id,
                 'pricing_tier' => $item->pricing_tier ?? 'regular',
                 'quantity' => $item->quantity,
-                'unit_price' => $item->unit_price,
+                'unit_price' => $effectivePrice,
                 'unit_price_in_ksh' => $unitPriceInKsh,
                 'formatted_unit_price' => 'KShs ' . number_format($unitPriceInKsh, 2),
                 'total' => $item->total,
@@ -61,8 +62,12 @@ class CartController extends Controller
                     'id' => $item->product->id,
                     'name' => $item->product->name,
                     'slug' => $item->product->slug,
-                    'price' => $item->product->price,
-                    'formatted_price' => 'KShs ' . number_format($item->product->price / 100, 2),
+                    'price' => $item->product->discounted_price,
+                    'original_price' => $item->product->price,
+                    'formatted_price' => 'KShs ' . number_format($item->product->discounted_price / 100, 2),
+                    'formatted_original_price' => 'KShs ' . number_format($item->product->price / 100, 2),
+                    'has_discount' => $item->product->hasDiscount(),
+                    'discount_percentage' => $item->product->discount_percentage,
                     'stock_count' => $item->product->stock_count,
                     'is_available' => $item->product->isVisible() && $item->product->isInStock(),
                     'featured_image_url' => $item->product->featured_image_url,
@@ -252,7 +257,7 @@ class CartController extends Controller
             $cart->items()->create([
                 'product_id' => $product->id,
                 'quantity' => $validated['quantity'],
-                'unit_price' => $product->price, // Store current price in cents
+                'unit_price' => $product->discounted_price, // Store discounted price in cents
             ]);
         }
 

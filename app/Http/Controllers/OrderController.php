@@ -302,21 +302,22 @@ class OrderController extends Controller
         if ($hasCartItems) {
             $cart->load([
                 'items.product' => function ($query) {
-                    $query->select('id', 'user_id', 'name', 'slug', 'price', 'stock_count', 'status', 'moderation_status')
+                    $query->select('id', 'user_id', 'name', 'slug', 'price', 'discount_type', 'discount_value', 'stock_count', 'status', 'moderation_status')
                         ->with(['media']);
                 }
             ]);
 
             // Transform items with computed attributes (formatted in KShs)
             $items = $cart->items->map(function ($item) {
-                $unitPriceInKsh = $item->unit_price / 100;
+                $effectivePrice = $item->effective_unit_price;
+                $unitPriceInKsh = $effectivePrice / 100;
                 $totalInKsh = $item->total / 100;
 
                 return [
                     'id' => $item->id,
                     'product_id' => $item->product_id,
                     'quantity' => $item->quantity,
-                    'unit_price' => $item->unit_price,
+                    'unit_price' => $effectivePrice,
                     'unit_price_in_ksh' => $unitPriceInKsh,
                     'formatted_unit_price' => 'KShs ' . number_format($unitPriceInKsh, 2),
                     'total' => $item->total,
@@ -327,8 +328,12 @@ class OrderController extends Controller
                         'id' => $item->product->id,
                         'name' => $item->product->name,
                         'slug' => $item->product->slug,
-                        'price' => $item->product->price,
-                        'formatted_price' => 'KShs ' . number_format($item->product->price / 100, 2),
+                        'price' => $item->product->discounted_price,
+                        'original_price' => $item->product->price,
+                        'formatted_price' => 'KShs ' . number_format($item->product->discounted_price / 100, 2),
+                        'formatted_original_price' => 'KShs ' . number_format($item->product->price / 100, 2),
+                        'has_discount' => $item->product->hasDiscount(),
+                        'discount_percentage' => $item->product->discount_percentage,
                         'stock_count' => $item->product->stock_count,
                         'featured_image_url' => $item->product->featured_image_url,
                     ] : null,
@@ -571,8 +576,8 @@ class OrderController extends Controller
                 'is_mpesa_direct' => $isMpesaDirect,
             ]);
 
-            // Calculate subtotal from cart items
-            $cartSubtotal = $items->sum(fn($item) => $item->quantity * $item->product->price);
+            // Calculate subtotal from cart items (using effective/discounted prices)
+            $cartSubtotal = $items->sum(fn($item) => $item->quantity * $item->effective_unit_price);
 
             // Calculate gift card subtotal
             $giftCardSubtotal = collect($cartGiftCards)->sum(fn($gc) => ($gc['amount'] ?? 0) * ($gc['quantity'] ?? 1));
@@ -664,14 +669,15 @@ class OrderController extends Controller
 
                 // Create order items and decrement stock
                 foreach ($items as $cartItem) {
+                    $effectivePrice = $cartItem->effective_unit_price;
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_id' => $cartItem->product_id,
                         'product_name' => $cartItem->product->name,
                         'product_sku' => $cartItem->product->sku,
                         'quantity' => $cartItem->quantity,
-                        'unit_price' => $cartItem->product->price,
-                        'total' => $cartItem->quantity * $cartItem->product->price,
+                        'unit_price' => $effectivePrice,
+                        'total' => $cartItem->quantity * $effectivePrice,
                     ]);
 
                     // Decrement stock

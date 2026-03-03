@@ -31,15 +31,15 @@ class CartItem extends Model
     // ==================== PRICE ACCESSORS ====================
 
     /**
-     * Get unit price in taka
+     * Get unit price in taka (uses effective/discounted price)
      */
     public function getUnitPriceInTakaAttribute(): float
     {
-        return $this->unit_price / 100;
+        return $this->effective_unit_price / 100;
     }
 
     /**
-     * Get formatted unit price
+     * Get formatted unit price (uses effective/discounted price)
      */
     public function getFormattedUnitPriceAttribute(): string
     {
@@ -91,11 +91,22 @@ class CartItem extends Model
     // ==================== HELPER METHODS ====================
 
     /**
-     * Get line total in cents
+     * Get the effective unit price (uses product's current discounted price if available)
+     */
+    public function getEffectiveUnitPriceAttribute(): int
+    {
+        if ($this->product) {
+            return $this->product->discounted_price;
+        }
+        return $this->unit_price;
+    }
+
+    /**
+     * Get line total in cents (using effective/discounted price)
      */
     public function getTotalAttribute(): int
     {
-        return $this->quantity * $this->unit_price;
+        return $this->quantity * $this->effective_unit_price;
     }
 
     /**
