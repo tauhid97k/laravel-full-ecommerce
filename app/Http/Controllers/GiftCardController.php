@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class GiftCardController extends Controller
@@ -182,7 +183,17 @@ class GiftCardController extends Controller
             'token' => 'required|string',
         ]);
 
-        $giftCard = GiftCard::where('claim_token', $validated['token'])->first();
+        // Include soft-deleted records in case it was accidentally deleted
+        $giftCard = GiftCard::withTrashed()->where('claim_token', $validated['token'])->first();
+
+        Log::info('Gift card claim attempt', [
+            'token' => substr($validated['token'], 0, 10) . '...',
+            'found' => $giftCard !== null,
+            'status' => $giftCard?->status,
+            'claim_token_exists' => $giftCard?->claim_token !== null,
+            'recipient_user_id' => $giftCard?->recipient_user_id,
+            'is_gift' => $giftCard?->is_gift,
+        ]);
 
         if (!$giftCard) {
             return Inertia::render('gift-cards/claim', [
@@ -191,9 +202,32 @@ class GiftCardController extends Controller
             ]);
         }
 
-        if (!$giftCard->canBeClaimed()) {
+        // Check if soft-deleted
+        if ($giftCard->trashed()) {
             return Inertia::render('gift-cards/claim', [
-                'error' => 'This gift card has already been claimed or is no longer available.',
+                'error' => 'This gift card has been deleted and is no longer available.',
+                'token' => $validated['token'],
+            ]);
+        }
+
+        if (!$giftCard->canBeClaimed()) {
+            // Provide more specific error messages
+            $reason = 'This gift card cannot be claimed.';
+            if ($giftCard->status !== 'active') {
+                $reason = "Gift card status is '{$giftCard->status}' instead of 'active'.";
+            } elseif ($giftCard->claim_token === null) {
+                $reason = 'This gift card has already been claimed.';
+            } elseif ($giftCard->recipient_user_id !== null) {
+                $reason = 'This gift card has already been assigned to a user.';
+            }
+
+            Log::warning('Gift card cannot be claimed', [
+                'gift_card_id' => $giftCard->id,
+                'reason' => $reason,
+            ]);
+
+            return Inertia::render('gift-cards/claim', [
+                'error' => $reason,
                 'token' => $validated['token'],
             ]);
         }

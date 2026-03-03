@@ -14,6 +14,11 @@ class GiftCardPurchaseMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
+    /**
+     * Indicates if the job should be dispatched after all database transactions have committed.
+     */
+    public bool $afterCommit = true;
+
     public function __construct(
         public GiftCard $giftCard
     ) {}
@@ -21,8 +26,8 @@ class GiftCardPurchaseMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: $this->giftCard->is_gift 
-                ? "Your Gift Card Has Been Sent! 🎁" 
+            subject: $this->giftCard->is_gift
+                ? "Your Gift Card Has Been Sent! 🎁"
                 : "Your Gift Card Purchase Confirmation",
         );
     }

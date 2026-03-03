@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea';
 import PublicLayout from '@/layouts/public-layout';
 import { type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ChevronLeft, Gift, Globe, Loader2, Package, Truck } from 'lucide-react';
+import { ChevronLeft, Gift, Globe, Loader2, Package, Truck, CreditCard, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -58,6 +58,14 @@ interface DiscountInfo {
     amount: number;
     amount_in_ksh: number;
     formatted_amount: string;
+}
+
+interface AvailableGiftCard {
+    id: string;
+    code: string;
+    balance: number;
+    formatted_balance: string;
+    expires_at: string | null;
 }
 
 interface FlashData {
@@ -148,6 +156,12 @@ export default function Checkout({
     const [isCalculatingShipping, setIsCalculatingShipping] = useState(false);
     const [isFlatRateEligible, setIsFlatRateEligible] = useState(false);
 
+    // Gift card payment state
+    const [availableGiftCards, setAvailableGiftCards] = useState<AvailableGiftCard[]>([]);
+    const [selectedGiftCard, setSelectedGiftCard] = useState<AvailableGiftCard | null>(null);
+    const [isLoadingGiftCards, setIsLoadingGiftCards] = useState(false);
+    const [isApplyingGiftCard, setIsApplyingGiftCard] = useState(false);
+
     // Calculate subtotal in cents for API (including gift cards)
     const subtotalInCents = useMemo(() => {
         const itemsSubtotal = cart.items.reduce((sum, item) => {
@@ -185,6 +199,71 @@ export default function Checkout({
 
         fetchDeliveryOptions();
     }, [subtotalInCents, totalItemCount]);
+
+    // Fetch user's available gift cards
+    useEffect(() => {
+        const fetchGiftCards = async () => {
+            if (!user) return;
+
+            setIsLoadingGiftCards(true);
+            try {
+                const response = await fetch('/api/gifting/available');
+                const data = await response.json();
+                setAvailableGiftCards(data || []);
+            } catch (error) {
+                console.error('Error fetching gift cards:', error);
+            } finally {
+                setIsLoadingGiftCards(false);
+            }
+        };
+
+        fetchGiftCards();
+    }, [user]);
+
+    // Apply gift card
+    const handleApplyGiftCard = async (giftCard: AvailableGiftCard) => {
+        setIsApplyingGiftCard(true);
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const response = await fetch('/api/gifting/apply', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                },
+                body: JSON.stringify({ gift_card_id: giftCard.id }),
+            });
+            const data = await response.json();
+            if (data.success) {
+                setSelectedGiftCard(giftCard);
+                toast.success('Gift card applied!');
+            } else {
+                toast.error(data.message || 'Failed to apply gift card');
+            }
+        } catch {
+            toast.error('Failed to apply gift card');
+        } finally {
+            setIsApplyingGiftCard(false);
+        }
+    };
+
+    // Remove gift card
+    const handleRemoveGiftCard = async () => {
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            await fetch('/api/gifting/remove', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                },
+            });
+            setSelectedGiftCard(null);
+            toast.success('Gift card removed');
+        } catch {
+            toast.error('Failed to remove gift card');
+        }
+    };
 
     // Default values (will be overridden by API)
     const FLAT_RATE_CHARGE = deliveryOptions.nairobi?.fee ?? 30000;
@@ -1092,7 +1171,63 @@ export default function Checkout({
                                         )}
                                     </span>
                                 </div>
+                                {selectedGiftCard && (
+                                    <div className="flex justify-between text-green-600">
+                                        <span className="flex items-center gap-1">
+                                            <CreditCard className="h-4 w-4" />
+                                            Gift Card ({selectedGiftCard.code})
+                                        </span>
+                                        <span>-{selectedGiftCard.formatted_balance}</span>
+                                    </div>
+                                )}
                             </div>
+
+                            {/* Gift Card Section */}
+                            {user && availableGiftCards.length > 0 && (
+                                <div className="mb-6 border-b pb-6">
+                                    <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900">
+                                        <Gift className="h-4 w-4 text-[#6D182F]" />
+                                        Apply Gift Card
+                                    </h3>
+                                    {selectedGiftCard ? (
+                                        <div className="flex items-center justify-between rounded-lg bg-green-50 p-3">
+                                            <div>
+                                                <p className="font-medium text-green-800">{selectedGiftCard.code}</p>
+                                                <p className="text-sm text-green-600">Balance: {selectedGiftCard.formatted_balance}</p>
+                                            </div>
+                                            <button
+                                                onClick={handleRemoveGiftCard}
+                                                className="rounded p-1 text-green-600 hover:bg-green-100"
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            {isLoadingGiftCards ? (
+                                                <div className="flex items-center justify-center py-2">
+                                                    <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                                                </div>
+                                            ) : (
+                                                availableGiftCards.map((gc) => (
+                                                    <button
+                                                        key={gc.id}
+                                                        onClick={() => handleApplyGiftCard(gc)}
+                                                        disabled={isApplyingGiftCard}
+                                                        className="flex w-full items-center justify-between rounded-lg border border-gray-200 p-3 text-left transition-colors hover:border-[#6D182F] hover:bg-[#6D182F]/5"
+                                                    >
+                                                        <div>
+                                                            <p className="font-medium text-gray-900">{gc.code}</p>
+                                                            <p className="text-sm text-gray-500">Balance: {gc.formatted_balance}</p>
+                                                        </div>
+                                                        <span className="text-sm font-medium text-[#6D182F]">Apply</span>
+                                                    </button>
+                                                ))
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Payable Total */}
                             <div className="flex items-center justify-between">
