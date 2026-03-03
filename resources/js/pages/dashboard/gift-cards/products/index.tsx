@@ -149,6 +149,7 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                             <div className="relative flex-1">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input
+                                    type="search"
                                     placeholder="Search gift cards..."
                                     value={search}
                                     onChange={(e) => handleSearchChange(e.target.value)}
@@ -275,7 +276,7 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                         <AlertDialogAction
                             onClick={handleDelete}
                             disabled={isDeleting}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            variant="destructive"
                         >
                             {isDeleting ? 'Deleting...' : 'Delete'}
                         </AlertDialogAction>

@@ -15,6 +15,8 @@ use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\OrderDiscount;
+use App\Models\GiftCard;
+use App\Models\GiftCardTransaction;
 use App\Models\HomepageOffer;
 use App\Notifications\NewOrderPlaced;
 use App\Notifications\OrderConfirmation;
@@ -660,6 +662,52 @@ class OrderController extends Controller
                     $cartItem->product->decrementStock($cartItem->quantity);
                 }
 
+                // Create gift cards from cart gift cards
+                foreach ($cartGiftCards as $giftCardItem) {
+                    $quantity = $giftCardItem['quantity'] ?? 1;
+                    $isGift = $giftCardItem['is_gift'] ?? false;
+
+                    for ($i = 0; $i < $quantity; $i++) {
+                        // Generate unique code
+                        $code = strtoupper(Str::random(4) . '-' . Str::random(4) . '-' . Str::random(4));
+
+                        // Create gift card
+                        $giftCard = GiftCard::create([
+                            'code' => $code,
+                            'name' => $giftCardItem['name'],
+                            'original_amount' => $giftCardItem['amount'],
+                            'balance' => $giftCardItem['amount'],
+                            'currency' => 'KES',
+                            'status' => $isGift ? 'active' : 'claimed',
+                            'purchaser_user_id' => $user->id,
+                            'recipient_email' => $isGift ? ($giftCardItem['recipient_email'] ?? null) : null,
+                            'recipient_user_id' => $isGift ? null : $user->id,
+                            'claim_token' => $isGift ? Str::random(64) : null,
+                            'claimed_at' => $isGift ? null : now(),
+                            'gift_message' => $giftCardItem['gift_message'] ?? null,
+                            'is_gift' => $isGift,
+                            'activated_at' => now(),
+                            'expires_at' => now()->addYear(),
+                        ]);
+
+                        // Create initial transaction (issue)
+                        GiftCardTransaction::create([
+                            'gift_card_id' => $giftCard->id,
+                            'type' => 'issue',
+                            'amount' => $giftCardItem['amount'],
+                            'balance_after' => $giftCardItem['amount'],
+                            'order_id' => $order->id,
+                            'created_by' => $user->id,
+                            'note' => 'Gift card issued from order #' . $order->order_number,
+                        ]);
+
+                        // TODO: Send claim email if is_gift
+                        // if ($isGift && $giftCard->recipient_email) {
+                        //     Mail::to($giftCard->recipient_email)->send(new GiftCardClaimMail($giftCard));
+                        // }
+                    }
+                }
+
                 // Get payment method
                 $paymentMethod = PaymentMethod::where('slug', $validated['payment_method'])->first();
 
@@ -780,7 +828,10 @@ class OrderController extends Controller
             if ($isPesapalPayment) {
                 if (!empty($pesapalRedirectUrl)) {
                     DB::commit();
-                    $cart->clear();
+                    if ($cart) {
+                        $cart->clear();
+                    }
+                    session()->forget('cart_gift_cards');
 
                     Log::info('Redirecting to Pesapal', [
                         'order_number' => $order->order_number,
@@ -851,7 +902,7 @@ class OrderController extends Controller
             session()->forget('cart_gift_cards');
 
             return redirect()
-                ->route('orders.show', $order)
+                ->route('user.orders.show', $order)
                 ->with('success', "Order #{$order->order_number} placed successfully.");
 
         } catch (\Exception $e) {

@@ -152,6 +152,7 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                             <div className="relative flex-1">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input
+                                    type="search"
                                     placeholder="Search by code, email..."
                                     value={search}
                                     onChange={(e) => handleSearchChange(e.target.value)}
@@ -172,20 +173,6 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                                             {label}
                                         </SelectItem>
                                     ))}
-                                </SelectContent>
-                            </Select>
-                            <Select
-                                value={filters.usage || 'all'}
-                                onValueChange={handleUsageFilter}
-                            >
-                                <SelectTrigger className="w-[180px]">
-                                    <SelectValue placeholder="Usage" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Usage</SelectItem>
-                                    <SelectItem value="unused">Unused</SelectItem>
-                                    <SelectItem value="partial">Partially Used</SelectItem>
-                                    <SelectItem value="used">Fully Used</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

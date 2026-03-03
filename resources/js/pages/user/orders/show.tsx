@@ -2,7 +2,8 @@ import { Head, Link } from '@inertiajs/react';
 import UserLayout from '@/layouts/user-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { ArrowLeft, Gift } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface OrderItem {
@@ -32,8 +33,20 @@ interface Order {
     items: OrderItem[];
 }
 
+interface GiftCardItem {
+    id: string;
+    code: string;
+    name: string;
+    original_amount: number;
+    formatted_amount: string;
+    is_gift: boolean;
+    recipient_email: string | null;
+    status: string;
+}
+
 interface UserOrderShowProps {
     order: Order;
+    giftCards?: GiftCardItem[];
 }
 
 const statusColors: Record<string, string> = {
@@ -46,7 +59,7 @@ const statusColors: Record<string, string> = {
     refunded: 'bg-gray-100 text-gray-800',
 };
 
-export default function UserOrderShow({ order }: UserOrderShowProps) {
+export default function UserOrderShow({ order, giftCards = [] }: UserOrderShowProps) {
     return (
         <UserLayout>
             <Head title={`Order ${order.order_number}`} />
@@ -83,7 +96,7 @@ export default function UserOrderShow({ order }: UserOrderShowProps) {
                             <CardContent>
                                 <div className="space-y-4">
                                     {order.items.map((item) => (
-                                        <div key={item.id} className="flex items-center gap-4 border-b pb-4 last:border-0">
+                                        <div key={item.id} className="flex items-center gap-4 border-b pb-4 last:border-0 last:pb-0">
                                             {item.product?.featured_image_url && (
                                                 <img
                                                     src={item.product.featured_image_url}
@@ -105,6 +118,33 @@ export default function UserOrderShow({ order }: UserOrderShowProps) {
                                             </div>
                                         </div>
                                     ))}
+                                    {giftCards.map((giftCard) => (
+                                        <div key={giftCard.id} className="flex items-center gap-4 border-b pb-4 last:border-0 last:pb-0">
+                                            <div className="flex h-16 w-16 items-center justify-center rounded bg-primary/10">
+                                                <Gift className="h-8 w-8 text-primary" />
+                                            </div>
+                                            <div className="flex-1">
+                                                <h4 className="font-medium">{giftCard.name}</h4>
+                                                <p className="text-sm text-muted-foreground">
+                                                    Code: {giftCard.code}
+                                                </p>
+                                                {giftCard.is_gift && giftCard.recipient_email && (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Gift for: {giftCard.recipient_email}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="font-semibold">{giftCard.formatted_amount}</p>
+                                                <Badge variant={giftCard.is_gift ? 'secondary' : 'default'} className="mt-1">
+                                                    {giftCard.is_gift ? 'Gift' : 'For Self'}
+                                                </Badge>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {order.items.length === 0 && giftCards.length === 0 && (
+                                        <p className="text-center text-muted-foreground py-4">No items in this order</p>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>

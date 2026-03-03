@@ -38,9 +38,9 @@ class GiftCardController extends Controller
             $query->where('status', $request->status);
         }
 
-        // Sort
-        $sortBy = $request->get('sort', 'sort_order');
-        $sortDir = $request->get('dir', 'asc');
+        // Sort - default to newest first
+        $sortBy = $request->get('sort', 'created_at');
+        $sortDir = $request->get('dir', 'desc');
         $query->orderBy($sortBy, $sortDir);
 
         $products = $query->paginate(20)->appends($request->query());
@@ -214,7 +214,12 @@ class GiftCardController extends Controller
 
         // Status filter
         if ($request->filled('status')) {
-            $query->where('status', $request->status);
+            if ($request->status === 'unclaimed') {
+                // Filter for unclaimed gift cards (is_gift=true and claimed_at is null)
+                $query->where('is_gift', true)->whereNull('claimed_at');
+            } else {
+                $query->where('status', $request->status);
+            }
         }
 
         // Usage filter
@@ -273,6 +278,7 @@ class GiftCardController extends Controller
             'statuses' => [
                 'pending' => 'Pending',
                 'active' => 'Active',
+                'unclaimed' => 'Unclaimed',
                 'claimed' => 'Claimed',
                 'partially_used' => 'Partially Used',
                 'fully_used' => 'Fully Used',

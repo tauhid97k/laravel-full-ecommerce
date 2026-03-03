@@ -110,6 +110,15 @@ export default function GiftCardShow({ giftCardProduct, availableAmounts, seo }:
                 toast.success(data.message || 'Gift card added to cart!');
                 setIsAdded(true);
 
+                // Update cart count in header
+                try {
+                    const countResponse = await fetch('/cart/count');
+                    const countData = await countResponse.json();
+                    window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: countData.count || 0 } }));
+                } catch {
+                    // Silently fail - cart count will update on next page load
+                }
+
                 // Reset form after short delay
                 setTimeout(() => {
                     setIsAdded(false);
@@ -392,7 +401,7 @@ export default function GiftCardShow({ giftCardProduct, availableAmounts, seo }:
                             ) : (
                                 <>
                                     <Gift className="h-5 w-5 mr-2" />
-                                    {isGift ? 'Send Gift Card' : 'Buy Gift Card'}
+                                    {isGift ? 'Send Gift Card' : 'Add To Cart'}
                                 </>
                             )}
                         </Button>

@@ -62,7 +62,7 @@ class PesapalController extends Controller
             Log::error('Pesapal: Transaction not found', [
                 'order_id' => $order->id,
             ]);
-            return redirect()->route('orders.show', $order)
+            return redirect()->route('user.orders.show', $order)
                 ->with('error', 'Transaction not found.');
         }
 
@@ -89,7 +89,7 @@ class PesapalController extends Controller
 
                 DB::commit();
 
-                return redirect()->route('orders.show', $order)
+                return redirect()->route('user.orders.show', $order)
                     ->with('success', 'Payment completed successfully!');
             } else {
                 // Payment failed or pending
@@ -100,7 +100,7 @@ class PesapalController extends Controller
 
                 DB::commit();
 
-                return redirect()->route('orders.show', $order)
+                return redirect()->route('user.orders.show', $order)
                     ->with('warning', 'Payment is pending. We will notify you once it is confirmed.');
             }
         } catch (\Exception $e) {
@@ -110,7 +110,7 @@ class PesapalController extends Controller
                 'order_id' => $order->id,
             ]);
 
-            return redirect()->route('orders.show', $order)
+            return redirect()->route('user.orders.show', $order)
                 ->with('error', 'Error processing payment. Please contact support.');
         }
     }

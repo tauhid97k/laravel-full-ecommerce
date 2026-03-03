@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\GiftCard;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -75,8 +76,25 @@ class UserOrderController extends Controller
             return $item;
         });
 
+        // Load gift cards purchased with this order (via issue transactions)
+        $giftCards = GiftCard::whereHas('transactions', function ($query) use ($order) {
+            $query->where('order_id', $order->id)->where('type', 'issue');
+        })->get()->map(function ($giftCard) {
+            return [
+                'id' => $giftCard->id,
+                'code' => $giftCard->code,
+                'name' => $giftCard->name,
+                'original_amount' => $giftCard->original_amount,
+                'formatted_amount' => $giftCard->formatted_original_amount,
+                'is_gift' => $giftCard->is_gift,
+                'recipient_email' => $giftCard->recipient_email,
+                'status' => $giftCard->status,
+            ];
+        });
+
         return Inertia::render('user/orders/show', [
             'order' => $order,
+            'giftCards' => $giftCards,
         ]);
     }
 }

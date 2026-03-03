@@ -79,7 +79,7 @@ export default function UserGiftCardsIndex({ receivedGiftCards, purchasedGiftCar
                     <Link href="/gifting">
                         <Button className="bg-[#6D182F] hover:bg-[#5a1426] text-white">
                             <Gift className="h-4 w-4 mr-2" />
-                            Buy Gift Card
+                            Add to Cart
                         </Button>
                     </Link>
                 </div>
