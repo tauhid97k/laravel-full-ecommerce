@@ -488,8 +488,8 @@ Route::middleware(['auth', 'role.user'])->prefix('user')->group(function () {
 
     // User Gift Cards
     Route::get('/gifting', [App\Http\Controllers\User\UserGiftCardController::class, 'index'])->name('user.gift-cards.index');
-    Route::get('/gifting/{giftCard}', [App\Http\Controllers\User\UserGiftCardController::class, 'show'])->name('user.gift-cards.show');
-    Route::post('/gifting/{giftCard}/resend-claim', [App\Http\Controllers\User\UserGiftCardController::class, 'resendClaimEmail'])->name('user.gift-cards.resend-claim');
+    Route::get('/gifting/{giftCard:id}', [App\Http\Controllers\User\UserGiftCardController::class, 'show'])->name('user.gift-cards.show');
+    Route::post('/gifting/{giftCard:id}/resend-claim', [App\Http\Controllers\User\UserGiftCardController::class, 'resendClaimEmail'])->name('user.gift-cards.resend-claim');
 
     // My Events (Event Bookings)
     Route::get('/events', function (\Illuminate\Http\Request $request) {

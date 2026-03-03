@@ -444,9 +444,11 @@ export default function Checkout({
 
     // Calculate total with dynamic shipping, discount, and gift card
     const discountAmountInKsh = cart.discount?.amount_in_ksh || 0;
-    const giftCardAmountInKsh = selectedGiftCard ? selectedGiftCard.balance / 100 : 0;
     const totalBeforeGiftCard = subtotalInKsh + shippingChargeInCents / 100 - discountAmountInKsh;
-    const totalWithShipping = Math.max(0, totalBeforeGiftCard - giftCardAmountInKsh);
+    // Only deduct what's needed from gift card (min of balance and total)
+    const giftCardBalanceInKsh = selectedGiftCard ? selectedGiftCard.balance / 100 : 0;
+    const giftCardAmountToUse = Math.min(giftCardBalanceInKsh, totalBeforeGiftCard);
+    const totalWithShipping = Math.max(0, totalBeforeGiftCard - giftCardAmountToUse);
     const formattedTotal = `KShs ${totalWithShipping.toFixed(2)}`;
 
     const handleSubmit = () => {
@@ -984,7 +986,8 @@ export default function Checkout({
                                     By placing an order I confirm that I'm 18
                                     years or older and accept the{' '}
                                     <Link
-                                        href="#"
+                                        href="/terms"
+                                        target="_blank"
                                         className="text-[#6D182F] hover:underline"
                                     >
                                         Terms & Conditions
@@ -1006,7 +1009,8 @@ export default function Checkout({
                                     >
                                         I have read and agree to the website{' '}
                                         <Link
-                                            href="#"
+                                            href="/terms"
+                                            target="_blank"
                                             className="text-[#6D182F] hover:underline"
                                         >
                                             Terms & Conditions
@@ -1172,13 +1176,13 @@ export default function Checkout({
                                         )}
                                     </span>
                                 </div>
-                                {selectedGiftCard && (
+                                {selectedGiftCard && giftCardAmountToUse > 0 && (
                                     <div className="flex justify-between text-green-600">
                                         <span className="flex items-center gap-1">
                                             <CreditCard className="h-4 w-4" />
                                             Gift Card ({selectedGiftCard.code})
                                         </span>
-                                        <span>-{selectedGiftCard.formatted_balance}</span>
+                                        <span>-KShs {giftCardAmountToUse.toFixed(2)}</span>
                                     </div>
                                 )}
                             </div>
