@@ -14,15 +14,11 @@ class GiftCardClaimMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Indicates if the job should be dispatched after all database transactions have committed.
-     * This prevents the email from being sent before the gift card is saved to the database.
-     */
-    public bool $afterCommit = true;
-
     public function __construct(
         public GiftCard $giftCard
-    ) {}
+    ) {
+        $this->afterCommit = true;
+    }
 
     public function envelope(): Envelope
     {
