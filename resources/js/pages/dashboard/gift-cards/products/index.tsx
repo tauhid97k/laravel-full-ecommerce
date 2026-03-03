@@ -32,7 +32,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type GiftCardProduct } from '@/types/models';
 import { Head, Link, router } from '@inertiajs/react';
-import { Gift, Pencil, Plus, Trash, Search } from 'lucide-react';
+import { Gift, Pencil, Plus, Trash, Search, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useDebounceCallback } from 'usehooks-ts';
@@ -217,6 +217,11 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                                             <TableCell>{product.sort_order}</TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex items-center justify-end gap-2">
+                                                    <Link href={`/management/gift-cards/products/${product.slug}`}>
+                                                        <Button variant="ghost" size="icon">
+                                                            <Eye className="h-4 w-4" />
+                                                        </Button>
+                                                    </Link>
                                                     <Link href={`/management/gift-cards/products/${product.slug}/edit`}>
                                                         <Button variant="ghost" size="icon">
                                                             <Pencil className="h-4 w-4" />

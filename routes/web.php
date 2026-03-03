@@ -243,6 +243,7 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
         Route::get('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsIndex'])->name('index');
         Route::get('/create', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsCreate'])->name('create');
         Route::post('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsStore'])->name('store');
+        Route::get('/{giftCardProduct}', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsShow'])->name('show');
         Route::get('/{giftCardProduct}/edit', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsEdit'])->name('edit');
         Route::put('/{giftCardProduct}', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsUpdate'])->name('update');
         Route::delete('/{giftCardProduct}', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsDestroy'])->name('destroy');
@@ -251,11 +252,11 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     // Gift Cards (Issued Cards Management)
     Route::prefix('gift-cards')->name('gift-cards.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'index'])->name('index');
-        Route::get('/{giftCard}', [\App\Http\Controllers\Admin\GiftCardController::class, 'show'])->name('show');
-        Route::post('/{giftCard}/adjust', [\App\Http\Controllers\Admin\GiftCardController::class, 'adjust'])->name('adjust');
-        Route::post('/{giftCard}/extend-expiry', [\App\Http\Controllers\Admin\GiftCardController::class, 'extendExpiry'])->name('extend-expiry');
-        Route::post('/{giftCard}/cancel', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->name('cancel');
-        Route::post('/{giftCard}/resend-claim', [\App\Http\Controllers\Admin\GiftCardController::class, 'resendClaimEmail'])->name('resend-claim');
+        Route::get('/{giftCard:id}', [\App\Http\Controllers\Admin\GiftCardController::class, 'show'])->name('show');
+        Route::post('/{giftCard:id}/adjust', [\App\Http\Controllers\Admin\GiftCardController::class, 'adjust'])->name('adjust');
+        Route::post('/{giftCard:id}/extend-expiry', [\App\Http\Controllers\Admin\GiftCardController::class, 'extendExpiry'])->name('extend-expiry');
+        Route::post('/{giftCard:id}/cancel', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->name('cancel');
+        Route::post('/{giftCard:id}/resend-claim', [\App\Http\Controllers\Admin\GiftCardController::class, 'resendClaimEmail'])->name('resend-claim');
     });
 });
 

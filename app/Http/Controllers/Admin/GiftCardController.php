@@ -112,6 +112,47 @@ class GiftCardController extends Controller
     }
 
     /**
+     * Show gift card product details.
+     */
+    public function productsShow(GiftCardProduct $giftCardProduct)
+    {
+        $giftCardProduct->load(['media']);
+
+        // Get issued gift cards stats for this product amount
+        $issuedStats = GiftCard::where('original_amount', $giftCardProduct->amount)
+            ->selectRaw('COUNT(*) as total_issued')
+            ->selectRaw('SUM(original_amount) as total_value')
+            ->selectRaw('SUM(balance) as remaining_balance')
+            ->selectRaw('SUM(original_amount - balance) as used_value')
+            ->first();
+
+        return Inertia::render('dashboard/gift-cards/products/show', [
+            'product' => [
+                'id' => $giftCardProduct->id,
+                'name' => $giftCardProduct->name,
+                'slug' => $giftCardProduct->slug,
+                'description' => $giftCardProduct->description,
+                'amount' => $giftCardProduct->amount,
+                'formatted_amount' => $giftCardProduct->formatted_amount ?? $giftCardProduct->formatted_price,
+                'status' => $giftCardProduct->status,
+                'sort_order' => $giftCardProduct->sort_order,
+                'featured_image_url' => $giftCardProduct->featured_image_url,
+                'image_urls' => $giftCardProduct->image_urls,
+                'sales_count' => $giftCardProduct->sales_count ?? 0,
+                'created_at' => $giftCardProduct->created_at->toISOString(),
+                'updated_at' => $giftCardProduct->updated_at->toISOString(),
+                'published_at' => $giftCardProduct->published_at?->toISOString(),
+            ],
+            'stats' => [
+                'total_issued' => (int) ($issuedStats->total_issued ?? 0),
+                'total_value' => (int) ($issuedStats->total_value ?? 0),
+                'remaining_balance' => (int) ($issuedStats->remaining_balance ?? 0),
+                'used_value' => (int) ($issuedStats->used_value ?? 0),
+            ],
+        ]);
+    }
+
+    /**
      * Show edit gift card product form.
      */
     public function productsEdit(GiftCardProduct $giftCardProduct)
