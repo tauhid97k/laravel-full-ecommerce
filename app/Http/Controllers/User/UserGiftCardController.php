@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\GiftCard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\GiftCardClaimMail;
 use Inertia\Inertia;
 
 class UserGiftCardController extends Controller
@@ -141,8 +143,7 @@ class UserGiftCardController extends Controller
             return back()->withErrors(['error' => 'This gift card has already been claimed.']);
         }
 
-        // TODO: Implement email sending
-        // Mail::to($giftCard->recipient_email)->send(new GiftCardClaimMail($giftCard));
+        Mail::to($giftCard->recipient_email)->send(new GiftCardClaimMail($giftCard));
 
         return back()->with('success', 'Claim email resent successfully.');
     }

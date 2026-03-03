@@ -35,6 +35,9 @@ use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Spatie\Permission\Models\Role;
 use App\Services\PesapalService;
+use App\Mail\GiftCardClaimMail;
+use App\Mail\GiftCardPurchaseMail;
+use Illuminate\Support\Facades\Mail;
 
 class OrderController extends Controller
 {
@@ -701,10 +704,13 @@ class OrderController extends Controller
                             'note' => 'Gift card issued from order #' . $order->order_number,
                         ]);
 
-                        // TODO: Send claim email if is_gift
-                        // if ($isGift && $giftCard->recipient_email) {
-                        //     Mail::to($giftCard->recipient_email)->send(new GiftCardClaimMail($giftCard));
-                        // }
+                        // Send claim email to recipient if is_gift
+                        if ($isGift && $giftCard->recipient_email) {
+                            Mail::to($giftCard->recipient_email)->send(new GiftCardClaimMail($giftCard));
+                        }
+
+                        // Send purchase confirmation email to the purchaser
+                        Mail::to($user->email)->send(new GiftCardPurchaseMail($giftCard));
                     }
                 }
 

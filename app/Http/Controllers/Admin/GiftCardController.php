@@ -9,6 +9,8 @@ use App\Models\GiftCardTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\GiftCardClaimMail;
 use Inertia\Inertia;
 
 class GiftCardController extends Controller
@@ -438,8 +440,7 @@ class GiftCardController extends Controller
             return back()->withErrors(['error' => 'This gift card cannot be claimed.']);
         }
 
-        // TODO: Implement email sending
-        // Mail::to($giftCard->recipient_email)->send(new GiftCardClaimMail($giftCard));
+        Mail::to($giftCard->recipient_email)->send(new GiftCardClaimMail($giftCard));
 
         return back()->with('success', 'Claim email resent successfully.');
     }
