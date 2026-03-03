@@ -438,6 +438,18 @@ class OrderController extends Controller
         // Get payment methods
         $paymentMethods = PaymentMethod::active()->ordered()->get();
 
+        // Get selected gift card from session
+        $selectedGiftCard = null;
+        $checkoutGiftCardId = session()->get('checkout_gift_card_id');
+        if ($checkoutGiftCardId && $user) {
+            $giftCard = GiftCard::find($checkoutGiftCardId);
+            if ($giftCard && $giftCard->canBeUsedBy($user)) {
+                $selectedGiftCard = $giftCard->formatForFrontend();
+            } else {
+                session()->forget('checkout_gift_card_id');
+            }
+        }
+
         return Inertia::render('checkout', [
             'cart' => [
                 'items' => $items,
@@ -454,6 +466,7 @@ class OrderController extends Controller
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
             ],
             'paymentMethods' => $paymentMethods,
+            'selectedGiftCard' => $selectedGiftCard,
             'user' => $user ? [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -714,10 +727,35 @@ class OrderController extends Controller
                     }
                 }
 
+                // Apply gift card payment if selected
+                $giftCardAmountUsed = 0;
+                $checkoutGiftCardId = session()->get('checkout_gift_card_id');
+                if ($checkoutGiftCardId) {
+                    $paymentGiftCard = GiftCard::lockForUpdate()->find($checkoutGiftCardId);
+                    if ($paymentGiftCard && $paymentGiftCard->canBeUsedBy($user)) {
+                        $giftCardAmountUsed = min($total, $paymentGiftCard->balance);
+                        if ($giftCardAmountUsed > 0) {
+                            // Deduct from gift card
+                            $paymentGiftCard->redeem($giftCardAmountUsed, $order, $user);
+
+                            // Update order with gift card info
+                            $order->update([
+                                'gift_card_id' => $paymentGiftCard->id,
+                                'gift_card_amount_used' => $giftCardAmountUsed,
+                                'total' => $total - $giftCardAmountUsed,
+                            ]);
+
+                            // Update local total for payment processing
+                            $total = $total - $giftCardAmountUsed;
+                        }
+                    }
+                    session()->forget('checkout_gift_card_id');
+                }
+
                 // Get payment method
                 $paymentMethod = PaymentMethod::where('slug', $validated['payment_method'])->first();
 
-                // Create transaction for this order
+                // Create transaction for this order (with gift card deducted amount)
                 $transaction = Transaction::create([
                     'transactionable_type' => Order::class,
                     'transactionable_id' => $order->id,

@@ -112,10 +112,12 @@ export default function Checkout({
     cart,
     user,
     isGuest,
+    selectedGiftCard: initialSelectedGiftCard,
 }: {
     cart: CheckoutPageProps['cart'];
     user: CheckoutPageProps['user'];
     isGuest: CheckoutPageProps['isGuest'];
+    selectedGiftCard?: AvailableGiftCard | null;
 }) {
     const { flash } = usePage<CheckoutPageProps>().props;
 
@@ -158,7 +160,7 @@ export default function Checkout({
 
     // Gift card payment state
     const [availableGiftCards, setAvailableGiftCards] = useState<AvailableGiftCard[]>([]);
-    const [selectedGiftCard, setSelectedGiftCard] = useState<AvailableGiftCard | null>(null);
+    const [selectedGiftCard, setSelectedGiftCard] = useState<AvailableGiftCard | null>(initialSelectedGiftCard || null);
     const [isLoadingGiftCards, setIsLoadingGiftCards] = useState(false);
     const [isApplyingGiftCard, setIsApplyingGiftCard] = useState(false);
 
