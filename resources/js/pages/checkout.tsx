@@ -442,10 +442,11 @@ export default function Checkout({
         }
     }, [data.shipping_method, data.city, data.state, subtotalInKsh, calculateZoneShipping, checkFlatRateEligibility]);
 
-    // Calculate total with dynamic shipping and discount
+    // Calculate total with dynamic shipping, discount, and gift card
     const discountAmountInKsh = cart.discount?.amount_in_ksh || 0;
-    const totalWithShipping =
-        subtotalInKsh + shippingChargeInCents / 100 - discountAmountInKsh;
+    const giftCardAmountInKsh = selectedGiftCard ? selectedGiftCard.balance / 100 : 0;
+    const totalBeforeGiftCard = subtotalInKsh + shippingChargeInCents / 100 - discountAmountInKsh;
+    const totalWithShipping = Math.max(0, totalBeforeGiftCard - giftCardAmountInKsh);
     const formattedTotal = `KShs ${totalWithShipping.toFixed(2)}`;
 
     const handleSubmit = () => {
