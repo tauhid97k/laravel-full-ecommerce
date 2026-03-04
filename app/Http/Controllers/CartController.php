@@ -9,6 +9,7 @@ use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\Event;
+use App\Models\HomepageOffer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -129,24 +130,20 @@ class CartController extends Controller
                 return $product;
             });
 
-        // Calculate shipping options
+        // Calculate shipping options (matching checkout page logic)
         $subtotalInKsh = $cart->subtotal / 100;
-        $freeShippingThreshold = 6000; // KShs 6,000
-        $flatRateShipping = 300; // KShs 300
-        $countrywideShipping = 900; // KShs 900
+        $defaultShippingInCents = 30000; // 300 KShs
+        $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
 
-        $shippingCharge = 0;
-        $shippingLabel = 'Free Shipping';
+        $shippingChargeInCents = $defaultShippingInCents;
+        $shippingLabel = 'KShs ' . number_format($defaultShippingInCents / 100, 2);
 
-        if ($subtotalInKsh >= $freeShippingThreshold) {
-            $shippingCharge = 0;
-            $shippingLabel = 'Free Shipping';
-        } else {
-            $shippingCharge = $flatRateShipping;
-            $shippingLabel = 'KShs ' . number_format($flatRateShipping, 2);
+        if ($freeDeliveryThreshold && $subtotalInKsh >= $freeDeliveryThreshold) {
+            $shippingChargeInCents = 0;
+            $shippingLabel = 'Free Delivery';
         }
 
-        $totalInKsh = $subtotalInKsh + $shippingCharge;
+        $totalInKsh = $subtotalInKsh + ($shippingChargeInCents / 100);
 
         // Get gift cards from session
         $giftCardItems = collect(session()->get('cart_gift_cards', []))->map(function ($item, $index) {
@@ -184,12 +181,12 @@ class CartController extends Controller
         $combinedTotalItems = $cart->total_items + $giftCardItems->sum('quantity');
 
         // Recalculate shipping with combined subtotal
-        if ($combinedSubtotalInKsh >= $freeShippingThreshold) {
-            $shippingCharge = 0;
-            $shippingLabel = 'Free Shipping';
+        if ($freeDeliveryThreshold && $combinedSubtotalInKsh >= $freeDeliveryThreshold) {
+            $shippingChargeInCents = 0;
+            $shippingLabel = 'Free Delivery';
         }
 
-        $totalInKsh = $combinedSubtotalInKsh + $shippingCharge;
+        $totalInKsh = $combinedSubtotalInKsh + ($shippingChargeInCents / 100);
 
         $cartData = [
             'items' => $items,
@@ -198,7 +195,7 @@ class CartController extends Controller
             'subtotal' => $cart->subtotal + $giftCardSubtotal,
             'subtotal_in_ksh' => $combinedSubtotalInKsh,
             'formatted_subtotal' => 'KShs ' . number_format($combinedSubtotalInKsh, 2),
-            'shipping_charge' => $shippingCharge * 100, // In cents
+            'shipping_charge' => $shippingChargeInCents, // In cents
             'shipping_label' => $shippingLabel,
             'total' => $totalInKsh * 100, // In cents
             'total_in_ksh' => $totalInKsh,

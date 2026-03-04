@@ -82,55 +82,39 @@ export default function GiftCardShow({ giftCardProduct, availableAmounts, seo }:
 
         setIsAdding(true);
 
-        try {
-            const csrfToken = document
-                .querySelector('meta[name="csrf-token"]')
-                ?.getAttribute('content');
+        router.post('/gifting/purchase', {
+            gift_card_product_id: selectedAmount,
+            is_gift: isGift,
+            recipient_email: isGift ? recipientEmail : null,
+            gift_message: isGift ? giftMessage : null,
+            quantity: quantity,
+        }, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: (page) => {
+                const flash = page.props.flash as { success?: string; error?: string } | undefined;
+                if (flash?.success) {
+                    toast.success(flash.success);
+                    setIsAdded(true);
 
-            const response = await fetch('/gifting/purchase', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken || '',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify({
-                    gift_card_product_id: selectedAmount,
-                    is_gift: isGift,
-                    recipient_email: isGift ? recipientEmail : null,
-                    gift_message: isGift ? giftMessage : null,
-                    quantity: quantity,
-                }),
-            });
+                    // Update cart count
+                    window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: (page.props as Record<string, unknown>).cartCount || 0 } }));
 
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                toast.success(data.message || 'Gift card added to cart!');
-                setIsAdded(true);
-
-                // Update cart count in header
-                try {
-                    const countResponse = await fetch('/cart/count');
-                    const countData = await countResponse.json();
-                    window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: countData.count || 0 } }));
-                } catch {
-                    // Silently fail - cart count will update on next page load
+                    setTimeout(() => {
+                        setIsAdded(false);
+                    }, 3000);
+                } else if (flash?.error) {
+                    toast.error(flash.error);
                 }
-
-                // Reset form after short delay
-                setTimeout(() => {
-                    setIsAdded(false);
-                }, 3000);
-            } else {
-                toast.error(data.message || 'Failed to add gift card to cart');
-            }
-        } catch {
-            toast.error('Failed to add gift card to cart. Please try again.');
-        } finally {
-            setIsAdding(false);
-        }
+            },
+            onError: (errors) => {
+                const firstError = Object.values(errors)[0];
+                toast.error(typeof firstError === 'string' ? firstError : 'Failed to add gift card to cart');
+            },
+            onFinish: () => {
+                setIsAdding(false);
+            },
+        });
     };
 
     // Get related gift cards (other amounts)

@@ -4,9 +4,24 @@ import { ProductCard } from '@/components/frontend/common/product-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Product } from '@/types/models';
-import { useState, useMemo } from 'react';
-import { Minus, Plus, Trash2, ChevronLeft, ChevronRight, Calendar, MapPin, Clock, Gift } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Minus, Plus, Trash2, ChevronLeft, ChevronRight, Calendar, MapPin, Clock, Gift, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+
+// Delivery option interface (matching checkout page)
+interface DeliveryOption {
+    name: string;
+    description: string;
+    icon: string;
+    fee: number;
+    formatted_fee: string;
+    free: boolean;
+    available: boolean;
+    message: string;
+    free_threshold?: number;
+    free_threshold_formatted?: string;
+    bottle_limit?: number;
+}
 
 interface CartItem {
     id: number | string;
@@ -69,11 +84,46 @@ interface CartProps {
 export default function Cart({ cart, topRatedProducts }: CartProps) {
     const [items, setItems] = useState<CartItem[]>(cart.items);
     const [giftCardItems, setGiftCardItems] = useState<CartItem[]>(cart.gift_card_items || []);
-    const [selectedShipping, setSelectedShipping] = useState<string>('free_delivery');
+    const [selectedShipping, setSelectedShipping] = useState<string>('store_pickup');
     const [discountCode, setDiscountCode] = useState('');
     const [isUpdating, setIsUpdating] = useState<Record<string | number, boolean>>({});
     const [topRatedRef, setTopRatedRef] = useState<HTMLDivElement | null>(null);
     const [browsingHistoryRef, setBrowsingHistoryRef] = useState<HTMLDivElement | null>(null);
+
+    // Delivery options state (matching checkout page)
+    const [deliveryOptions, setDeliveryOptions] = useState<Record<string, DeliveryOption>>({});
+    const [isLoadingDeliveryOptions, setIsLoadingDeliveryOptions] = useState(true);
+
+    // Calculate subtotal in cents for API
+    const subtotalInCents = useMemo(() => {
+        const itemsTotal = items.reduce((sum, item) => sum + item.total, 0);
+        const giftCardTotal = giftCardItems.reduce((sum, item) => sum + item.total, 0);
+        return itemsTotal + giftCardTotal;
+    }, [items, giftCardItems]);
+
+    const totalItemCount = useMemo(() => {
+        const itemsCount = items.reduce((sum, item) => sum + item.quantity, 0);
+        const giftCardCount = giftCardItems.reduce((sum, item) => sum + item.quantity, 0);
+        return itemsCount + giftCardCount;
+    }, [items, giftCardItems]);
+
+    // Fetch delivery options from API (same as checkout page)
+    useEffect(() => {
+        const fetchDeliveryOptions = async () => {
+            try {
+                setIsLoadingDeliveryOptions(true);
+                const response = await fetch(`/api/delivery-options?order_total=${subtotalInCents}&item_count=${totalItemCount}`);
+                const data = await response.json();
+                setDeliveryOptions(data);
+            } catch {
+                console.error('Error fetching delivery options');
+            } finally {
+                setIsLoadingDeliveryOptions(false);
+            }
+        };
+
+        fetchDeliveryOptions();
+    }, [subtotalInCents, totalItemCount]);
 
     // Separate products and events
     const productItems = useMemo(() => items.filter(item => item.type === 'product'), [items]);
@@ -517,23 +567,15 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                                     Get an instant shipping quote before you place your order.
                                 </p>
 
+                                {isLoadingDeliveryOptions ? (
+                                    <div className="flex items-center justify-center py-8">
+                                        <Loader2 className="h-6 w-6 animate-spin text-[#6D182F]" />
+                                        <span className="ml-2 text-gray-600">Loading delivery options...</span>
+                                    </div>
+                                ) : (
                                 <div className="space-y-3">
-                                    <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
-                                        <input
-                                            type="radio"
-                                            name="shipping"
-                                            value="free_delivery"
-                                            checked={selectedShipping === 'free_delivery'}
-                                            onChange={(e) => setSelectedShipping(e.target.value)}
-                                            className="mt-1"
-                                        />
-                                        <div className="flex-1">
-                                            <span className="font-medium text-gray-900 block">
-                                                FREE DELIVERY in Nairobi for orders above KShs 6,000
-                                            </span>
-                                        </div>
-                                    </label>
-
+                                    {/* Store Pickup */}
+                                    {deliveryOptions.store_pickup?.available && (
                                     <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
                                         <input
                                             type="radio"
@@ -545,14 +587,22 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                                         />
                                         <div className="flex-1">
                                             <span className="font-medium text-gray-900 block">
-                                                FREE Store Pickup at KINMA, Towers 10AM - 7PM
+                                                {deliveryOptions.store_pickup.free ? 'FREE ' : ''}Store Pickup at KENRAIL Towers 10AM - 7PM
                                             </span>
                                             <span className="text-sm text-gray-600">
-                                                You may also send your own rider.
+                                                {deliveryOptions.store_pickup.description}. You may also send your own rider.
                                             </span>
+                                            {deliveryOptions.store_pickup.message && (
+                                                <span className="mt-1 block text-sm font-semibold text-green-600">
+                                                    {deliveryOptions.store_pickup.message}
+                                                </span>
+                                            )}
                                         </div>
                                     </label>
+                                    )}
 
+                                    {/* Nairobi Flat Rate */}
+                                    {deliveryOptions.nairobi?.available && (
                                     <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
                                         <input
                                             type="radio"
@@ -564,14 +614,25 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                                         />
                                         <div className="flex-1">
                                             <span className="font-medium text-gray-900 block">
-                                                KShs 300 Flat Rate Delivery Charge
+                                                {deliveryOptions.nairobi.free ? 'FREE Delivery' : deliveryOptions.nairobi.formatted_fee} - {deliveryOptions.nairobi.name}
                                             </span>
                                             <span className="text-sm text-gray-600">
-                                                For orders below KShs 6,000 in Woodbrook, Nairobi CBD, Kileleshwa, Lavington, Karen, Funlands, Kilimani Rd, Githurai, Roysambu, Upper Hill, City Stadium, KNH, South B, Ngara, Industrial Area, Thika Rd. For other locations, Call/WhatsApp 0700000000
+                                                {deliveryOptions.nairobi.description}
+                                                {deliveryOptions.nairobi.free_threshold_formatted && !deliveryOptions.nairobi.free && (
+                                                    <> (Free for orders above {deliveryOptions.nairobi.free_threshold_formatted})</>
+                                                )}
                                             </span>
+                                            {deliveryOptions.nairobi.message && (
+                                                <span className="mt-1 block text-sm font-semibold text-green-600">
+                                                    {deliveryOptions.nairobi.message}
+                                                </span>
+                                            )}
                                         </div>
                                     </label>
+                                    )}
 
+                                    {/* Countrywide */}
+                                    {deliveryOptions.countrywide?.available && (
                                     <label className="flex items-start gap-3 p-3 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50">
                                         <input
                                             type="radio"
@@ -583,14 +644,24 @@ export default function Cart({ cart, topRatedProducts }: CartProps) {
                                         />
                                         <div className="flex-1">
                                             <span className="font-medium text-gray-900 block">
-                                                We deliver countrywide in Kenya
+                                                {deliveryOptions.countrywide.formatted_fee} - {deliveryOptions.countrywide.name}
                                             </span>
                                             <span className="text-sm text-gray-600">
-                                                For delivery rates outside of Nairobi, please Call/WhatsApp 0700000000 so we can give you the exact rates based on your location. KShs 900.00
+                                                {deliveryOptions.countrywide.description}
+                                                {deliveryOptions.countrywide.bottle_limit && (
+                                                    <> (Max {deliveryOptions.countrywide.bottle_limit} bottles)</>
+                                                )}
                                             </span>
+                                            {deliveryOptions.countrywide.message && (
+                                                <span className="mt-1 block text-sm font-semibold text-blue-600">
+                                                    {deliveryOptions.countrywide.message}
+                                                </span>
+                                            )}
                                         </div>
                                     </label>
+                                    )}
                                 </div>
+                                )}
 
                                 <p className="text-sm text-gray-600 mt-4">
                                     Shipping options will be updated during checkout.
