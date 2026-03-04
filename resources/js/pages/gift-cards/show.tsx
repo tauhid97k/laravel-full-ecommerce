@@ -1,11 +1,10 @@
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import PublicLayout from '@/layouts/public-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { type GiftCardProduct } from '@/types/models';
-import { type SharedData } from '@/types';
 import { useState } from 'react';
 import { Gift, Heart, Check, Loader2, Mail, User, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -36,7 +35,6 @@ interface Props {
 }
 
 export default function GiftCardShow({ giftCardProduct, availableAmounts, seo }: Props) {
-    const { auth } = usePage<SharedData>().props;
     const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
     const [isGift, setIsGift] = useState(false);
     const [recipientEmail, setRecipientEmail] = useState('');
@@ -61,12 +59,6 @@ export default function GiftCardShow({ giftCardProduct, availableAmounts, seo }:
     const handlePurchase = async () => {
         if (!selectedAmount || !selectedProduct) {
             toast.error('Please select an amount');
-            return;
-        }
-
-        if (!auth?.user) {
-            toast.error('Please login to purchase gift cards');
-            router.visit('/login');
             return;
         }
 
