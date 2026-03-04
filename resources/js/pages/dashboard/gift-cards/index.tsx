@@ -112,18 +112,6 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
         );
     };
 
-    const handleUsageFilter = (value: string) => {
-        router.get(
-            '/management/gift-cards',
-            {
-                search: filters.search || undefined,
-                status: filters.status || undefined,
-                usage: value === 'all' ? undefined : value,
-            },
-            { preserveState: true, preserveScroll: true, replace: true }
-        );
-    };
-
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Gift Cards" />

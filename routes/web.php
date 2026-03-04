@@ -651,7 +651,7 @@ Route::get('blogs/{blog:slug}', [BlogController::class, 'show'])->name('blogs.sh
 // Gift Card Routes (public)
 Route::get('gifting', [\App\Http\Controllers\GiftCardController::class, 'index'])->name('gift-cards.index');
 Route::get('gifting/{giftCardProduct:slug}', [\App\Http\Controllers\GiftCardController::class, 'show'])->name('gift-cards.show');
-Route::post('gifting/purchase', [\App\Http\Controllers\GiftCardController::class, 'purchase'])->name('gift-cards.purchase')->middleware('auth');
+Route::post('gifting/purchase', [\App\Http\Controllers\GiftCardController::class, 'purchase'])->name('gift-cards.purchase');
 Route::delete('gifting/cart/{index}', [\App\Http\Controllers\GiftCardController::class, 'removeFromCart'])->name('gift-cards.cart.remove');
 Route::get('claim-gift', [\App\Http\Controllers\GiftCardController::class, 'claim'])->name('gift-cards.claim');
 Route::post('claim-gift', [\App\Http\Controllers\GiftCardController::class, 'processClaim'])->name('gift-cards.claim.process')->middleware('auth');
