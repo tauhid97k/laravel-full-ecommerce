@@ -57,11 +57,10 @@ export function AgeVerification() {
                         </div>
                     </div>
                     <h2 className="mb-2 text-2xl font-bold text-foreground">
-                        Access Denied
+                        Sorry!
                     </h2>
                     <p className="mb-6 text-muted-foreground">
-                        You must be of legal drinking age to access this website.
-                        Please come back when you are old enough.
+                        You are not old enough to view the site ...
                     </p>
                     <Button
                         variant="outline"
