@@ -38,8 +38,8 @@ class NewEventBooking extends Notification implements ShouldQueue
         $this->booking->load('event');
         $event = $this->booking->event;
         $guestName = $this->booking->first_name . ' ' . $this->booking->last_name;
-        $eventDate = $event->start_date?->format('M j, Y') ?? 'TBA';
-        
+        $eventDate = $event->event_date?->format('M j, Y') ?? 'TBA';
+
         return (new MailMessage)
             ->subject("New Event Booking - #{$this->booking->booking_number}")
             ->greeting('New Event Booking Received!')
@@ -67,7 +67,7 @@ class NewEventBooking extends Notification implements ShouldQueue
     {
         $this->booking->load('event');
         $guestName = $this->booking->first_name . ' ' . $this->booking->last_name;
-        
+
         return [
             'type' => 'new_event_booking',
             'title' => 'New Event Booking',

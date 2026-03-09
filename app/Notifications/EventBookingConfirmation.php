@@ -36,9 +36,9 @@ class EventBookingConfirmation extends Notification implements ShouldQueue
     {
         $this->booking->load('event');
         $event = $this->booking->event;
-        $eventDate = $event->start_date?->format('M j, Y') ?? 'TBA';
+        $eventDate = $event->event_date?->format('M j, Y') ?? 'TBA';
         $eventTime = $event->start_time ?? 'TBA';
-        
+
         return (new MailMessage)
             ->subject("Event Booking Confirmation - #{$this->booking->booking_number}")
             ->greeting('Your Event Booking is Confirmed!')
@@ -62,7 +62,7 @@ class EventBookingConfirmation extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         $this->booking->load('event');
-        
+
         return [
             'type' => 'event_booking_confirmation',
             'title' => 'Event Booking Confirmed',
