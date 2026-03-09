@@ -88,7 +88,7 @@ class RolesPermissionsSeeder extends Seeder
         // Create Super Admin
         $super = User::create([
             'name' => 'Super Admin',
-            'email' => 'super@example.com',
+            'email' => 'tech@waywise.pro',
             'password' => Hash::make("admin12345"),
         ]);
         $super->assignRole(RoleEnum::SUPER->value);
