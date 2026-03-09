@@ -1,5 +1,7 @@
 import '../css/app.css';
 
+import { AgeVerification } from '@/components/age-verification';
+import { CookieConsent } from '@/components/cookie-consent';
 import { Toaster } from '@/components/ui/sonner';
 import { createInertiaApp } from '@inertiajs/react';
 import { configureEcho } from '@laravel/echo-react';
@@ -72,7 +74,9 @@ createInertiaApp({
 
         root.render(
             <StrictMode>
+                <AgeVerification />
                 <App {...props} />
+                <CookieConsent />
                 <Toaster />
             </StrictMode>,
         );
