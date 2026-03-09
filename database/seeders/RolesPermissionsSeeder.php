@@ -96,8 +96,8 @@ class RolesPermissionsSeeder extends Seeder
         // Create Admin
         $admin = User::create([
             'name' => 'Admin',
-            'email' => 'admin@example.com',
-            'password' => Hash::make("admin12345"),
+            'email' => 'tech@waywise.pro',
+            'password' => Hash::make("tech@1234"),
         ]);
         $admin->assignRole(RoleEnum::ADMIN->value);
 
