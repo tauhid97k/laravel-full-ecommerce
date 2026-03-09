@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Events\PaymentCompleted;
 use App\Models\Order;
 use App\Models\Transaction;
+use App\Models\User;
+use App\Notifications\NewOrderPlaced;
+use App\Notifications\OrderConfirmation;
 use App\Services\MpesaService;
 use App\Enums\PaymentStatus;
 use App\Enums\TransactionStatus;
@@ -94,6 +97,18 @@ class MpesaController extends Controller
                         'transaction_id' => $transaction->id,
                         'receipt' => $result['receipt_number'],
                     ]);
+
+                    // Send notifications after successful payment
+                    $order->load('items');
+                    if ($order->user) {
+                        $order->user->notify(new OrderConfirmation($order));
+                    }
+
+                    // Notify admins about new order
+                    $admins = User::role(['ADMIN', 'SUPER'])->get();
+                    foreach ($admins as $admin) {
+                        $admin->notify(new NewOrderPlaced($order));
+                    }
 
                     // Broadcast payment completion event via Echo
                     broadcast(new PaymentCompleted(

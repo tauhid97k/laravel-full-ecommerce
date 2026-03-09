@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Transaction;
+use App\Models\User;
+use App\Notifications\NewOrderPlaced;
+use App\Notifications\OrderConfirmation;
 use App\Services\PesapalService;
 use App\Enums\PaymentStatus;
 use App\Enums\TransactionStatus;
@@ -88,6 +91,18 @@ class PesapalController extends Controller
                 ]);
 
                 DB::commit();
+
+                // Send notifications after successful payment
+                $order->load('items');
+                if ($order->user) {
+                    $order->user->notify(new OrderConfirmation($order));
+                }
+
+                // Notify admins about new order
+                $admins = User::role(['ADMIN', 'SUPER'])->get();
+                foreach ($admins as $admin) {
+                    $admin->notify(new NewOrderPlaced($order));
+                }
 
                 return redirect()->route('user.orders.show', $order)
                     ->with('success', 'Payment completed successfully!');
@@ -190,6 +205,18 @@ class PesapalController extends Controller
                 ]);
 
                 DB::commit();
+
+                // Send notifications after successful payment
+                $order->load('items');
+                if ($order->user) {
+                    $order->user->notify(new OrderConfirmation($order));
+                }
+
+                // Notify admins about new order
+                $admins = User::role(['ADMIN', 'SUPER'])->get();
+                foreach ($admins as $admin) {
+                    $admin->notify(new NewOrderPlaced($order));
+                }
 
                 Log::info('Pesapal IPN: Payment completed', [
                     'order_id' => $order->id,

@@ -18,6 +18,7 @@ use App\Models\OrderDiscount;
 use App\Models\GiftCard;
 use App\Models\GiftCardTransaction;
 use App\Models\HomepageOffer;
+use App\Notifications\NewGiftCardPurchased;
 use App\Notifications\NewOrderPlaced;
 use App\Notifications\OrderConfirmation;
 use App\Notifications\OrderStatusUpdated;
@@ -730,6 +731,12 @@ class OrderController extends Controller
 
                         // Send purchase confirmation email to the purchaser
                         Mail::to($user->email)->send(new GiftCardPurchaseMail($giftCard));
+
+                        // Notify admins about new gift card purchase
+                        $admins = User::role(['ADMIN', 'SUPER'])->get();
+                        foreach ($admins as $admin) {
+                            $admin->notify(new NewGiftCardPurchased($giftCard));
+                        }
                     }
                 }
 
@@ -938,7 +945,15 @@ class OrderController extends Controller
             DB::commit();
 
             $order->load('items');
+
+            // Send order confirmation to customer
             $user->notify(new OrderConfirmation($order));
+
+            // Notify admins about new order
+            $admins = User::role(['ADMIN', 'SUPER'])->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new NewOrderPlaced($order));
+            }
 
             Log::info('Checkout successful', [
                 'order_number' => $order->order_number,

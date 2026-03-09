@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\EventBooking\StoreEventBookingRequest;
 use App\Models\Event;
 use App\Models\EventBooking;
+use App\Models\User;
+use App\Notifications\EventBookingConfirmation;
+use App\Notifications\NewEventBooking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +63,18 @@ class EventBookingController extends Controller
             $event->increment('bookings_count');
 
             DB::commit();
+
+            // Notify admins about new event booking
+            $admins = User::role(['ADMIN', 'SUPER'])->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new NewEventBooking($booking));
+            }
+
+            // Send confirmation to user if logged in
+            $user = Auth::user();
+            if ($user) {
+                $user->notify(new EventBookingConfirmation($booking));
+            }
 
             // Store booking in session for checkout
             session(['pending_event_booking' => $booking->id]);

@@ -7,6 +7,7 @@ use App\Mail\ReservationConfirmation as ReservationConfirmationMail;
 use App\Models\ReservationSetting;
 use App\Models\TableReservation;
 use App\Models\User;
+use App\Notifications\NewReservationPlaced;
 use App\Notifications\ReservationConfirmation;
 use App\Services\ReservationService;
 use Illuminate\Http\RedirectResponse;
@@ -97,10 +98,10 @@ class TableReservationController extends Controller
             Mail::to($reservation->email)->send(new ReservationConfirmationMail($reservation));
         }
 
-        // Also notify admin about new reservation
+        // Also notify admin about new reservation (always sends email)
         $admins = User::role(['ADMIN', 'SUPER'])->get();
         foreach ($admins as $admin) {
-            $admin->notify(new ReservationConfirmation($reservation));
+            $admin->notify(new NewReservationPlaced($reservation));
         }
 
         return back()->with('success', 'Your reservation has been confirmed! We look forward to seeing you.');
