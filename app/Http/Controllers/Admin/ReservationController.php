@@ -7,6 +7,7 @@ use App\Models\ReservationBlockedDate;
 use App\Models\ReservationSetting;
 use App\Models\ReservationTable;
 use App\Models\TableReservation;
+use App\Notifications\ReservationStatusUpdated;
 use App\Services\ReservationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,12 +106,17 @@ class ReservationController extends Controller
             return back()->with('error', 'This reservation cannot be modified.');
         }
 
+        $previousStatus = $reservation->status;
+
         // Auto-assign table if not already assigned
         if (!$reservation->reservation_table_id) {
             $this->reservationService->assignTable($reservation);
         }
 
         $reservation->confirm();
+
+        // Notify customer about confirmation
+        $this->notifyCustomer($reservation, $previousStatus);
 
         return back()->with('success', 'Reservation confirmed successfully.');
     }
@@ -124,7 +130,12 @@ class ReservationController extends Controller
             return back()->with('error', 'This reservation cannot be modified.');
         }
 
+        $previousStatus = $reservation->status;
+
         $reservation->cancel($request->reason);
+
+        // Notify customer about cancellation
+        $this->notifyCustomer($reservation, $previousStatus);
 
         return back()->with('success', 'Reservation cancelled.');
     }
@@ -134,7 +145,12 @@ class ReservationController extends Controller
      */
     public function complete(TableReservation $reservation): RedirectResponse
     {
+        $previousStatus = $reservation->status;
+
         $reservation->complete();
+
+        // Notify customer about completion
+        $this->notifyCustomer($reservation, $previousStatus);
 
         return back()->with('success', 'Reservation marked as completed.');
     }
@@ -144,7 +160,12 @@ class ReservationController extends Controller
      */
     public function noShow(TableReservation $reservation): RedirectResponse
     {
+        $previousStatus = $reservation->status;
+
         $reservation->markNoShow();
+
+        // Notify customer about no-show status
+        $this->notifyCustomer($reservation, $previousStatus);
 
         return back()->with('success', 'Reservation marked as no-show.');
     }
@@ -248,5 +269,21 @@ class ReservationController extends Controller
             'guestOptions' => $this->reservationService->getGuestOptions(),
             'occasionOptions' => $this->reservationService->getOccasionOptions(),
         ]);
+    }
+
+    /**
+     * Notify customer about reservation status update
+     */
+    private function notifyCustomer(TableReservation $reservation, string $previousStatus): void
+    {
+        // Notify logged-in user if they have an account
+        if ($reservation->user) {
+            $reservation->user->notify(new ReservationStatusUpdated($reservation, $previousStatus));
+        } else {
+            // For guest reservations, send email directly
+            \Illuminate\Support\Facades\Mail::to($reservation->email)->send(
+                new \App\Mail\ReservationStatusUpdateMail($reservation, $previousStatus)
+            );
+        }
     }
 }

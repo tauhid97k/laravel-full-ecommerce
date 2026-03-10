@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Notifications\NewReviewReceived;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,12 +60,17 @@ class ProductReviewController extends Controller
         }
 
         // Create new review
-        ProductReview::create([
+        $review = ProductReview::create([
             'product_id' => $product->id,
             'user_id' => Auth::id(),
             'rating' => $validated['rating'],
             'review' => $validated['review'] ?? null,
         ]);
+
+        // Notify product owner about new review
+        if ($product->user) {
+            $product->user->notify(new NewReviewReceived($review));
+        }
 
         return response()->json([
             'success' => true,

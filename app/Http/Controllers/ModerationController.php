@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ModerationSetting;
 use App\Models\Product;
+use App\Notifications\ContentApproved;
+use App\Notifications\ContentRejected;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -70,6 +72,11 @@ class ModerationController extends Controller
             'moderated_by' => $request->user()->id,
         ]);
 
+        // Notify the product owner
+        if ($product->user) {
+            $product->user->notify(new ContentApproved($product));
+        }
+
         return back()->with('success', 'Product approved and published successfully.');
     }
 
@@ -78,11 +85,20 @@ class ModerationController extends Controller
      */
     public function rejectProduct(Request $request, Product $product): RedirectResponse
     {
+        $validated = $request->validate([
+            'reason' => 'nullable|string|max:500',
+        ]);
+
         $product->update([
             'moderation_status' => 'rejected',
             'moderated_at' => now(),
             'moderated_by' => $request->user()->id,
         ]);
+
+        // Notify the product owner
+        if ($product->user) {
+            $product->user->notify(new ContentRejected($product, $validated['reason'] ?? null));
+        }
 
         return back()->with('success', 'Product rejected.');
     }
