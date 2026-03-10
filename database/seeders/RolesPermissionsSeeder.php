@@ -68,10 +68,10 @@ class RolesPermissionsSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            Permission::create([
-                'name' => $permission['name'],
-                'group' => $permission['group'],
-            ]);
+            Permission::firstOrCreate(
+                ['name' => $permission['name']],
+                ['group' => $permission['group']]
+            );
         }
 
         // Create Roles
@@ -82,31 +82,37 @@ class RolesPermissionsSeeder extends Seeder
         ];
 
         foreach ($roles as $role) {
-            Role::create($role);
+            Role::firstOrCreate(['name' => $role['name']]);
         }
 
         // Create Super Admin
-        $super = User::create([
-            'name' => 'Super Admin',
-            'email' => 'tech@waywise.pro',
-            'password' => Hash::make("admin12345"),
-        ]);
+        $super = User::firstOrCreate(
+            ['email' => 'tech@waywise.pro'],
+            [
+                'name' => 'Super Admin',
+                'password' => Hash::make('admin12345'),
+            ]
+        );
         $super->assignRole(RoleEnum::SUPER->value);
 
         // Create Admin
-        $admin = User::create([
-            'name' => 'Admin',
-            'email' => 'tech@waywise.pro',
-            'password' => Hash::make("tech@1234"),
-        ]);
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@waywise.pro'],
+            [
+                'name' => 'Admin',
+                'password' => Hash::make('tech@1234'),
+            ]
+        );
         $admin->assignRole(RoleEnum::ADMIN->value);
 
         // Create User
-        $user = User::create([
-            'name' => 'User',
-            'email' => 'user@example.com',
-            'password' => Hash::make("user12345"),
-        ]);
+        $user = User::firstOrCreate(
+            ['email' => 'user@example.com'],
+            [
+                'name' => 'User',
+                'password' => Hash::make('user12345'),
+            ]
+        );
         $user->assignRole(RoleEnum::USER->value);
     }
 }
