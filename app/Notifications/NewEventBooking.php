@@ -4,12 +4,12 @@ namespace App\Notifications;
 
 use App\Models\EventBooking;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+// use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class NewEventBooking extends Notification implements ShouldQueue
+class NewEventBooking extends Notification
 {
     use Queueable;
 

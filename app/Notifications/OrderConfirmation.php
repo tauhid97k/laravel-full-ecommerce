@@ -6,12 +6,12 @@ use App\Models\Order;
 use App\Models\NotificationSetting;
 use App\Services\NotificationService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+// use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class OrderConfirmation extends Notification implements ShouldQueue
+class OrderConfirmation extends Notification
 {
     use Queueable;
 
@@ -27,7 +27,7 @@ class OrderConfirmation extends Notification implements ShouldQueue
     public function via(object $notifiable): array
     {
         $channels = ['database'];
-        
+
         // Check user's notification preferences
         $setting = $notifiable->notificationSettings()
             ->where('notification_type', 'order_confirmation')
@@ -35,7 +35,7 @@ class OrderConfirmation extends Notification implements ShouldQueue
 
         if ($setting && $setting->is_enabled) {
             $userChannels = $setting->channels ?? ['database'];
-            
+
             if (in_array('mail', $userChannels)) {
                 $channels[] = 'mail';
             }
@@ -56,7 +56,7 @@ class OrderConfirmation extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $this->order->load('items');
-        
+
         return (new MailMessage)
             ->subject("Order Confirmation - #{$this->order->order_number}")
             ->markdown('emails.orders.confirmation', [

@@ -4,12 +4,12 @@ namespace App\Notifications;
 
 use App\Models\Order;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+// use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class OrderStatusUpdated extends Notification implements ShouldQueue
+class OrderStatusUpdated extends Notification
 {
     use Queueable;
 
@@ -26,7 +26,7 @@ class OrderStatusUpdated extends Notification implements ShouldQueue
     public function via(object $notifiable): array
     {
         $channels = ['database'];
-        
+
         // Check user's notification preferences
         $setting = $notifiable->notificationSettings()
             ->where('notification_type', 'order_status')
@@ -34,7 +34,7 @@ class OrderStatusUpdated extends Notification implements ShouldQueue
 
         if ($setting && $setting->is_enabled) {
             $userChannels = $setting->channels ?? ['database'];
-            
+
             if (in_array('mail', $userChannels)) {
                 $channels[] = 'mail';
             }

@@ -4,12 +4,12 @@ namespace App\Notifications;
 
 use App\Models\ProductReview;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+// use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class NewReviewReceived extends Notification implements ShouldQueue
+class NewReviewReceived extends Notification
 {
     use Queueable;
 
@@ -33,7 +33,7 @@ class NewReviewReceived extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $productName = $this->review->product?->name ?? 'your product';
-        
+
         return (new MailMessage)
             ->subject("New Review for {$productName}")
             ->line("Your product \"{$productName}\" received a {$this->review->rating}-star review.")
@@ -50,7 +50,7 @@ class NewReviewReceived extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         $productName = $this->review->product?->name ?? 'Unknown Product';
-        
+
         return [
             'type' => 'new_review',
             'title' => 'New Product Review',

@@ -4,12 +4,12 @@ namespace App\Notifications;
 
 use App\Models\GiftCard;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+// use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class NewGiftCardPurchased extends Notification implements ShouldQueue
+class NewGiftCardPurchased extends Notification
 {
     use Queueable;
 
@@ -38,7 +38,7 @@ class NewGiftCardPurchased extends Notification implements ShouldQueue
         $purchaserName = $this->giftCard->purchaser?->name ?? 'Guest';
         $amount = number_format($this->giftCard->original_amount) . ' ' . $this->giftCard->currency;
         $type = $this->giftCard->is_gift ? 'Gift Card (Gift)' : 'Gift Card (Self-use)';
-        
+
         $mail = (new MailMessage)
             ->subject("New Gift Card Purchased - {$amount}")
             ->greeting('New Gift Card Purchase!')
@@ -47,11 +47,11 @@ class NewGiftCardPurchased extends Notification implements ShouldQueue
             ->line("**Amount:** {$amount}")
             ->line("**Type:** {$type}")
             ->line("**Purchased By:** {$purchaserName}");
-        
+
         if ($this->giftCard->is_gift && $this->giftCard->recipient_email) {
             $mail->line("**Recipient Email:** {$this->giftCard->recipient_email}");
         }
-        
+
         return $mail
             ->action('View Gift Card', url("/management/gift-cards/{$this->giftCard->id}"))
             ->line('Please review this gift card purchase.');
@@ -66,7 +66,7 @@ class NewGiftCardPurchased extends Notification implements ShouldQueue
     {
         $purchaserName = $this->giftCard->purchaser?->name ?? 'Guest';
         $amount = number_format($this->giftCard->original_amount) . ' ' . $this->giftCard->currency;
-        
+
         return [
             'type' => 'new_gift_card_purchase',
             'title' => 'New Gift Card Purchased',

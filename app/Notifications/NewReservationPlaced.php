@@ -4,12 +4,12 @@ namespace App\Notifications;
 
 use App\Models\TableReservation;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+// use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class NewReservationPlaced extends Notification implements ShouldQueue
+class NewReservationPlaced extends Notification
 {
     use Queueable;
 
@@ -36,7 +36,7 @@ class NewReservationPlaced extends Notification implements ShouldQueue
         $guestName = $this->reservation->first_name . ' ' . $this->reservation->last_name;
         $date = $this->reservation->reservation_date->format('M j, Y');
         $time = $this->reservation->formatted_time_slot ?? $this->reservation->slot_start_time;
-        
+
         return (new MailMessage)
             ->subject("New Reservation - #{$this->reservation->reservation_number}")
             ->greeting('New Table Reservation!')
@@ -62,7 +62,7 @@ class NewReservationPlaced extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         $guestName = $this->reservation->first_name . ' ' . $this->reservation->last_name;
-        
+
         return [
             'type' => 'new_reservation',
             'title' => 'New Reservation',

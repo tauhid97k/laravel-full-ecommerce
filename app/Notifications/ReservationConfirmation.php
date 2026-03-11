@@ -4,12 +4,12 @@ namespace App\Notifications;
 
 use App\Models\TableReservation;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+// use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ReservationConfirmation extends Notification implements ShouldQueue
+class ReservationConfirmation extends Notification
 {
     use Queueable;
 
@@ -25,7 +25,7 @@ class ReservationConfirmation extends Notification implements ShouldQueue
     public function via(object $notifiable): array
     {
         $channels = ['database'];
-        
+
         // Check user's notification preferences
         $setting = $notifiable->notificationSettings()
             ->where('notification_type', 'reservation_confirmation')
@@ -33,7 +33,7 @@ class ReservationConfirmation extends Notification implements ShouldQueue
 
         if ($setting && $setting->is_enabled) {
             $userChannels = $setting->channels ?? ['database'];
-            
+
             if (in_array('mail', $userChannels)) {
                 $channels[] = 'mail';
             }
@@ -54,7 +54,7 @@ class ReservationConfirmation extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $status = $this->reservation->status === 'confirmed' ? 'Confirmed' : 'Received';
-        
+
         return (new MailMessage)
             ->subject("Reservation {$status} - #{$this->reservation->reservation_number}")
             ->markdown('emails.reservations.confirmation', [
@@ -70,7 +70,7 @@ class ReservationConfirmation extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         $status = $this->reservation->status === 'confirmed' ? 'confirmed' : 'received';
-        
+
         return [
             'type' => 'reservation_confirmation',
             'title' => 'Reservation ' . ucfirst($status),
