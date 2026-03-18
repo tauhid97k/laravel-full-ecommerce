@@ -26,12 +26,6 @@ interface SearchSuggestion {
     image: string | null;
 }
 
-interface FeaturedCategory {
-    id: number;
-    name: string;
-    slug: string;
-}
-
 interface PublicHeaderProps {
     onCartClick?: () => void;
 }
@@ -39,7 +33,6 @@ interface PublicHeaderProps {
 export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [cartCount, setCartCount] = useState(0);
     const [isSticky, setIsSticky] = useState(false);
-    const [featuredCategories, setFeaturedCategories] = useState<FeaturedCategory[]>([]);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
@@ -130,13 +123,6 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
         };
     }, []);
 
-    useEffect(() => {
-        // Fetch featured categories
-        fetch('/api/featured-categories')
-            .then(res => res.json())
-            .then(data => setFeaturedCategories(data || []))
-            .catch(() => {});
-    }, []);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -529,26 +515,54 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                             >
                                 Shop
                             </Link>
-
-                            {featuredCategories.length > 0 && (
-                                featuredCategories.map((category) => (
-                                    <Link
-                                        key={category.id}
-                                        href={`/shop?category=${category.id}`}
-                                        className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                        onClick={() => setMobileMenuOpen(false)}
-                                    >
-                                        {category.name}
-                                    </Link>
-                                ))
-                            )}
-
                             <Link
-                                href="/about"
+                                href="/wines"
                                 className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
                                 onClick={() => setMobileMenuOpen(false)}
                             >
-                                About
+                                Wine
+                            </Link>
+                            <Link
+                                href="/wine-lounge"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Wine Lounge
+                            </Link>
+                            <Link
+                                href="/spirits-beers"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Spirits & Beers
+                            </Link>
+                            <Link
+                                href="/mixers"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Mixers
+                            </Link>
+                            <Link
+                                href="/gifting"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Gifting
+                            </Link>
+                            <Link
+                                href="/tastings"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Tastings
+                            </Link>
+                            <Link
+                                href="/exclusive-offers"
+                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Exclusive Offers
                             </Link>
                             <Link
                                 href="/events"
