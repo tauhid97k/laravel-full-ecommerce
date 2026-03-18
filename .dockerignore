@@ -1,0 +1,59 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Node
+node_modules
+npm-debug.log
+yarn-error.log
+
+# PHP
+vendor
+
+# Build artifacts
+public/build
+public/hot
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Tests
+/tests
+phpunit.xml
+.phpunit.result.cache
+
+# Docs
+README.md
+CHANGELOG.md
+docs
+
+# CI
+.github
+.gitlab-ci.yml
+
+# Logs
+*.log
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+!storage/logs/.gitignore
+!storage/framework/cache/.gitignore
+!storage/framework/sessions/.gitignore
+!storage/framework/views/.gitignore
+
+# Nixpacks (deprecated)
+nixpacks.toml
+
+# OS
+.DS_Store
+Thumbs.db
