@@ -391,7 +391,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                         </div>
 
                         {/* Specification */}
-                        <div className="border-t pt-6">
+                        {/* <div className="border-t pt-6">
                             <h3 className="font-semibold text-gray-900 mb-4">Specification</h3>
                             <div className="space-y-2 text-sm">
                                 <div className="flex">
@@ -428,7 +428,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                     </div>
                                 )}
                             </div>
-                        </div>
+                        </div> */}
 
                         {/* Description */}
                         <div className="border-t pt-6">
