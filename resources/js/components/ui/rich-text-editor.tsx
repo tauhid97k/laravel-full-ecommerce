@@ -36,6 +36,9 @@ import {
     Heading1,
     Heading2,
     Heading3,
+    Heading4,
+    Heading5,
+    Heading6,
     Highlighter,
     ImageIcon,
     ImagePlus,
@@ -111,7 +114,7 @@ async function deleteImageFromServer(src: string): Promise<{ success: boolean; e
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ImageNodeView = ({ node, selected }: any) => {
     const align = node.attrs.align || 'left';
-    
+
     return (
         <NodeViewWrapper
             className={cn(
@@ -230,7 +233,7 @@ export function RichTextEditor({
         extensions: [
             StarterKit.configure({
                 heading: {
-                    levels: [1, 2, 3],
+                    levels: [1, 2, 3, 4, 5, 6],
                 },
             }),
             Underline,
@@ -300,18 +303,18 @@ export function RichTextEditor({
             if (isImageActive && editorRef.current) {
                 const positionMenu = () => {
                     if (!editorRef.current) return;
-                    
+
                     const { view } = editor;
                     const { from } = view.state.selection;
                     const node = view.domAtPos(from);
-                    const imageElement = node.node.nodeType === 1 
+                    const imageElement = node.node.nodeType === 1
                         ? (node.node as HTMLElement).querySelector('img')
                         : (node.node.parentElement as HTMLElement)?.querySelector('img');
 
                     if (imageElement) {
                         const editorRect = editorRef.current.getBoundingClientRect();
                         const imageRect = imageElement.getBoundingClientRect();
-                        
+
                         setMenuPosition({
                             top: imageRect.top - editorRect.top - 50,
                             left: imageRect.left - editorRect.left + (imageRect.width / 2),
@@ -323,7 +326,7 @@ export function RichTextEditor({
                 const { view } = editor;
                 const { from } = view.state.selection;
                 const node = view.domAtPos(from);
-                const imageElement = node.node.nodeType === 1 
+                const imageElement = node.node.nodeType === 1
                     ? (node.node as HTMLElement).querySelector('img')
                     : (node.node.parentElement as HTMLElement)?.querySelector('img');
 
@@ -521,9 +524,18 @@ export function RichTextEditor({
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 gap-1 px-2"
+                                className={cn(
+                                    'h-8 gap-1 px-2',
+                                    (editor.isActive('heading') || editor.isActive('paragraph')) && 'bg-accent'
+                                )}
                             >
-                                <Pilcrow className="size-4" />
+                                {editor.isActive('heading', { level: 1 }) && <Heading1 className="size-4" />}
+                                {editor.isActive('heading', { level: 2 }) && <Heading2 className="size-4" />}
+                                {editor.isActive('heading', { level: 3 }) && <Heading3 className="size-4" />}
+                                {editor.isActive('heading', { level: 4 }) && <Heading4 className="size-4" />}
+                                {editor.isActive('heading', { level: 5 }) && <Heading5 className="size-4" />}
+                                {editor.isActive('heading', { level: 6 }) && <Heading6 className="size-4" />}
+                                {!editor.isActive('heading') && <Pilcrow className="size-4" />}
                                 <span className="text-xs">Format</span>
                             </Button>
                         </DropdownMenuTrigger>
@@ -532,6 +544,7 @@ export function RichTextEditor({
                                 onClick={() =>
                                     editor.chain().focus().setParagraph().run()
                                 }
+                                className={cn(editor.isActive('paragraph') && 'bg-accent')}
                             >
                                 <Pilcrow className="mr-2 size-4" />
                                 Paragraph
@@ -544,6 +557,7 @@ export function RichTextEditor({
                                         .toggleHeading({ level: 1 })
                                         .run()
                                 }
+                                className={cn(editor.isActive('heading', { level: 1 }) && 'bg-accent')}
                             >
                                 <Heading1 className="mr-2 size-4" />
                                 Heading 1
@@ -556,6 +570,7 @@ export function RichTextEditor({
                                         .toggleHeading({ level: 2 })
                                         .run()
                                 }
+                                className={cn(editor.isActive('heading', { level: 2 }) && 'bg-accent')}
                             >
                                 <Heading2 className="mr-2 size-4" />
                                 Heading 2
@@ -568,9 +583,49 @@ export function RichTextEditor({
                                         .toggleHeading({ level: 3 })
                                         .run()
                                 }
+                                className={cn(editor.isActive('heading', { level: 3 }) && 'bg-accent')}
                             >
                                 <Heading3 className="mr-2 size-4" />
                                 Heading 3
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .toggleHeading({ level: 4 })
+                                        .run()
+                                }
+                                className={cn(editor.isActive('heading', { level: 4 }) && 'bg-accent')}
+                            >
+                                <Heading4 className="mr-2 size-4" />
+                                Heading 4
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .toggleHeading({ level: 5 })
+                                        .run()
+                                }
+                                className={cn(editor.isActive('heading', { level: 5 }) && 'bg-accent')}
+                            >
+                                <Heading5 className="mr-2 size-4" />
+                                Heading 5
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .toggleHeading({ level: 6 })
+                                        .run()
+                                }
+                                className={cn(editor.isActive('heading', { level: 6 }) && 'bg-accent')}
+                            >
+                                <Heading6 className="mr-2 size-4" />
+                                Heading 6
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -854,7 +909,7 @@ export function RichTextEditor({
                                         setIsDeletingImage(true);
                                         const src = imageNode.attrs.src as string;
                                         const result = await deleteImageFromServer(src);
-                                        
+
                                         if (result.success) {
                                             toast.success('Image deleted successfully');
                                             editor.chain().focus().deleteSelection().run();
