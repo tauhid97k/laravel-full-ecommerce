@@ -22,8 +22,8 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Roles', href: '/dashboard/roles' },
-    { title: 'Create', href: '/dashboard/roles/create' },
+    { title: 'Roles', href: '/management/roles' },
+    { title: 'Create', href: '/management/roles/create' },
 ];
 
 export default function RoleCreate({ permissions }: Props) {
@@ -34,7 +34,7 @@ export default function RoleCreate({ permissions }: Props) {
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
-        post('/dashboard/roles');
+        post('/management/roles');
     };
 
     const handlePermissionToggle = (permissionName: string) => {
@@ -88,7 +88,7 @@ export default function RoleCreate({ permissions }: Props) {
                 {/* Header */}
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/roles">
+                        <Link href="/management/roles">
                             <ArrowLeft />
                         </Link>
                     </Button>
@@ -194,7 +194,7 @@ export default function RoleCreate({ permissions }: Props) {
 
                     <div className="flex justify-end gap-4">
                         <Button variant="outline" asChild>
-                            <Link href="/dashboard/roles">Cancel</Link>
+                            <Link href="/management/roles">Cancel</Link>
                         </Button>
                         <Button type="submit" disabled={processing}>
                             <Save className="mr-2 size-4" />

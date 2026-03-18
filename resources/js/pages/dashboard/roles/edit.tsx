@@ -39,9 +39,9 @@ export default function RoleEdit({
 }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Roles', href: '/dashboard/roles' },
-        { title: role.name, href: `/dashboard/roles/${role.id}` },
-        { title: 'Edit', href: `/dashboard/roles/${role.id}/edit` },
+        { title: 'Roles', href: '/management/roles' },
+        { title: role.name, href: `/management/roles/${role.id}` },
+        { title: 'Edit', href: `/management/roles/${role.id}/edit` },
     ];
 
     const { data, setData, put, processing, errors } = useForm({
@@ -51,7 +51,7 @@ export default function RoleEdit({
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
-        put(`/dashboard/roles/${role.id}`);
+        put(`/management/roles/${role.id}`);
     };
 
     const handlePermissionToggle = (permissionName: string) => {
@@ -107,7 +107,7 @@ export default function RoleEdit({
                 {/* Header */}
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/roles">
+                        <Link href="/management/roles">
                             <ArrowLeft />
                         </Link>
                     </Button>
@@ -215,7 +215,7 @@ export default function RoleEdit({
                     {!isSuperRole && (
                         <div className="flex justify-end gap-4">
                             <Button variant="outline" asChild>
-                                <Link href="/dashboard/roles">Cancel</Link>
+                                <Link href="/management/roles">Cancel</Link>
                             </Button>
                             <Button type="submit" isLoading={processing}>
                                 <Save />

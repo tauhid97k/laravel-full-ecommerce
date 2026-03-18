@@ -96,10 +96,10 @@ export default function ShowProduct({ product, reviews }: Props) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Products', href: '/dashboard/products' },
+        { title: 'Products', href: '/management/products' },
         {
             title: truncateTitle(product.name),
-            href: `/dashboard/products/${product.slug}`,
+            href: `/management/products/${product.slug}`,
         },
     ];
 
@@ -161,7 +161,7 @@ export default function ShowProduct({ product, reviews }: Props) {
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/products">
+                        <Link href="/management/products">
                             <ArrowLeft />
                         </Link>
                     </Button>
@@ -171,7 +171,7 @@ export default function ShowProduct({ product, reviews }: Props) {
                         </h1>
                     </div>
                     <Button asChild>
-                        <Link href={`/dashboard/products/${product.slug}/edit`}>
+                        <Link href={`/management/products/${product.slug}/edit`}>
                             <Pencil />
                             Edit Product
                         </Link>
@@ -488,7 +488,7 @@ export default function ShowProduct({ product, reviews }: Props) {
                                             to={reviews.to}
                                             total={reviews.total}
                                             perPage={reviews.per_page}
-                                            currentPath={`/dashboard/products/${product.slug}`}
+                                            currentPath={`/management/products/${product.slug}`}
                                         />
                                     </div>
                                 )}
@@ -513,7 +513,7 @@ export default function ShowProduct({ product, reviews }: Props) {
                                     asChild
                                 >
                                     <Link
-                                        href={`/dashboard/products/${product.slug}/edit`}
+                                        href={`/management/products/${product.slug}/edit`}
                                     >
                                         <Pencil />
                                         Edit Product

@@ -39,11 +39,11 @@ export default function RolePermissions({
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Roles', href: '/dashboard/roles' },
-        { title: role.name, href: `/dashboard/roles/${role.id}` },
+        { title: 'Roles', href: '/management/roles' },
+        { title: role.name, href: `/management/roles/${role.id}` },
         {
             title: 'Permissions',
-            href: `/dashboard/roles/${role.id}/permissions`,
+            href: `/management/roles/${role.id}/permissions`,
         },
     ];
 
@@ -76,7 +76,7 @@ export default function RolePermissions({
     const handleSubmit = () => {
         setIsProcessing(true);
         router.put(
-            `/dashboard/roles/${role.id}/permissions`,
+            `/management/roles/${role.id}/permissions`,
             { permissions: selectedPermissions },
             {
                 preserveScroll: true,
@@ -112,7 +112,7 @@ export default function RolePermissions({
                 {/* Header */}
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/roles">
+                        <Link href="/management/roles">
                             <ArrowLeft />
                         </Link>
                     </Button>

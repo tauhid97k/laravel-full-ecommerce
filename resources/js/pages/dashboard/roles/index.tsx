@@ -47,7 +47,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Roles', href: '/dashboard/roles' },
+    { title: 'Roles', href: '/management/roles' },
 ];
 
 const SYSTEM_ROLES = ['SUPER', 'USER', 'AUTHOR', 'SELLER'];
@@ -59,7 +59,7 @@ export default function RolesIndex({ roles, filters }: Props) {
 
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/roles',
+            '/management/roles',
             { search: value || undefined, page: 1 },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -73,7 +73,7 @@ export default function RolesIndex({ roles, filters }: Props) {
     const handleDelete = () => {
         if (!selectedRole) return;
         setIsProcessing(true);
-        router.delete(`/dashboard/roles/${selectedRole.id}`, {
+        router.delete(`/management/roles/${selectedRole.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 toast.success('Role deleted successfully');
@@ -124,7 +124,7 @@ export default function RolesIndex({ roles, filters }: Props) {
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link
-                                href={`/dashboard/roles/${row.original.id}/permissions`}
+                                href={`/management/roles/${row.original.id}/permissions`}
                             >
                                 <Key />
                                 Permissions
@@ -133,7 +133,7 @@ export default function RolesIndex({ roles, filters }: Props) {
                         {row.original.name !== 'SUPER' && (
                             <DropdownMenuItem asChild>
                                 <Link
-                                    href={`/dashboard/roles/${row.original.id}/edit`}
+                                    href={`/management/roles/${row.original.id}/edit`}
                                 >
                                     <Edit />
                                     Edit
@@ -174,7 +174,7 @@ export default function RolesIndex({ roles, filters }: Props) {
                         </p>
                     </div>
                     <Button asChild>
-                        <Link href="/dashboard/roles/create">
+                        <Link href="/management/roles/create">
                             <Plus />
                             Add Role
                         </Link>
@@ -206,7 +206,7 @@ export default function RolesIndex({ roles, filters }: Props) {
                             to={roles.to}
                             total={roles.total}
                             perPage={roles.per_page}
-                            currentPath="/dashboard/roles"
+                            currentPath="/management/roles"
                         />
                     </CardContent>
                 </Card>

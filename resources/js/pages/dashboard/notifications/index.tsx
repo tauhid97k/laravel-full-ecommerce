@@ -60,7 +60,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Notifications', href: '/dashboard/notifications' },
+    { title: 'Notifications', href: '/management/notifications' },
 ];
 
 const notificationIcons: Record<string, React.ElementType> = {
@@ -84,7 +84,7 @@ export default function NotificationsIndex({
 
     const handleSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/notifications',
+            '/management/notifications',
             { ...filters, search: value || undefined, page: 1 },
             { preserveState: true, preserveScroll: true },
         );
@@ -92,7 +92,7 @@ export default function NotificationsIndex({
 
     const handleTypeChange = (value: string) => {
         router.get(
-            '/dashboard/notifications',
+            '/management/notifications',
             { ...filters, type: value === 'all' ? undefined : value, page: 1 },
             { preserveState: true, preserveScroll: true },
         );
@@ -100,7 +100,7 @@ export default function NotificationsIndex({
 
     const handleStatusChange = (value: string) => {
         router.get(
-            '/dashboard/notifications',
+            '/management/notifications',
             {
                 ...filters,
                 status: value === 'all' ? undefined : value,
@@ -112,7 +112,7 @@ export default function NotificationsIndex({
 
     const handleMarkAsRead = (id: string) => {
         router.post(
-            `/dashboard/notifications/${id}/read`,
+            `/management/notifications/${id}/read`,
             {},
             { preserveScroll: true, preserveState: true },
         );
@@ -120,14 +120,14 @@ export default function NotificationsIndex({
 
     const handleMarkAllAsRead = () => {
         router.post(
-            '/dashboard/notifications/read-all',
+            '/management/notifications/read-all',
             {},
             { preserveScroll: true, preserveState: true },
         );
     };
 
     const handleDelete = (id: string) => {
-        router.delete(`/dashboard/notifications/${id}`, {
+        router.delete(`/management/notifications/${id}`, {
             preserveScroll: true,
             preserveState: true,
         });
@@ -333,7 +333,7 @@ export default function NotificationsIndex({
                             to={notifications.to}
                             total={notifications.total}
                             perPage={notifications.per_page}
-                            currentPath="/dashboard/notifications"
+                            currentPath="/management/notifications"
                         />
                     </CardContent>
                 </Card>

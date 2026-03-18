@@ -56,15 +56,15 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Categories', href: '/dashboard/categories' },
+    { title: 'Categories', href: '/management/categories' },
 ];
 
 export default function CategoriesIndex({ categories, filters }: Props) {
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/categories',
-            { 
-                search: value || undefined, 
+            '/management/categories',
+            {
+                search: value || undefined,
                 status: filters.status || undefined,
                 featured: filters.featured || undefined,
             },
@@ -74,7 +74,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
 
     const handleStatusChange = (value: string) => {
         router.get(
-            '/dashboard/categories',
+            '/management/categories',
             {
                 search: filters.search || undefined,
                 status: value === 'all' ? undefined : value,
@@ -86,7 +86,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
 
     const handleFeaturedChange = (value: string) => {
         router.get(
-            '/dashboard/categories',
+            '/management/categories',
             {
                 search: filters.search || undefined,
                 status: filters.status || undefined,
@@ -98,7 +98,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
 
     const handleToggleFeatured = (category: Category) => {
         router.put(
-            `/dashboard/categories/${category.slug}`,
+            `/management/categories/${category.slug}`,
             {
                 name: category.name,
                 description: category.description || '',
@@ -111,8 +111,8 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                 preserveScroll: true,
                 onSuccess: () => {
                     toast.success(
-                        category.is_featured 
-                            ? 'Category removed from featured' 
+                        category.is_featured
+                            ? 'Category removed from featured'
                             : 'Category marked as featured'
                     );
                 },
@@ -125,7 +125,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
 
     const handleDelete = (category: Category) => {
         if (confirm(`Are you sure you want to delete "${category.name}"?`)) {
-            router.delete(`/dashboard/categories/${category.slug}`, {
+            router.delete(`/management/categories/${category.slug}`, {
                 preserveScroll: true,
                 onSuccess: () => {
                     toast.success('Category deleted successfully');
@@ -208,8 +208,8 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                         onClick={() => handleToggleFeatured(row.original)}
                         title={row.original.is_featured ? 'Remove from featured' : 'Mark as featured'}
                     >
-                        <Star 
-                            className={`h-4 w-4 ${row.original.is_featured ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`} 
+                        <Star
+                            className={`h-4 w-4 ${row.original.is_featured ? 'fill-yellow-500 text-yellow-500' : 'text-gray-400'}`}
                         />
                     </Button>
                 </div>
@@ -228,7 +228,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link
-                                href={`/dashboard/categories/${row.original.slug}/edit`}
+                                href={`/management/categories/${row.original.slug}/edit`}
                             >
                                 <Edit />
                                 Edit
@@ -272,7 +272,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                         </p>
                     </div>
                     <Button asChild>
-                        <Link href="/dashboard/categories/create">
+                        <Link href="/management/categories/create">
                             <Plus />
                             Add Category
                         </Link>
@@ -339,7 +339,7 @@ export default function CategoriesIndex({ categories, filters }: Props) {
                             to={categories.to}
                             total={categories.total}
                             perPage={categories.per_page}
-                            currentPath="/dashboard/categories"
+                            currentPath="/management/categories"
                         />
                     </CardContent>
                 </Card>

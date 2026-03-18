@@ -149,7 +149,7 @@ export default function CmsSectionsEdit({ section }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(`/dashboard/cms/sections/${section.id}`, {
+        put(`/management/cms/sections/${section.id}`, {
             onSuccess: () => {
                 toast.success('Section updated successfully');
             },
@@ -165,7 +165,7 @@ export default function CmsSectionsEdit({ section }: Props) {
 
             <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                    <Link href="/dashboard/cms/sections">
+                    <Link href="/management/cms/sections">
                         <Button variant="outline" size="sm">
                             <ArrowLeft className="mr-2 h-4 w-4" />
                             Back
@@ -390,7 +390,7 @@ export default function CmsSectionsEdit({ section }: Props) {
                     </Card>
 
                     <div className="flex justify-end gap-4">
-                        <Link href="/dashboard/cms/sections">
+                        <Link href="/management/cms/sections">
                             <Button type="button" variant="outline">
                                 Cancel
                             </Button>

@@ -78,7 +78,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Testimonials', href: '/dashboard/testimonials' },
+    { title: 'Testimonials', href: '/management/testimonials' },
 ];
 
 export default function TestimonialsIndex({ testimonials, filters }: Props) {
@@ -90,7 +90,7 @@ export default function TestimonialsIndex({ testimonials, filters }: Props) {
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/testimonials',
+            '/management/testimonials',
             { search: value, status: filters.status },
             {
                 preserveState: true,
@@ -107,7 +107,7 @@ export default function TestimonialsIndex({ testimonials, filters }: Props) {
 
     const handleStatusChange = (value: string) => {
         router.get(
-            '/dashboard/testimonials',
+            '/management/testimonials',
             { search: filters.search, status: value },
             {
                 preserveState: true,
@@ -125,7 +125,7 @@ export default function TestimonialsIndex({ testimonials, filters }: Props) {
         if (!selectedTestimonial) return;
 
         setIsDeleting(true);
-        router.delete(`/dashboard/testimonials/${selectedTestimonial.id}`, {
+        router.delete(`/management/testimonials/${selectedTestimonial.id}`, {
             onSuccess: () => {
                 toast.success('Testimonial deleted successfully');
                 setOpenDeleteDialog(false);
@@ -228,7 +228,7 @@ export default function TestimonialsIndex({ testimonials, filters }: Props) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                            <Link href={`/dashboard/testimonials/${row.original.id}/edit`}>
+                            <Link href={`/management/testimonials/${row.original.id}/edit`}>
                                 <Pencil className="mr-2 h-4 w-4" />
                                 Edit
                             </Link>
@@ -260,7 +260,7 @@ export default function TestimonialsIndex({ testimonials, filters }: Props) {
                         </p>
                     </div>
                     <Button asChild>
-                        <Link href="/dashboard/testimonials/create">
+                        <Link href="/management/testimonials/create">
                             <Plus className="mr-2 h-4 w-4" />
                             Add Testimonial
                         </Link>
@@ -314,7 +314,7 @@ export default function TestimonialsIndex({ testimonials, filters }: Props) {
                         to={testimonials.to}
                         total={testimonials.total}
                         perPage={testimonials.per_page}
-                        currentPath="/dashboard/testimonials"
+                        currentPath="/management/testimonials"
                     />
                 )}
             </div>

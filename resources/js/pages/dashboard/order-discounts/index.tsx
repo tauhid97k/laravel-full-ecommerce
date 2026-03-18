@@ -49,7 +49,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Order Discounts', href: '/dashboard/order-discounts' },
+    { title: 'Order Discounts', href: '/management/order-discounts' },
 ];
 
 const defaultColors = [
@@ -122,8 +122,8 @@ export default function OrderDiscountsIndex({ discounts, offersVisible }: Props)
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
             const url = editingDiscount
-                ? `/dashboard/order-discounts/${editingDiscount.id}`
-                : '/dashboard/order-discounts';
+                ? `/management/order-discounts/${editingDiscount.id}`
+                : '/management/order-discounts';
             const method = editingDiscount ? 'PUT' : 'POST';
 
             const response = await fetch(url, {
@@ -161,7 +161,7 @@ export default function OrderDiscountsIndex({ discounts, offersVisible }: Props)
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
-            const response = await fetch(`/dashboard/order-discounts/${deletingDiscount.id}`, {
+            const response = await fetch(`/management/order-discounts/${deletingDiscount.id}`, {
                 method: 'DELETE',
                 headers: {
                     'X-CSRF-TOKEN': csrfToken || '',
@@ -190,7 +190,7 @@ export default function OrderDiscountsIndex({ discounts, offersVisible }: Props)
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
-            const response = await fetch('/dashboard/order-discounts/toggle-visibility', {
+            const response = await fetch('/management/order-discounts/toggle-visibility', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

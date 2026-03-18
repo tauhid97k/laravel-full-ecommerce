@@ -53,7 +53,7 @@ export default function CmsSectionsIndex({ sections, currentPage, pages }: Props
 
     const handleDelete = () => {
         if (deleteId) {
-            router.delete(`/dashboard/cms/sections/${deleteId}`, {
+            router.delete(`/management/cms/sections/${deleteId}`, {
                 onSuccess: () => {
                     toast.success('Section deleted successfully');
                     setDeleteId(null);
@@ -66,7 +66,7 @@ export default function CmsSectionsIndex({ sections, currentPage, pages }: Props
     };
 
     const toggleStatus = (id: number, currentStatus: boolean) => {
-        router.patch(`/dashboard/cms/sections/${id}/toggle`, {
+        router.patch(`/management/cms/sections/${id}/toggle`, {
             is_active: !currentStatus,
         }, {
             onSuccess: () => {
@@ -86,7 +86,7 @@ export default function CmsSectionsIndex({ sections, currentPage, pages }: Props
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
-                        <Link href="/dashboard/cms">
+                        <Link href="/management/cms">
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>
@@ -101,7 +101,7 @@ export default function CmsSectionsIndex({ sections, currentPage, pages }: Props
                             </p>
                         </div>
                     </div>
-                    <Link href="/dashboard/cms/sections/create">
+                    <Link href="/management/cms/sections/create">
                         <Button className="w-full sm:w-auto">
                             <Plus className="mr-2 h-4 w-4" />
                             Add Section
@@ -124,7 +124,7 @@ export default function CmsSectionsIndex({ sections, currentPage, pages }: Props
                                     <TabsTrigger
                                         key={page}
                                         value={page}
-                                        onClick={() => router.get('/dashboard/cms/sections', { page })}
+                                        onClick={() => router.get('/management/cms/sections', { page })}
                                         className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-4 py-2 rounded-full border"
                                     >
                                         {page.charAt(0).toUpperCase() + page.slice(1).replace(/-/g, ' ')}
@@ -157,7 +157,7 @@ export default function CmsSectionsIndex({ sections, currentPage, pages }: Props
                                 <p className="text-sm text-muted-foreground mb-4">
                                     Get started by creating your first section for this page.
                                 </p>
-                                <Link href="/dashboard/cms/sections/create">
+                                <Link href="/management/cms/sections/create">
                                     <Button>
                                         <Plus className="mr-2 h-4 w-4" />
                                         Create Section
@@ -221,7 +221,7 @@ export default function CmsSectionsIndex({ sections, currentPage, pages }: Props
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
                                                             <DropdownMenuItem asChild>
-                                                                <Link href={`/dashboard/cms/sections/${section.id}/edit`}>
+                                                                <Link href={`/management/cms/sections/${section.id}/edit`}>
                                                                     <Edit className="mr-2 h-4 w-4" />
                                                                     Edit Section
                                                                 </Link>

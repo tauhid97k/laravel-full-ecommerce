@@ -37,7 +37,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Transactions', href: '/dashboard/transactions' },
+    { title: 'Transactions', href: '/management/transactions' },
 ];
 
 const statusColors: Record<string, string> = {
@@ -53,7 +53,7 @@ export default function TransactionsIndex({ transactions, filters }: Props) {
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/transactions',
+            '/management/transactions',
             {
                 search: value || undefined,
                 status: filters.status || undefined,
@@ -70,7 +70,7 @@ export default function TransactionsIndex({ transactions, filters }: Props) {
 
     const handleStatusFilter = (value: string) => {
         router.get(
-            '/dashboard/transactions',
+            '/management/transactions',
             {
                 search: filters.search || undefined,
                 status: value === 'all' ? undefined : value,
@@ -149,7 +149,7 @@ export default function TransactionsIndex({ transactions, filters }: Props) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                            <Link href={`/dashboard/transactions/${row.original.id}`}>
+                            <Link href={`/management/transactions/${row.original.id}`}>
                                 <Eye />
                                 View Details
                             </Link>
@@ -219,7 +219,7 @@ export default function TransactionsIndex({ transactions, filters }: Props) {
                             to={transactions.to}
                             total={transactions.total}
                             perPage={transactions.per_page}
-                            currentPath="/dashboard/transactions"
+                            currentPath="/management/transactions"
                         />
                     </CardContent>
                 </Card>

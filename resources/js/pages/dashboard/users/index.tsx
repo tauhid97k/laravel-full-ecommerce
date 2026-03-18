@@ -102,7 +102,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Users', href: '/dashboard/users' },
+    { title: 'Users', href: '/management/users' },
 ];
 
 export default function UsersIndex({ users, roles, filters }: Props) {
@@ -133,7 +133,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
 
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/users',
+            '/management/users',
             { ...filters, search: value || undefined, page: 1 },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -141,7 +141,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
 
     const handleStatusFilter = (value: string) => {
         router.get(
-            '/dashboard/users',
+            '/management/users',
             {
                 ...filters,
                 status: value === 'all' ? undefined : value,
@@ -183,7 +183,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
 
     const handleCreate = (e: React.FormEvent) => {
         e.preventDefault();
-        createForm.post('/dashboard/users', {
+        createForm.post('/management/users', {
             preserveScroll: true,
             onSuccess: () => {
                 toast.success('User created successfully');
@@ -196,7 +196,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
     const handleEdit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedUser) return;
-        editForm.put(`/dashboard/users/${selectedUser.id}`, {
+        editForm.put(`/management/users/${selectedUser.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 toast.success('User updated successfully');
@@ -208,7 +208,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
 
     const handleRoleFilter = (value: string) => {
         router.get(
-            '/dashboard/users',
+            '/management/users',
             {
                 ...filters,
                 role: value === 'all' ? undefined : value,
@@ -221,7 +221,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
     const handleDelete = () => {
         if (!selectedUser) return;
         setIsDeleting(true);
-        router.delete(`/dashboard/users/${selectedUser.id}`, {
+        router.delete(`/management/users/${selectedUser.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 toast.success('User deleted successfully');
@@ -241,7 +241,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
         if (!selectedUser) return;
         setIsBanning(true);
         router.post(
-            `/dashboard/users/${selectedUser.id}/ban`,
+            `/management/users/${selectedUser.id}/ban`,
             { reason: banReason },
             {
                 preserveScroll: true,
@@ -263,7 +263,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
 
     const handleUnban = (user: User) => {
         router.post(
-            `/dashboard/users/${user.id}/unban`,
+            `/management/users/${user.id}/unban`,
             {},
             {
                 preserveScroll: true,
@@ -377,7 +377,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                            <Link href={`/dashboard/users/${row.original.id}`}>
+                            <Link href={`/management/users/${row.original.id}`}>
                                 <Eye />
                                 View
                             </Link>
@@ -497,7 +497,7 @@ export default function UsersIndex({ users, roles, filters }: Props) {
                             to={users.to}
                             total={users.total}
                             perPage={users.per_page}
-                            currentPath="/dashboard/users"
+                            currentPath="/management/users"
                         />
                     </CardContent>
                 </Card>

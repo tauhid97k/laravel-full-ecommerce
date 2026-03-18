@@ -70,7 +70,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Product Reviews', href: '/dashboard/product-reviews' },
+    { title: 'Product Reviews', href: '/management/product-reviews' },
 ];
 
 function StarRating({ rating }: { rating: number }) {
@@ -98,7 +98,7 @@ export default function ProductReviewsIndex({ reviews, filters }: Props) {
 
     const handleRatingFilter = (value: string) => {
         router.get(
-            '/dashboard/product-reviews',
+            '/management/product-reviews',
             {
                 rating: value === 'all' ? undefined : value,
                 page: 1,
@@ -118,7 +118,7 @@ export default function ProductReviewsIndex({ reviews, filters }: Props) {
         if (!selectedReview) return;
 
         setIsDeleting(true);
-        router.delete(`/dashboard/product-reviews/${selectedReview.id}`, {
+        router.delete(`/management/product-reviews/${selectedReview.id}`, {
             onSuccess: () => {
                 setOpenDeleteDialog(false);
                 setSelectedReview(null);
@@ -216,7 +216,7 @@ export default function ProductReviewsIndex({ reviews, filters }: Props) {
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link
-                                href={`/dashboard/products/${row.original.product.slug}`}
+                                href={`/management/products/${row.original.product.slug}`}
                             >
                                 <Eye />
                                 View Product
@@ -295,7 +295,7 @@ export default function ProductReviewsIndex({ reviews, filters }: Props) {
                             to={reviews.to}
                             total={reviews.total}
                             perPage={reviews.per_page}
-                            currentPath="/dashboard/product-reviews"
+                            currentPath="/management/product-reviews"
                         />
                     </CardContent>
                 </Card>

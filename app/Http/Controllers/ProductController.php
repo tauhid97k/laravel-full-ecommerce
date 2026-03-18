@@ -201,7 +201,7 @@ class ProductController extends Controller
             : 'Product created successfully.';
 
         return redirect()
-            ->route('products.index')
+            ->route('management.products.index')
             ->with('success', $message);
     }
 
@@ -393,7 +393,7 @@ class ProductController extends Controller
             : 'Product updated successfully.';
 
         return redirect()
-            ->route('products.index')
+            ->route('management.products.index')
             ->with('success', $message);
     }
 
@@ -407,7 +407,7 @@ class ProductController extends Controller
             // Soft delete instead
             $product->delete();
             return redirect()
-                ->route('products.index')
+                ->route('management.products.index')
                 ->with('success', 'Product has been archived (order history preserved).');
         }
 
@@ -418,7 +418,7 @@ class ProductController extends Controller
         $product->forceDelete();
 
         return redirect()
-            ->route('products.index')
+            ->route('management.products.index')
             ->with('success', 'Product deleted successfully.');
     }
 

@@ -109,7 +109,7 @@ class GiftCardController extends Controller
             }
         }
 
-        return redirect()->route('gift-cards.products.index')
+        return redirect()->route('management.gift-cards.products.index')
             ->with('success', 'Gift card product created successfully.');
     }
 
@@ -219,7 +219,7 @@ class GiftCardController extends Controller
             }
         }
 
-        return redirect()->route('gift-cards.products.index')
+        return redirect()->route('management.gift-cards.products.index')
             ->with('success', 'Gift card product updated successfully.');
     }
 
@@ -230,7 +230,7 @@ class GiftCardController extends Controller
     {
         $giftCardProduct->delete();
 
-        return redirect()->route('gift-cards.products.index')
+        return redirect()->route('management.gift-cards.products.index')
             ->with('success', 'Gift card product deleted successfully.');
     }
 

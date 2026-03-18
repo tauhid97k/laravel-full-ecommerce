@@ -59,7 +59,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Products', href: '/dashboard/products' },
+    { title: 'Products', href: '/management/products' },
 ];
 
 const statusColors: Record<string, string> = {
@@ -86,7 +86,7 @@ export default function ProductsIndex({ products, filters }: Props) {
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/products',
+            '/management/products',
             {
                 search: value || undefined,
                 status: filters.status || undefined,
@@ -104,7 +104,7 @@ export default function ProductsIndex({ products, filters }: Props) {
 
     const handleStatusFilter = (value: string) => {
         router.get(
-            '/dashboard/products',
+            '/management/products',
             {
                 search: filters.search || undefined,
                 status: value === 'all' ? undefined : value,
@@ -117,7 +117,7 @@ export default function ProductsIndex({ products, filters }: Props) {
 
     const handleModerationFilter = (value: string) => {
         router.get(
-            '/dashboard/products',
+            '/management/products',
             {
                 search: filters.search || undefined,
                 status: filters.status || undefined,
@@ -139,7 +139,7 @@ export default function ProductsIndex({ products, filters }: Props) {
         if (!selectedProduct) return;
 
         setIsDeleting(true);
-        router.delete(`/dashboard/products/${selectedProduct.slug}`, {
+        router.delete(`/management/products/${selectedProduct.slug}`, {
             onSuccess: () => {
                 toast.success('Product deleted successfully');
                 setOpenDeleteDialog(false);
@@ -351,7 +351,7 @@ export default function ProductsIndex({ products, filters }: Props) {
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link
-                                href={`/dashboard/products/${row.original.slug}`}
+                                href={`/management/products/${row.original.slug}`}
                             >
                                 <Eye />
                                 View Product
@@ -359,7 +359,7 @@ export default function ProductsIndex({ products, filters }: Props) {
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                             <Link
-                                href={`/dashboard/products/${row.original.slug}/edit`}
+                                href={`/management/products/${row.original.slug}/edit`}
                             >
                                 <Pencil />
                                 Edit
@@ -397,7 +397,7 @@ export default function ProductsIndex({ products, filters }: Props) {
                         </p>
                     </div>
                     <Button asChild>
-                        <Link href="/dashboard/products/create">
+                        <Link href="/management/products/create">
                             <Plus />
                             Add Product
                         </Link>
@@ -472,7 +472,7 @@ export default function ProductsIndex({ products, filters }: Props) {
                             to={products.to}
                             total={products.total}
                             perPage={products.per_page}
-                            currentPath="/dashboard/products"
+                            currentPath="/management/products"
                         />
                     </CardContent>
                 </Card>

@@ -26,8 +26,8 @@ interface Props {
 export default function EditLegalPage({ page, pageLabel }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'CMS', href: '/dashboard/cms' },
-        { title: 'Legal Pages', href: '/dashboard/cms/legal-pages' },
+        { title: 'CMS', href: '/management/cms' },
+        { title: 'Legal Pages', href: '/management/cms/legal-pages' },
         { title: pageLabel, href: '#' },
     ];
 
@@ -39,7 +39,7 @@ export default function EditLegalPage({ page, pageLabel }: Props) {
 
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        router.put(`/dashboard/cms/legal-pages/${page.slug}`, form.data as Record<string, FormDataConvertible>, {
+        router.put(`/management/cms/legal-pages/${page.slug}`, form.data as Record<string, FormDataConvertible>, {
             onSuccess: () => {
                 toast.success('Page updated successfully');
             },
@@ -63,7 +63,7 @@ export default function EditLegalPage({ page, pageLabel }: Props) {
                         </p>
                     </div>
                     <Button variant="outline" asChild>
-                        <Link href="/dashboard/cms/legal-pages">
+                        <Link href="/management/cms/legal-pages">
                             <ArrowLeft className="h-4 w-4 mr-2" />
                             Back to Legal Pages
                         </Link>
@@ -128,7 +128,7 @@ export default function EditLegalPage({ page, pageLabel }: Props) {
                                         asChild
                                         disabled={form.processing}
                                     >
-                                        <Link href="/dashboard/cms/legal-pages">Cancel</Link>
+                                        <Link href="/management/cms/legal-pages">Cancel</Link>
                                     </Button>
                                     <Button
                                         type="submit"

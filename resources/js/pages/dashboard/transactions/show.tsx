@@ -52,17 +52,17 @@ export default function TransactionShow({ transaction }: Props) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Transactions', href: '/dashboard/transactions' },
+        { title: 'Transactions', href: '/management/transactions' },
         {
             title: `#${transaction.id}`,
-            href: `/dashboard/transactions/${transaction.id}`,
+            href: `/management/transactions/${transaction.id}`,
         },
     ];
 
     const handleMarkPaid = () => {
         setIsUpdating(true);
         router.post(
-            `/dashboard/transactions/${transaction.id}/paid`,
+            `/management/transactions/${transaction.id}/paid`,
             {},
             {
                 onSuccess: () => {
@@ -82,7 +82,7 @@ export default function TransactionShow({ transaction }: Props) {
     const handleRefund = () => {
         setIsUpdating(true);
         router.post(
-            `/dashboard/transactions/${transaction.id}/refund`,
+            `/management/transactions/${transaction.id}/refund`,
             {},
             {
                 onSuccess: () => {
@@ -107,7 +107,7 @@ export default function TransactionShow({ transaction }: Props) {
                 {/* Header */}
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/transactions">
+                        <Link href="/management/transactions">
                             <ArrowLeft />
                         </Link>
                     </Button>
@@ -311,7 +311,7 @@ export default function TransactionShow({ transaction }: Props) {
                                         className="w-full"
                                     >
                                         <Link
-                                            href={`/dashboard/orders/${transaction.transactionable_id}`}
+                                            href={`/management/orders/${transaction.transactionable_id}`}
                                         >
                                             View Order
                                         </Link>

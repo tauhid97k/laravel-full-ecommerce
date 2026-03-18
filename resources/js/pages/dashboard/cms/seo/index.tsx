@@ -66,7 +66,7 @@ export default function CmsSeoIndex({ seoPages }: Props) {
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
-                        <Link href="/dashboard/cms">
+                        <Link href="/management/cms">
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>
@@ -215,7 +215,7 @@ export default function CmsSeoIndex({ seoPages }: Props) {
                                                     )}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <Link href={`/dashboard/cms/seo/${page.identifier}/edit`}>
+                                                    <Link href={`/management/cms/seo/${page.identifier}/edit`}>
                                                         <Button variant="outline" size="sm">
                                                             <Edit className="mr-2 h-4 w-4" />
                                                             {seo ? 'Edit' : 'Configure'}

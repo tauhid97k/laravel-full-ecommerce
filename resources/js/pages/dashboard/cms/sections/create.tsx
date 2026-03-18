@@ -28,7 +28,7 @@ export default function CmsSectionsCreate() {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/dashboard/cms/sections', {
+        post('/management/cms/sections', {
             onSuccess: () => {
                 toast.success('Section created successfully');
             },
@@ -44,7 +44,7 @@ export default function CmsSectionsCreate() {
 
             <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                    <Link href="/dashboard/cms/sections">
+                    <Link href="/management/cms/sections">
                         <Button variant="outline" size="sm">
                             <ArrowLeft className="mr-2 h-4 w-4" />
                             Back
@@ -176,7 +176,7 @@ export default function CmsSectionsCreate() {
                     </Card>
 
                     <div className="flex justify-end gap-4">
-                        <Link href="/dashboard/cms/sections">
+                        <Link href="/management/cms/sections">
                             <Button type="button" variant="outline">
                                 Cancel
                             </Button>

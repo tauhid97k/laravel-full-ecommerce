@@ -62,14 +62,14 @@ export default function OrderShow({ order }: Props) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Orders', href: '/dashboard/orders' },
-        { title: order.order_number, href: `/dashboard/orders/${order.id}` },
+        { title: 'Orders', href: '/management/orders' },
+        { title: order.order_number, href: `/management/orders/${order.id}` },
     ];
 
     const handleStatusUpdate = () => {
         setIsUpdating(true);
         router.post(
-            `/dashboard/orders/${order.id}/status`,
+            `/management/orders/${order.id}/status`,
             { status: newStatus },
             {
                 onSuccess: () => {
@@ -89,7 +89,7 @@ export default function OrderShow({ order }: Props) {
     const handleMarkPaid = () => {
         setIsUpdating(true);
         router.post(
-            `/dashboard/orders/${order.id}/paid`,
+            `/management/orders/${order.id}/paid`,
             {},
             {
                 onSuccess: () => {
@@ -114,7 +114,7 @@ export default function OrderShow({ order }: Props) {
                 {/* Header */}
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/orders">
+                        <Link href="/management/orders">
                             <ArrowLeft />
                         </Link>
                     </Button>

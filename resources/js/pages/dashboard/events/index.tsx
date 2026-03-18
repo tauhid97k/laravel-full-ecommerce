@@ -88,7 +88,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Events', href: '/dashboard/events' },
+    { title: 'Events', href: '/management/events' },
 ];
 
 const statusColors: Record<string, string> = {
@@ -107,7 +107,7 @@ export default function EventsIndex({ events, filters }: Props) {
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/events',
+            '/management/events',
             {
                 search: value || undefined,
                 status: filters.status || undefined,
@@ -125,7 +125,7 @@ export default function EventsIndex({ events, filters }: Props) {
 
     const handleStatusChange = (value: string) => {
         router.get(
-            '/dashboard/events',
+            '/management/events',
             {
                 search: filters.search || undefined,
                 status: value === 'all' ? undefined : value,
@@ -137,7 +137,7 @@ export default function EventsIndex({ events, filters }: Props) {
 
     const handleFeaturedChange = (value: string) => {
         router.get(
-            '/dashboard/events',
+            '/management/events',
             {
                 search: filters.search || undefined,
                 status: filters.status || undefined,
@@ -152,7 +152,7 @@ export default function EventsIndex({ events, filters }: Props) {
 
         setIsDeleting(true);
         try {
-            router.delete(`/dashboard/events/${selectedEvent.id}`, {
+            router.delete(`/management/events/${selectedEvent.id}`, {
                 preserveScroll: true,
                 onSuccess: () => {
                     toast.success('Event deleted successfully');
@@ -199,7 +199,7 @@ export default function EventsIndex({ events, filters }: Props) {
                 return (
                     <div className="flex items-center flex-wrap gap-2">
                         <Link
-                            href={`/dashboard/events/${event.id}/edit`}
+                            href={`/management/events/${event.id}/edit`}
                             className="font-medium hover:text-[#6D182F]"
                         >
                             {event.title}
@@ -305,7 +305,7 @@ export default function EventsIndex({ events, filters }: Props) {
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                                <Link href={`/dashboard/events/${event.id}/edit`}>
+                                <Link href={`/management/events/${event.id}/edit`}>
                                     <Pencil className="h-4 w-4 mr-2" />
                                     Edit
                                 </Link>
@@ -341,7 +341,7 @@ export default function EventsIndex({ events, filters }: Props) {
                         </p>
                     </div>
                     <Button asChild>
-                        <Link href="/dashboard/events/create">
+                        <Link href="/management/events/create">
                             <Plus className="mr-2 h-4 w-4" />
                             Add Event
                         </Link>
@@ -410,7 +410,7 @@ export default function EventsIndex({ events, filters }: Props) {
                         to={events.to}
                         total={events.total}
                         perPage={events.per_page}
-                        currentPath="/dashboard/events"
+                        currentPath="/management/events"
                     />
                 )}
             </div>

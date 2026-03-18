@@ -32,8 +32,8 @@ import slugify from 'slugify';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Blogs', href: '/dashboard/blogs' },
-    { title: 'Create', href: '/dashboard/blogs/create' },
+    { title: 'Blogs', href: '/management/blogs' },
+    { title: 'Create', href: '/management/blogs/create' },
 ];
 
 export default function CreateBlog() {
@@ -93,11 +93,11 @@ export default function CreateBlog() {
 
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/dashboard/blogs', {
+        form.post('/management/blogs', {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Blog created successfully');
-                router.visit('/dashboard/blogs');
+                router.visit('/management/blogs');
             },
             onError: (errors) => {
                 console.error('Form errors:', errors);
@@ -115,7 +115,7 @@ export default function CreateBlog() {
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Create Blog</h1>
                     <Button variant="outline" asChild>
-                        <Link href="/dashboard/blogs">
+                        <Link href="/management/blogs">
                             <ArrowLeft className="h-4 w-4 mr-2" />
                             Go Back
                         </Link>
@@ -394,7 +394,7 @@ export default function CreateBlog() {
                                     asChild
                                     disabled={form.processing}
                                 >
-                                    <Link href="/dashboard/blogs">Cancel</Link>
+                                    <Link href="/management/blogs">Cancel</Link>
                                 </Button>
                                 <Button
                                     type="submit"

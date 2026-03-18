@@ -46,7 +46,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Testimonials', href: '/dashboard/testimonials' },
+    { title: 'Testimonials', href: '/management/testimonials' },
     { title: 'Edit', href: '#' },
 ];
 
@@ -71,7 +71,7 @@ export default function EditTestimonial({ testimonial }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.put(`/dashboard/testimonials/${testimonial.id}`, {
+        form.put(`/management/testimonials/${testimonial.id}`, {
             onSuccess: () => {
                 toast.success('Testimonial updated successfully');
             },
@@ -89,7 +89,7 @@ export default function EditTestimonial({ testimonial }: Props) {
                 {/* Header */}
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" asChild>
-                        <Link href="/dashboard/testimonials">
+                        <Link href="/management/testimonials">
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
@@ -263,7 +263,7 @@ export default function EditTestimonial({ testimonial }: Props) {
                                     {form.processing ? 'Updating...' : 'Update Testimonial'}
                                 </Button>
                                 <Button type="button" variant="outline" asChild>
-                                    <Link href="/dashboard/testimonials">Cancel</Link>
+                                    <Link href="/management/testimonials">Cancel</Link>
                                 </Button>
                             </div>
                         </div>

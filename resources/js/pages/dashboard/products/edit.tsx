@@ -55,10 +55,10 @@ export default function EditProduct({ product, categories, regions }: Props) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Products', href: '/dashboard/products' },
+        { title: 'Products', href: '/management/products' },
         {
             title: product.name,
-            href: `/dashboard/products/${product.slug}/edit`,
+            href: `/management/products/${product.slug}/edit`,
         },
     ];
 
@@ -171,11 +171,11 @@ export default function EditProduct({ product, categories, regions }: Props) {
 
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post(`/dashboard/products/${product.slug}`, {
+        form.post(`/management/products/${product.slug}`, {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Product updated successfully');
-                router.visit('/dashboard/products');
+                router.visit('/management/products');
             },
         });
     };
@@ -189,7 +189,7 @@ export default function EditProduct({ product, categories, regions }: Props) {
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Edit Product</h1>
                     <Button variant="outline" asChild>
-                        <Link href="/dashboard/products">
+                        <Link href="/management/products">
                             <ArrowLeft />
                             Go Back
                         </Link>

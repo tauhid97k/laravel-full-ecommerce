@@ -49,7 +49,7 @@ export default function CmsSettingsIndex({ settings, currentGroup, groups }: Pro
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/dashboard/cms/settings', {
+        post('/management/cms/settings', {
             onSuccess: () => {
                 toast.success('Settings updated successfully');
             },
@@ -75,7 +75,7 @@ export default function CmsSettingsIndex({ settings, currentGroup, groups }: Pro
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
-                        <Link href="/dashboard/cms">
+                        <Link href="/management/cms">
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>

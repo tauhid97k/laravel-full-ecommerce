@@ -53,7 +53,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Blogs', href: '/dashboard/blogs' },
+    { title: 'Blogs', href: '/management/blogs' },
     { title: 'Edit', href: '#' },
 ];
 
@@ -120,14 +120,14 @@ export default function EditBlog({ blog }: Props) {
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setProcessing(true);
-        router.post(`/dashboard/blogs/${blog.id}`, {
+        router.post(`/management/blogs/${blog.id}`, {
             ...form.data,
             _method: 'PUT',
         } as Record<string, FormDataConvertible>, {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Blog updated successfully');
-                router.visit('/dashboard/blogs');
+                router.visit('/management/blogs');
             },
             onError: (errors) => {
                 form.setError(errors as Record<string, string>);
@@ -147,7 +147,7 @@ export default function EditBlog({ blog }: Props) {
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Edit Blog</h1>
                     <Button variant="outline" asChild>
-                        <Link href="/dashboard/blogs">
+                        <Link href="/management/blogs">
                             <ArrowLeft className="h-4 w-4 mr-2" />
                             Go Back
                         </Link>
@@ -427,7 +427,7 @@ export default function EditBlog({ blog }: Props) {
                                     asChild
                                     disabled={processing}
                                 >
-                                    <Link href="/dashboard/blogs">Cancel</Link>
+                                    <Link href="/management/blogs">Cancel</Link>
                                 </Button>
                                 <Button
                                     type="submit"

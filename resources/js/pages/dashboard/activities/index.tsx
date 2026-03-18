@@ -43,7 +43,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Activities', href: '/dashboard/activities' },
+    { title: 'Activities', href: '/management/activities' },
 ];
 
 export default function ActivitiesIndex({
@@ -67,7 +67,7 @@ export default function ActivitiesIndex({
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/activities',
+            '/management/activities',
             {
                 search: value || undefined,
                 event: filters.event || undefined,
@@ -86,7 +86,7 @@ export default function ActivitiesIndex({
 
     const handleEventChange = (value: string) => {
         router.get(
-            '/dashboard/activities',
+            '/management/activities',
             {
                 search: filters.search || undefined,
                 event: value || undefined,
@@ -101,7 +101,7 @@ export default function ActivitiesIndex({
     const handleDateRangeChange = (range: DateRange | undefined) => {
         setDateRange(range);
         router.get(
-            '/dashboard/activities',
+            '/management/activities',
             {
                 search: filters.search || undefined,
                 event: filters.event || undefined,
@@ -211,7 +211,7 @@ export default function ActivitiesIndex({
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link
-                                href={`/dashboard/activities/${row.original.id}`}
+                                href={`/management/activities/${row.original.id}`}
                             >
                                 <Eye />
                                 View Details
@@ -303,7 +303,7 @@ export default function ActivitiesIndex({
                             to={activities.to}
                             total={activities.total}
                             perPage={activities.per_page}
-                            currentPath="/dashboard/activities"
+                            currentPath="/management/activities"
                         />
                     </CardContent>
                 </Card>

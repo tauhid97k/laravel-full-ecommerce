@@ -90,7 +90,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Blogs', href: '/dashboard/blogs' },
+    { title: 'Blogs', href: '/management/blogs' },
 ];
 
 const statusColors: Record<string, string> = {
@@ -108,7 +108,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/blogs',
+            '/management/blogs',
             {
                 search: value || undefined,
                 status: filters.status || undefined,
@@ -123,7 +123,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
 
         setIsDeleting(true);
         try {
-            router.delete(`/dashboard/blogs/${selectedBlog.id}`, {
+            router.delete(`/management/blogs/${selectedBlog.id}`, {
                 preserveScroll: true,
                 onSuccess: () => {
                     toast.success('Blog deleted successfully');
@@ -171,7 +171,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                 return (
                     <div>
                         <Link
-                            href={`/dashboard/blogs/${blog.id}/edit`}
+                            href={`/management/blogs/${blog.id}/edit`}
                             className="font-medium hover:text-[#6D182F]"
                         >
                             {blog.title}
@@ -243,7 +243,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                                <Link href={`/dashboard/blogs/${blog.id}/edit`}>
+                                <Link href={`/management/blogs/${blog.id}/edit`}>
                                     <Pencil className="h-4 w-4 mr-2" />
                                     Edit
                                 </Link>
@@ -275,8 +275,8 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                     <div>
                         <h1 className="text-2xl font-semibold">Blogs</h1>
                         <p className="text-muted-foreground">
-                            {isAdmin 
-                                ? 'Manage all blog posts (all authors)' 
+                            {isAdmin
+                                ? 'Manage all blog posts (all authors)'
                                 : 'Manage your blog posts'}
                         </p>
                         {isAdmin && (
@@ -286,7 +286,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                         )}
                     </div>
                     <Button asChild>
-                        <Link href="/dashboard/blogs/create">
+                        <Link href="/management/blogs/create">
                             <Plus className="h-4 w-4 mr-2" />
                             Create Blog
                         </Link>
@@ -313,7 +313,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                 value={filters.status || 'all'}
                                 onValueChange={(value) => {
                                     router.get(
-                                        '/dashboard/blogs',
+                                        '/management/blogs',
                                         {
                                             search: filters.search || undefined,
                                             status: value === 'all' ? undefined : value,
@@ -339,7 +339,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                     value={filters.author || 'all'}
                                     onValueChange={(value) => {
                                         router.get(
-                                            '/dashboard/blogs',
+                                            '/management/blogs',
                                             {
                                                 search: filters.search || undefined,
                                                 status: filters.status || undefined,
@@ -382,7 +382,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                         to={blogs.to}
                         total={blogs.total}
                         perPage={blogs.per_page}
-                        currentPath="/dashboard/blogs"
+                        currentPath="/management/blogs"
                     />
                 )}
             </div>

@@ -15,10 +15,10 @@ interface Props {
 export default function ActivityShow({ activity }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Activities', href: '/dashboard/activities' },
+        { title: 'Activities', href: '/management/activities' },
         {
             title: `Activity #${activity.id}`,
-            href: `/dashboard/activities/${activity.id}`,
+            href: `/management/activities/${activity.id}`,
         },
     ];
 
@@ -70,7 +70,7 @@ export default function ActivityShow({ activity }: Props) {
                 {/* Header */}
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/activities">
+                        <Link href="/management/activities">
                             <ArrowLeft />
                         </Link>
                     </Button>

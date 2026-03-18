@@ -48,8 +48,8 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Products', href: '/dashboard/products' },
-    { title: 'Create', href: '/dashboard/products/create' },
+    { title: 'Products', href: '/management/products' },
+    { title: 'Create', href: '/management/products/create' },
 ];
 
 export default function CreateProduct({ categories, regions }: Props) {
@@ -121,11 +121,11 @@ export default function CreateProduct({ categories, regions }: Props) {
 
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/dashboard/products', {
+        form.post('/management/products', {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Product created successfully');
-                router.visit('/dashboard/products');
+                router.visit('/management/products');
             },
         });
     };
@@ -139,7 +139,7 @@ export default function CreateProduct({ categories, regions }: Props) {
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Create Product</h1>
                     <Button variant="outline" asChild>
-                        <Link href="/dashboard/products">
+                        <Link href="/management/products">
                             <ArrowLeft />
                             Go Back
                         </Link>

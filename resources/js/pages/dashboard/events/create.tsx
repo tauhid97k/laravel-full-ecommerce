@@ -20,8 +20,8 @@ import { toast } from 'sonner';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Events', href: '/dashboard/events' },
-    { title: 'Create', href: '/dashboard/events/create' },
+    { title: 'Events', href: '/management/events' },
+    { title: 'Create', href: '/management/events/create' },
 ];
 
 export default function CreateEvent() {
@@ -82,11 +82,11 @@ export default function CreateEvent() {
 
     const onSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/dashboard/events', {
+        form.post('/management/events', {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Event created successfully');
-                router.visit('/dashboard/events');
+                router.visit('/management/events');
             },
             onError: (errors) => {
                 console.error('Form errors:', errors);
@@ -104,7 +104,7 @@ export default function CreateEvent() {
                 <div className="flex items-center justify-between">
                     <h1 className="text-2xl font-semibold">Create Event</h1>
                     <Button variant="outline" asChild>
-                        <Link href="/dashboard/events">
+                        <Link href="/management/events">
                             <ArrowLeft className="h-4 w-4 mr-2" />
                             Go Back
                         </Link>
@@ -529,7 +529,7 @@ export default function CreateEvent() {
                                     asChild
                                     disabled={form.processing}
                                 >
-                                    <Link href="/dashboard/events">Cancel</Link>
+                                    <Link href="/management/events">Cancel</Link>
                                 </Button>
                                 <Button
                                     type="submit"

@@ -31,8 +31,8 @@ import { toast } from 'sonner';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Testimonials', href: '/dashboard/testimonials' },
-    { title: 'Create', href: '/dashboard/testimonials/create' },
+    { title: 'Testimonials', href: '/management/testimonials' },
+    { title: 'Create', href: '/management/testimonials/create' },
 ];
 
 export default function CreateTestimonial() {
@@ -56,7 +56,7 @@ export default function CreateTestimonial() {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/dashboard/testimonials', {
+        form.post('/management/testimonials', {
             onSuccess: () => {
                 toast.success('Testimonial created successfully');
             },
@@ -74,7 +74,7 @@ export default function CreateTestimonial() {
                 {/* Header */}
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" asChild>
-                        <Link href="/dashboard/testimonials">
+                        <Link href="/management/testimonials">
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                     </Button>
@@ -248,7 +248,7 @@ export default function CreateTestimonial() {
                                     {form.processing ? 'Creating...' : 'Create Testimonial'}
                                 </Button>
                                 <Button type="button" variant="outline" asChild>
-                                    <Link href="/dashboard/testimonials">Cancel</Link>
+                                    <Link href="/management/testimonials">Cancel</Link>
                                 </Button>
                             </div>
                         </div>

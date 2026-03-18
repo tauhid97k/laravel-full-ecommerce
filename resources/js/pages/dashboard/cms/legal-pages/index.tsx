@@ -30,7 +30,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'CMS', href: '/dashboard/cms' },
+    { title: 'CMS', href: '/management/cms' },
     { title: 'Legal Pages', href: '#' },
 ];
 
@@ -118,7 +118,7 @@ export default function LegalPagesIndex({ pages }: Props) {
                                                     size="sm"
                                                     asChild
                                                 >
-                                                    <Link href={`/dashboard/cms/legal-pages/${page.slug}/edit`}>
+                                                    <Link href={`/management/cms/legal-pages/${page.slug}/edit`}>
                                                         <Edit className="h-4 w-4" />
                                                     </Link>
                                                 </Button>

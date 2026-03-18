@@ -52,7 +52,7 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(`/dashboard/cms/seo/${pageIdentifier}`, {
+        put(`/management/cms/seo/${pageIdentifier}`, {
             onSuccess: () => {
                 toast.success('SEO settings updated successfully');
             },
@@ -65,10 +65,10 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
     return (
         <AppLayout>
             <Head title={`Edit SEO: ${pageIdentifier}`} />
-            
+
             <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                    <Link href="/dashboard/cms/seo">
+                    <Link href="/management/cms/seo">
                         <Button variant="outline" size="sm">
                             <ArrowLeft className="mr-2 h-4 w-4" />
                             Back
@@ -285,7 +285,7 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
                     </Tabs>
 
                     <div className="flex justify-end gap-4">
-                        <Link href="/dashboard/cms/seo">
+                        <Link href="/management/cms/seo">
                             <Button type="button" variant="outline">
                                 Cancel
                             </Button>

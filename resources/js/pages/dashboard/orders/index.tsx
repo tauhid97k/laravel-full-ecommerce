@@ -38,7 +38,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Orders', href: '/dashboard/orders' },
+    { title: 'Orders', href: '/management/orders' },
 ];
 
 const statusColors: Record<string, string> = {
@@ -63,7 +63,7 @@ export default function OrdersIndex({ orders, filters }: Props) {
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/orders',
+            '/management/orders',
             {
                 search: value || undefined,
                 status: filters.status || undefined,
@@ -81,7 +81,7 @@ export default function OrdersIndex({ orders, filters }: Props) {
 
     const handleStatusFilter = (value: string) => {
         router.get(
-            '/dashboard/orders',
+            '/management/orders',
             {
                 search: filters.search || undefined,
                 status: value === 'all' ? undefined : value,
@@ -94,7 +94,7 @@ export default function OrdersIndex({ orders, filters }: Props) {
 
     const handlePaymentFilter = (value: string) => {
         router.get(
-            '/dashboard/orders',
+            '/management/orders',
             {
                 search: filters.search || undefined,
                 status: filters.status || undefined,
@@ -176,7 +176,7 @@ export default function OrdersIndex({ orders, filters }: Props) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
-                            <Link href={`/dashboard/orders/${row.original.id}`}>
+                            <Link href={`/management/orders/${row.original.id}`}>
                                 <Eye />
                                 View Details
                             </Link>
@@ -263,7 +263,7 @@ export default function OrdersIndex({ orders, filters }: Props) {
                             to={orders.to}
                             total={orders.total}
                             perPage={orders.per_page}
-                            currentPath="/dashboard/orders"
+                            currentPath="/management/orders"
                         />
                     </CardContent>
                 </Card>

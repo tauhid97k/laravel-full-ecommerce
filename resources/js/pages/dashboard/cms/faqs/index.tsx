@@ -93,7 +93,7 @@ export default function CmsFaqsIndex({ faqs }: Props) {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingFaq) {
-            put(`/dashboard/cms/faqs/${editingFaq.id}`, {
+            put(`/management/cms/faqs/${editingFaq.id}`, {
                 onSuccess: () => {
                     toast.success('FAQ updated successfully');
                     setIsDialogOpen(false);
@@ -105,7 +105,7 @@ export default function CmsFaqsIndex({ faqs }: Props) {
                 },
             });
         } else {
-            post('/dashboard/cms/faqs', {
+            post('/management/cms/faqs', {
                 onSuccess: () => {
                     toast.success('FAQ created successfully');
                     setIsDialogOpen(false);
@@ -120,7 +120,7 @@ export default function CmsFaqsIndex({ faqs }: Props) {
 
     const handleDelete = () => {
         if (deleteId) {
-            router.delete(`/dashboard/cms/faqs/${deleteId}`, {
+            router.delete(`/management/cms/faqs/${deleteId}`, {
                 onSuccess: () => {
                     toast.success('FAQ deleted successfully');
                     setDeleteId(null);
@@ -133,7 +133,7 @@ export default function CmsFaqsIndex({ faqs }: Props) {
     };
 
     const toggleStatus = (faq: Faq) => {
-        router.patch(`/dashboard/cms/faqs/${faq.id}/toggle`, {
+        router.patch(`/management/cms/faqs/${faq.id}/toggle`, {
             is_active: !faq.is_active,
         }, {
             onSuccess: () => {
@@ -165,7 +165,7 @@ export default function CmsFaqsIndex({ faqs }: Props) {
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
-                        <Link href="/dashboard/cms">
+                        <Link href="/management/cms">
                             <Button variant="ghost" size="icon" className="h-8 w-8">
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>

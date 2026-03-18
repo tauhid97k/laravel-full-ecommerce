@@ -68,7 +68,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Moderation', href: '/dashboard/moderation' },
+    { title: 'Moderation', href: '/management/moderation' },
 ];
 
 export default function ModerationIndex({
@@ -86,7 +86,7 @@ export default function ModerationIndex({
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/moderation',
+            '/management/moderation',
             { search: value || undefined },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -94,7 +94,7 @@ export default function ModerationIndex({
 
     const handleSettingChange = (key: string, value: boolean) => {
         router.post(
-            '/dashboard/moderation/settings',
+            '/management/moderation/settings',
             { key, value },
             {
                 preserveScroll: true,
@@ -114,7 +114,7 @@ export default function ModerationIndex({
     const handleApproveProduct = (product: PendingProduct) => {
         setIsProcessing(true);
         router.post(
-            `/dashboard/moderation/products/${product.slug}/approve`,
+            `/management/moderation/products/${product.slug}/approve`,
             {},
             {
                 preserveScroll: true,
@@ -134,7 +134,7 @@ export default function ModerationIndex({
     const handleRejectProduct = (product: PendingProduct) => {
         setIsProcessing(true);
         router.post(
-            `/dashboard/moderation/products/${product.slug}/reject`,
+            `/management/moderation/products/${product.slug}/reject`,
             {},
             {
                 preserveScroll: true,
@@ -226,7 +226,7 @@ export default function ModerationIndex({
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                             <Link
-                                href={`/dashboard/products/${row.original.slug}`}
+                                href={`/management/products/${row.original.slug}`}
                             >
                                 <Eye />
                                 View Product
@@ -311,7 +311,7 @@ export default function ModerationIndex({
                             to={pendingProducts.to}
                             total={pendingProducts.total}
                             perPage={pendingProducts.per_page}
-                            currentPath="/dashboard/moderation"
+                            currentPath="/management/moderation"
                         />
                     </CardContent>
                 </Card>

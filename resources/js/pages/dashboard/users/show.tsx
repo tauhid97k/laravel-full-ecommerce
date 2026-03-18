@@ -87,13 +87,13 @@ interface Props {
 export default function UserShow({ user, tabData, activeTab }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Dashboard', href: '/dashboard' },
-        { title: 'Users', href: '/dashboard/users' },
-        { title: user.name, href: `/dashboard/users/${user.id}` },
+        { title: 'Users', href: '/management/users' },
+        { title: user.name, href: `/management/users/${user.id}` },
     ];
 
     const handleTabChange = (tab: string) => {
         router.get(
-            `/dashboard/users/${user.id}`,
+            `/management/users/${user.id}`,
             { tab },
             { preserveScroll: true },
         );
@@ -113,7 +113,7 @@ export default function UserShow({ user, tabData, activeTab }: Props) {
                 {/* Header */}
                 <div className="flex items-center gap-4">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/users">
+                        <Link href="/management/users">
                             <ArrowLeft />
                         </Link>
                     </Button>
@@ -346,7 +346,7 @@ export default function UserShow({ user, tabData, activeTab }: Props) {
                                                 to={tabData.to}
                                                 total={tabData.total}
                                                 perPage={tabData.per_page}
-                                                currentPath={`/dashboard/users/${user.id}?tab=posts`}
+                                                currentPath={`/management/users/${user.id}?tab=posts`}
                                             />
                                         )}
                                     </div>
@@ -452,7 +452,7 @@ export default function UserShow({ user, tabData, activeTab }: Props) {
                                                     asChild
                                                 >
                                                     <Link
-                                                        href={`/dashboard/products/${product.slug}`}
+                                                        href={`/management/products/${product.slug}`}
                                                     >
                                                         View
                                                     </Link>
@@ -466,7 +466,7 @@ export default function UserShow({ user, tabData, activeTab }: Props) {
                                                 to={tabData.to}
                                                 total={tabData.total}
                                                 perPage={tabData.per_page}
-                                                currentPath={`/dashboard/users/${user.id}?tab=products`}
+                                                currentPath={`/management/users/${user.id}?tab=products`}
                                             />
                                         )}
                                     </div>
@@ -538,7 +538,7 @@ export default function UserShow({ user, tabData, activeTab }: Props) {
                                                 to={tabData.to}
                                                 total={tabData.total}
                                                 perPage={tabData.per_page}
-                                                currentPath={`/dashboard/users/${user.id}?tab=followers`}
+                                                currentPath={`/management/users/${user.id}?tab=followers`}
                                             />
                                         )}
                                     </div>

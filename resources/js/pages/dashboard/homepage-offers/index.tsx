@@ -81,7 +81,7 @@ export default function HomepageOffersIndex({ offers, canCreateMore }: Props) {
 
     const handleCreate = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/dashboard/homepage-offers', {
+        post('/management/homepage-offers', {
             onSuccess: () => {
                 toast.success('Offer created successfully');
                 setIsCreateDialogOpen(false);
@@ -97,7 +97,7 @@ export default function HomepageOffersIndex({ offers, canCreateMore }: Props) {
         e.preventDefault();
         if (!editingOffer) return;
 
-        put(`/dashboard/homepage-offers/${editingOffer.id}`, {
+        put(`/management/homepage-offers/${editingOffer.id}`, {
             onSuccess: () => {
                 toast.success('Offer updated successfully');
                 setEditingOffer(null);
@@ -112,7 +112,7 @@ export default function HomepageOffersIndex({ offers, canCreateMore }: Props) {
     const handleDelete = () => {
         if (!deleteId) return;
 
-        router.delete(`/dashboard/homepage-offers/${deleteId}`, {
+        router.delete(`/management/homepage-offers/${deleteId}`, {
             onSuccess: () => {
                 toast.success('Offer deleted successfully');
                 setDeleteId(null);
@@ -124,7 +124,7 @@ export default function HomepageOffersIndex({ offers, canCreateMore }: Props) {
     };
 
     const toggleStatus = (offer: HomepageOffer) => {
-        router.post(`/dashboard/homepage-offers/${offer.id}/toggle`, {}, {
+        router.post(`/management/homepage-offers/${offer.id}/toggle`, {}, {
             onSuccess: () => {
                 toast.success(`Offer ${offer.is_active ? 'deactivated' : 'activated'}`);
             },

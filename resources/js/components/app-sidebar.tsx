@@ -60,32 +60,32 @@ export function AppSidebar() {
             },
             {
                 title: 'Users',
-                href: '/dashboard/users',
+                href: '/management/users',
                 icon: User,
             },
             {
                 title: 'Roles',
-                href: '/dashboard/roles',
+                href: '/management/roles',
                 icon: Shield,
             },
             {
                 title: 'Categories',
-                href: '/dashboard/categories',
+                href: '/management/categories',
                 icon: FolderTree,
             },
             {
                 title: 'Regions',
-                href: '/dashboard/regions',
+                href: '/management/regions',
                 icon: MapPin,
             },
             {
                 title: 'Products',
-                href: '/dashboard/products',
+                href: '/management/products',
                 icon: Package,
             },
             {
                 title: 'Product Reviews',
-                href: '/dashboard/product-reviews',
+                href: '/management/product-reviews',
                 icon: Star,
             },
             {
@@ -100,12 +100,12 @@ export function AppSidebar() {
             },
             {
                 title: 'Blogs',
-                href: '/dashboard/blogs',
+                href: '/management/blogs',
                 icon: BookOpen,
             },
             {
                 title: 'Orders',
-                href: '/dashboard/orders',
+                href: '/management/orders',
                 icon: ShoppingCart,
             },
             {
@@ -115,7 +115,7 @@ export function AppSidebar() {
             },
             {
                 title: 'Transactions',
-                href: '/dashboard/transactions',
+                href: '/management/transactions',
                 icon: Banknote,
             },
             {
@@ -137,53 +137,53 @@ export function AppSidebar() {
             },
             {
                 title: 'Homepage Offers',
-                href: '/dashboard/homepage-offers',
+                href: '/management/homepage-offers',
                 icon: Gift,
             },
             {
                 title: 'Activities',
-                href: '/dashboard/activities',
+                href: '/management/activities',
                 icon: Activity,
             },
             {
                 title: 'Notifications',
-                href: '/dashboard/notifications',
+                href: '/management/notifications',
                 icon: Bell,
                 badge: unreadCount > 0 ? unreadCount : null,
             },
             {
                 title: 'CMS',
-                href: '/dashboard/cms',
+                href: '/management/cms',
                 icon: Globe,
                 items: [
                     {
                         title: 'Overview',
-                        href: '/dashboard/cms',
+                        href: '/management/cms',
                         icon: LayoutGrid,
                     },
                     {
                         title: 'Site Settings',
-                        href: '/dashboard/cms/settings',
+                        href: '/management/cms/settings',
                         icon: Settings,
                     },
                     {
                         title: 'Sections',
-                        href: '/dashboard/cms/sections',
+                        href: '/management/cms/sections',
                         icon: FileText,
                     },
                     {
                         title: 'FAQs',
-                        href: '/dashboard/cms/faqs',
+                        href: '/management/cms/faqs',
                         icon: HelpCircle,
                     },
                     {
                         title: 'SEO',
-                        href: '/dashboard/cms/seo',
+                        href: '/management/cms/seo',
                         icon: Search,
                     },
                     {
                         title: 'Legal Pages',
-                        href: '/dashboard/cms/legal-pages',
+                        href: '/management/cms/legal-pages',
                         icon: FileText,
                     },
                 ],

@@ -79,7 +79,7 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Payment Methods', href: '/dashboard/payment-methods' },
+    { title: 'Payment Methods', href: '/management/payment-methods' },
 ];
 
 const typeLabels: Record<string, string> = {
@@ -151,7 +151,7 @@ export default function PaymentMethodsIndex({
     // Debounced search
     const debouncedSearch = useDebounceCallback((value: string) => {
         router.get(
-            '/dashboard/payment-methods',
+            '/management/payment-methods',
             { search: value || undefined, page: 1 },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -190,7 +190,7 @@ export default function PaymentMethodsIndex({
     // Handle Create
     const handleCreate = (e: React.FormEvent) => {
         e.preventDefault();
-        createForm.post('/dashboard/payment-methods', {
+        createForm.post('/management/payment-methods', {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Payment method created successfully');
@@ -208,7 +208,7 @@ export default function PaymentMethodsIndex({
         e.preventDefault();
         if (!selectedMethod) return;
 
-        editForm.post(`/dashboard/payment-methods/${selectedMethod.id}`, {
+        editForm.post(`/management/payment-methods/${selectedMethod.id}`, {
             forceFormData: true,
             onSuccess: () => {
                 toast.success('Payment method updated successfully');
@@ -226,7 +226,7 @@ export default function PaymentMethodsIndex({
         if (!selectedMethod) return;
 
         setIsDeleting(true);
-        router.delete(`/dashboard/payment-methods/${selectedMethod.id}`, {
+        router.delete(`/management/payment-methods/${selectedMethod.id}`, {
             onSuccess: () => {
                 toast.success('Payment method deleted successfully');
                 setOpenDeleteDialog(false);
@@ -396,7 +396,7 @@ export default function PaymentMethodsIndex({
                             to={paymentMethods.to}
                             total={paymentMethods.total}
                             perPage={paymentMethods.per_page}
-                            currentPath="/dashboard/payment-methods"
+                            currentPath="/management/payment-methods"
                         />
                     </CardContent>
                 </Card>

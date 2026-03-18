@@ -29,8 +29,8 @@ interface Props {
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
-    { title: 'Categories', href: '/dashboard/categories' },
-    { title: 'Create', href: '/dashboard/categories/create' },
+    { title: 'Categories', href: '/management/categories' },
+    { title: 'Create', href: '/management/categories/create' },
 ];
 
 export default function CategoriesCreate({ categories }: Props) {
@@ -69,7 +69,7 @@ export default function CategoriesCreate({ categories }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/dashboard/categories', {
+        post('/management/categories', {
             forceFormData: true,
         });
     };
@@ -82,7 +82,7 @@ export default function CategoriesCreate({ categories }: Props) {
                 {/* Header */}
                 <div className="flex items-center gap-4">
                     <Button variant="outline" size="icon" asChild>
-                        <Link href="/dashboard/categories">
+                        <Link href="/management/categories">
                             <ArrowLeft />
                         </Link>
                     </Button>
