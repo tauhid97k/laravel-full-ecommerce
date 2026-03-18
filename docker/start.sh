@@ -12,8 +12,8 @@ echo "Using PORT: $PORT"
 # Update nginx config with runtime port
 sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 
-echo "Running migrations..."
-php artisan migrate
+# Migrations (disabled by default; uncomment to run)
+# php artisan migrate --force
 
 # Cache config for performance
 echo "Clearing caches..."
