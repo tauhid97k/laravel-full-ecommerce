@@ -155,13 +155,13 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     Route::put('roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions.update');
 
     // Products (Seller)
-    Route::get('products', [ProductController::class, 'index'])->name('products.index');
-    Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
-    Route::post('products', [ProductController::class, 'store'])->name('products.store');
-    Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
-    Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
-    Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
-    Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    Route::get('products', [ProductController::class, 'index'])->name('management.products.index');
+    Route::get('products/create', [ProductController::class, 'create'])->name('management.products.create');
+    Route::post('products', [ProductController::class, 'store'])->name('management.products.store');
+    Route::get('products/{product}', [ProductController::class, 'show'])->name('management.products.show');
+    Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('management.products.edit');
+    Route::put('products/{product}', [ProductController::class, 'update'])->name('management.products.update');
+    Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('management.products.destroy');
 
     // Product Reviews (Admin)
     Route::get('product-reviews', [ProductReviewController::class, 'index'])->name('product-reviews.index');
@@ -239,7 +239,7 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     });
 
     // Gift Card Products (Catalog Management)
-    Route::prefix('gift-cards/products')->name('gift-cards.products.')->group(function () {
+    Route::prefix('gift-cards/products')->name('management.gift-cards.products.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsIndex'])->name('index');
         Route::get('/create', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsCreate'])->name('create');
         Route::post('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'productsStore'])->name('store');
@@ -250,7 +250,7 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     });
 
     // Gift Cards (Issued Cards Management)
-    Route::prefix('gift-cards')->name('gift-cards.')->group(function () {
+    Route::prefix('gift-cards')->name('management.gift-cards.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Admin\GiftCardController::class, 'index'])->name('index');
         Route::get('/{giftCard:id}', [\App\Http\Controllers\Admin\GiftCardController::class, 'show'])->name('show');
         Route::post('/{giftCard:id}/adjust', [\App\Http\Controllers\Admin\GiftCardController::class, 'adjust'])->name('adjust');
@@ -260,184 +260,11 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
     });
 });
 
-// Legacy admin dashboard route - redirect to management dashboard for backward compatibility
+// Legacy dashboard redirect - redirect to management dashboard for backward compatibility
 Route::middleware(['auth', 'verified', 'role.management'])->prefix('dashboard')->group(function () {
     Route::get('/', function () {
         return redirect()->route('management.dashboard');
     })->name('dashboard');
-
-    // Keep existing dashboard routes for backward compatibility
-    // Categories (Product Categories)
-    Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
-    Route::get('categories/create', [CategoryController::class, 'create'])->name('categories.create');
-    Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
-    Route::get('categories/{category}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
-    Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
-    Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
-
-    // Regions (Product Regions)
-    Route::get('regions', [RegionController::class, 'index'])->name('regions.index');
-    Route::get('regions/create', [RegionController::class, 'create'])->name('regions.create');
-    Route::post('regions', [RegionController::class, 'store'])->name('regions.store');
-    Route::get('regions/{region}/edit', [RegionController::class, 'edit'])->name('regions.edit');
-    Route::put('regions/{region}', [RegionController::class, 'update'])->name('regions.update');
-    Route::delete('regions/{region}', [RegionController::class, 'destroy'])->name('regions.destroy');
-
-    // Editor Media Upload
-    Route::post('editor/upload', [EditorMediaController::class, 'upload'])->name('editor.upload');
-    Route::delete('editor/image', [EditorMediaController::class, 'destroy'])->name('editor.destroy');
-
-    // Activities
-    Route::get('activities', [ActivityController::class, 'index'])->name('activities.index');
-    Route::get('activities/{activity}', [ActivityController::class, 'show'])->name('activities.show');
-
-    // Notifications
-    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
-    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
-    Route::delete('notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
-
-    // Moderation (Products)
-    Route::get('moderation', [ModerationController::class, 'index'])->name('moderation.index');
-    Route::post('moderation/products/{product}/approve', [ModerationController::class, 'approveProduct'])->name('moderation.products.approve');
-    Route::post('moderation/products/{product}/reject', [ModerationController::class, 'rejectProduct'])->name('moderation.products.reject');
-    Route::post('moderation/settings', [ModerationController::class, 'updateSettings'])->name('moderation.settings.update');
-
-    // Order Discounts (Checkout Discounts by Order Number)
-    Route::prefix('order-discounts')->name('order-discounts.')->group(function () {
-        Route::get('/', [OrderDiscountController::class, 'index'])->name('index');
-        Route::post('/', [OrderDiscountController::class, 'store'])->name('store');
-        Route::put('/{orderDiscount}', [OrderDiscountController::class, 'update'])->name('update');
-        Route::delete('/{orderDiscount}', [OrderDiscountController::class, 'destroy'])->name('destroy');
-        Route::post('/toggle-visibility', [OrderDiscountController::class, 'toggleVisibility'])->name('toggle-visibility');
-    });
-
-    // Homepage Offers (Banner Section)
-    Route::prefix('homepage-offers')->name('homepage-offers.')->group(function () {
-        Route::get('/', [HomepageOfferController::class, 'index'])->name('index');
-        Route::post('/', [HomepageOfferController::class, 'store'])->name('store');
-        Route::put('/{homepageOffer}', [HomepageOfferController::class, 'update'])->name('update');
-        Route::delete('/{homepageOffer}', [HomepageOfferController::class, 'destroy'])->name('destroy');
-        Route::post('/{homepageOffer}/toggle', [HomepageOfferController::class, 'toggleStatus'])->name('toggle');
-        Route::post('/reorder', [HomepageOfferController::class, 'reorder'])->name('reorder');
-    });
-
-    // Users
-    Route::get('users', [UserController::class, 'index'])->name('users.index');
-    Route::post('users', [UserController::class, 'store'])->name('users.store');
-    Route::get('users/{user:id}', [UserController::class, 'show'])->name('users.show');
-    Route::put('users/{user:id}', [UserController::class, 'update'])->name('users.update');
-    Route::delete('users/{user:id}', [UserController::class, 'destroy'])->name('users.destroy');
-    Route::post('users/{user:id}/ban', [UserController::class, 'ban'])->name('users.ban');
-    Route::post('users/{user:id}/unban', [UserController::class, 'unban'])->name('users.unban');
-
-    // Roles
-    Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-    Route::get('roles/create', [RoleController::class, 'create'])->name('roles.create');
-    Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
-    Route::get('roles/{role}', [RoleController::class, 'show'])->name('roles.show');
-    Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
-    Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
-    Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
-    Route::get('roles/{role}/permissions', [RoleController::class, 'permissions'])->name('roles.permissions');
-    Route::put('roles/{role}/permissions', [RoleController::class, 'updatePermissions'])->name('roles.permissions.update');
-
-    // Products (Seller)
-    Route::get('products', [ProductController::class, 'index'])->name('products.index');
-    Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
-    Route::post('products', [ProductController::class, 'store'])->name('products.store');
-    Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
-    Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
-    Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
-    Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
-
-    // Product Reviews (Admin)
-    Route::get('product-reviews', [ProductReviewController::class, 'index'])->name('product-reviews.index');
-    Route::delete('product-reviews/{product_review}', [ProductReviewController::class, 'destroy'])->name('product-reviews.destroy');
-
-    // Seller Orders
-    Route::get('orders', [OrderController::class, 'sellerIndex'])->name('seller.orders.index');
-    Route::get('orders/{order}', [OrderController::class, 'show'])->name('seller.orders.show');
-    Route::post('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('seller.orders.status');
-    Route::post('orders/{order}/paid', [OrderController::class, 'markPaid'])->name('seller.orders.paid');
-
-    // Seller Transactions
-    Route::get('transactions', [TransactionController::class, 'index'])->name('seller.transactions.index');
-    Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('seller.transactions.show');
-    Route::post('transactions/{transaction}/paid', [TransactionController::class, 'markPaid'])->name('seller.transactions.paid');
-    Route::post('transactions/{transaction}/refund', [TransactionController::class, 'refund'])->name('seller.transactions.refund');
-
-    // Payment Methods (Admin)
-    Route::get('payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
-    Route::post('payment-methods', [PaymentMethodController::class, 'store'])->name('payment-methods.store');
-    Route::put('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
-    Route::delete('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
-
-    // Blogs
-    Route::get('blogs', [BlogController::class, 'dashboardIndex'])->name('dashboard.blogs.index');
-    Route::get('blogs/create', [BlogController::class, 'create'])->name('dashboard.blogs.create');
-    Route::post('blogs', [BlogController::class, 'store'])->name('dashboard.blogs.store');
-    Route::get('blogs/{blog}/edit', [BlogController::class, 'edit'])->name('dashboard.blogs.edit');
-    Route::put('blogs/{blog}', [BlogController::class, 'update'])->name('dashboard.blogs.update');
-    Route::delete('blogs/{blog}', [BlogController::class, 'destroy'])->name('dashboard.blogs.destroy');
-
-    // Events
-    Route::get('events', [EventController::class, 'dashboard'])->name('dashboard.events.index');
-    Route::get('events/create', [EventController::class, 'create'])->name('dashboard.events.create');
-    Route::post('events', [EventController::class, 'store'])->name('dashboard.events.store');
-    Route::get('events/{event}/edit', [EventController::class, 'edit'])->name('dashboard.events.edit');
-    Route::put('events/{event}', [EventController::class, 'update'])->name('dashboard.events.update');
-    Route::delete('events/{event}', [EventController::class, 'destroy'])->name('dashboard.events.destroy');
-
-    // CMS Routes
-    Route::prefix('cms')->name('cms.')->group(function () {
-        // CMS Overview/Index
-        Route::get('/', function () {
-            return Inertia::render('dashboard/cms/index', [
-                'stats' => [
-                    'sections' => \App\Models\Cms\Section::count(),
-                    'faqs' => \App\Models\Cms\Faq::count(),
-                    'seoPages' => \App\Models\Cms\PageSeo::count(),
-                ],
-            ]);
-        })->name('index');
-
-        // Settings
-        Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
-        Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
-        Route::post('settings/store', [SettingController::class, 'store'])->name('settings.store');
-        Route::delete('settings/{setting}', [SettingController::class, 'destroy'])->name('settings.destroy');
-
-        // Sections
-        Route::get('sections', [SectionController::class, 'index'])->name('sections.index');
-        Route::get('sections/create', [SectionController::class, 'create'])->name('sections.create');
-        Route::post('sections', [SectionController::class, 'store'])->name('sections.store');
-        Route::get('sections/{section}/edit', [SectionController::class, 'edit'])->name('sections.edit');
-        Route::put('sections/{section}', [SectionController::class, 'update'])->name('sections.update');
-        Route::delete('sections/{section}', [SectionController::class, 'destroy'])->name('sections.destroy');
-
-        // FAQs
-        Route::get('faqs', [FaqController::class, 'index'])->name('faqs.index');
-        Route::get('faqs/create', [FaqController::class, 'create'])->name('faqs.create');
-        Route::post('faqs', [FaqController::class, 'store'])->name('faqs.store');
-        Route::get('faqs/{faq}/edit', [FaqController::class, 'edit'])->name('faqs.edit');
-        Route::put('faqs/{faq}', [FaqController::class, 'update'])->name('faqs.update');
-        Route::delete('faqs/{faq}', [FaqController::class, 'destroy'])->name('faqs.destroy');
-
-        // Media Upload
-        Route::post('media/upload', [CmsMediaController::class, 'upload'])->name('media.upload');
-        Route::delete('media/delete', [CmsMediaController::class, 'destroy'])->name('media.delete');
-
-        // SEO
-        Route::get('seo', [SeoController::class, 'index'])->name('seo.index');
-        Route::get('seo/{pageIdentifier}/edit', [SeoController::class, 'edit'])->name('seo.edit');
-        Route::put('seo/{pageIdentifier}', [SeoController::class, 'update'])->name('seo.update');
-
-        // Legal Pages
-        Route::get('legal-pages', [LegalPageController::class, 'index'])->name('legal-pages.index');
-        Route::get('legal-pages/{slug}/edit', [LegalPageController::class, 'edit'])->name('legal-pages.edit');
-        Route::put('legal-pages/{slug}', [LegalPageController::class, 'update'])->name('legal-pages.update');
-    });
 });
 
 // User Dashboard Routes (for 'user' role only)
