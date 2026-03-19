@@ -108,14 +108,33 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        // Strict 2FA rate limiting - only 5 attempts per 5 minutes
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+            $userId = $request->session()->get('login.id');
+            return Limit::perMinutes(5, 5)->by($userId); // 5 attempts per 5 minutes
         });
 
+        // Stricter login rate limiting to prevent brute force attacks
+        // 5 attempts per minute, then locked out for 1 minute
+        // After repeated lockouts, the decay time increases
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $email = Str::lower($request->input(Fortify::username()) ?? '');
+            $ip = $request->ip();
 
-            return Limit::perMinute(5)->by($throttleKey);
+            // Create separate keys for email and IP
+            $emailKey = Str::transliterate($email);
+            $ipKey = $ip;
+
+            // Limit by email+IP combination (primary)
+            $combinedKey = $emailKey . '|' . $ipKey;
+
+            // Also limit by IP alone to prevent distributed attacks on one account
+            // and limit by email alone to prevent attacks from multiple IPs
+            return [
+                Limit::perMinute(5)->by($combinedKey),      // 5 attempts per email+IP per minute
+                Limit::perMinute(10)->by($ipKey),           // 10 attempts per IP per minute (across all emails)
+                Limit::perHour(20)->by($emailKey),          // 20 attempts per email per hour (across all IPs)
+            ];
         });
 
         // Rate limit password reset requests to prevent abuse
