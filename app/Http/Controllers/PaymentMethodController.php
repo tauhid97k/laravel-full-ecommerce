@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PaymentMethod;
+use App\Rules\ValidFileSignature;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -52,7 +53,7 @@ class PaymentMethodController extends Controller
             'type' => ['required', 'string', 'in:mobile_banking,bank,cod'],
             'description' => ['nullable', 'string', 'max:1000'],
             'instructions' => ['nullable', 'string', 'max:2000'],
-            'icon' => ['nullable', 'image', 'mimes:jpeg,png,webp,svg', 'max:1024'],
+            'icon' => ['nullable', 'image', 'mimes:jpeg,png,webp,svg', 'max:1024', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])],
             'is_active' => ['boolean'],
             'is_cod' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
@@ -96,7 +97,7 @@ class PaymentMethodController extends Controller
             'type' => ['required', 'string', 'in:mobile_banking,bank,cod'],
             'description' => ['nullable', 'string', 'max:1000'],
             'instructions' => ['nullable', 'string', 'max:2000'],
-            'icon' => ['nullable', 'image', 'mimes:jpeg,png,webp,svg', 'max:1024'],
+            'icon' => ['nullable', 'image', 'mimes:jpeg,png,webp,svg', 'max:1024', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'])],
             'remove_icon' => ['nullable', 'boolean'],
             'is_active' => ['boolean'],
             'is_cod' => ['boolean'],

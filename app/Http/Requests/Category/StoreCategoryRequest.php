@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Category;
 
+use App\Rules\ValidFileSignature;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCategoryRequest extends FormRequest
@@ -26,7 +27,7 @@ class StoreCategoryRequest extends FormRequest
             'parent_id' => ['nullable', 'exists:categories,id'],
             'is_active' => ['boolean'],
             'is_featured' => ['nullable', 'boolean'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
         ];
     }
 

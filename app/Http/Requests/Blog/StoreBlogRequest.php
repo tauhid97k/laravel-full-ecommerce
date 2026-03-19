@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Blog;
 
+use App\Rules\ValidFileSignature;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -25,7 +26,7 @@ class StoreBlogRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:255', 'unique:blogs,slug'],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string'],
-            'featured_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+            'featured_image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
             'status' => ['required', 'in:draft,published,archived'],
             'is_featured' => ['nullable'],
             'published_at' => ['nullable', 'date'],

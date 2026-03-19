@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Product;
 
+use App\Rules\ValidFileSignature;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
@@ -36,7 +37,7 @@ class StoreProductRequest extends FormRequest
             'attributes.*.title' => ['required_with:attributes.*', 'string', 'max:255'],
             'attributes.*.content' => ['required_with:attributes.*', 'string'],
             'images' => ['nullable', 'array', 'max:10'],
-            'images.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120'],
+            'images.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
         ];
 
         // Add conditional validation for discount_value

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Rules\ValidFileSignature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
@@ -38,7 +39,7 @@ class UserProfileController extends Controller
             'username' => ['nullable', 'string', 'max:255', 'unique:users,username,' . $user->id],
             'bio' => ['nullable', 'string', 'max:1000'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'avatar' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
         ]);
 
         $user->fill([

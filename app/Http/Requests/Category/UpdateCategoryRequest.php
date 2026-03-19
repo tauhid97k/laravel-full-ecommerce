@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Category;
 
+use App\Rules\ValidFileSignature;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,7 +30,7 @@ class UpdateCategoryRequest extends FormRequest
             'parent_id' => ['nullable', 'exists:categories,id', Rule::notIn([$categoryId])],
             'is_active' => ['boolean'],
             'is_featured' => ['nullable', 'boolean'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
             'remove_image' => ['nullable', 'boolean'],
         ];
     }

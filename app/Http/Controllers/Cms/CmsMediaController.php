@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Cms;
 
 use App\Http\Controllers\Controller;
 use App\Models\EditorMedia;
+use App\Rules\ValidFileSignature;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,7 @@ class CmsMediaController extends Controller
     public function upload(Request $request): JsonResponse
     {
         $request->validate([
-            'image' => ['required', 'image', 'max:5120'], // 5MB max
+            'image' => ['required', 'image', 'max:5120', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'])],
             'context' => ['nullable', 'string', 'max:50'], // e.g., 'logo', 'favicon', 'section_image'
         ]);
 
