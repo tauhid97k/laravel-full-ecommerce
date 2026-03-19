@@ -510,15 +510,11 @@ class OrderController extends Controller
             $existingUser = User::where('email', $email)->first();
 
             if ($existingUser) {
-                Auth::login($existingUser);
-                $user = $existingUser;
-                if ($cart && $cart->session_id) {
-                    $userCart = Cart::firstOrCreate(['user_id' => $user->id]);
-                    if ($userCart->id !== $cart->id) {
-                        $userCart->mergeFrom($cart);
-                        $cart = $userCart;
-                    }
-                }
+                // SECURITY: Do NOT auto-login existing users - require proper authentication
+                // This prevents anyone from placing orders under another user's account
+                return back()->withErrors([
+                    'email' => 'An account with this email already exists. Please login first to continue checkout.',
+                ])->withInput();
             } else {
                 $fullName = trim(($validated['first_name'] ?? '') . ' ' . ($validated['last_name'] ?? ''));
                 $password = Str::random(12);
