@@ -38,20 +38,22 @@ class SecurityHeaders
         }
 
         // Content Security Policy - adjust as needed for your app
-        // This is a basic policy; customize based on your requirements
-        $csp = implode('; ', [
-            "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src 'self' https://fonts.gstatic.com data:",
-            "img-src 'self' data: blob: https:",
-            "connect-src 'self' wss: https:",
-            "frame-src 'self' https://www.google.com",
-            "frame-ancestors 'self'",
-            "form-action 'self'",
-            "base-uri 'self'",
-        ]);
-        $response->headers->set('Content-Security-Policy', $csp);
+        // Skip CSP in local environment to allow Vite dev server (IPv6 addresses not supported in CSP)
+        if (config('app.env') !== 'local') {
+            $csp = implode('; ', [
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com",
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+                "font-src 'self' https://fonts.gstatic.com data:",
+                "img-src 'self' data: blob: https:",
+                "connect-src 'self' wss: https:",
+                "frame-src 'self' https://www.google.com",
+                "frame-ancestors 'self'",
+                "form-action 'self'",
+                "base-uri 'self'",
+            ]);
+            $response->headers->set('Content-Security-Policy', $csp);
+        }
 
         // Permissions Policy (formerly Feature-Policy)
         $response->headers->set(
