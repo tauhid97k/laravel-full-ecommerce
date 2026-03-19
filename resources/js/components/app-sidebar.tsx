@@ -84,7 +84,7 @@ export function AppSidebar() {
                 icon: Package,
             },
             {
-                title: 'Product Reviews',
+                title: 'Reviews',
                 href: '/management/product-reviews',
                 icon: Star,
             },
