@@ -673,7 +673,7 @@ class OrderController extends Controller
                     'buyer_notes' => $validated['order_notes'] ?? null,
                 ]);
 
-                // Create order items and decrement stock
+                // Create order items
                 foreach ($items as $cartItem) {
                     $effectivePrice = $cartItem->effective_unit_price;
                     OrderItem::create([
@@ -685,11 +685,20 @@ class OrderController extends Controller
                         'unit_price' => $effectivePrice,
                         'total' => $cartItem->quantity * $effectivePrice,
                     ]);
+                }
 
-                    // Decrement stock atomically - throws if insufficient stock (race condition safety)
-                    if (!$cartItem->product->decrementStock($cartItem->quantity)) {
-                        throw new \Exception("Insufficient stock for '{$cartItem->product->name}'. Please try again.");
+                // Batch decrement stock atomically - single query instead of N queries
+                $stockQuantities = [];
+                foreach ($items as $cartItem) {
+                    if ($cartItem->product_id) {
+                        $stockQuantities[$cartItem->product_id] = ($stockQuantities[$cartItem->product_id] ?? 0) + $cartItem->quantity;
                     }
+                }
+
+                $failedProducts = Product::batchDecrementStock($stockQuantities);
+                if (!empty($failedProducts)) {
+                    $productName = reset($failedProducts);
+                    throw new \Exception("Insufficient stock for '{$productName}'. Please try again.");
                 }
 
                 // Create gift cards from cart gift cards

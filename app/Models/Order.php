@@ -365,11 +365,16 @@ class Order extends Model
             'cancellation_reason' => $reason,
         ]);
 
-        // Restore stock
+        // Restore stock using batch update - single query instead of N queries
+        $stockQuantities = [];
         foreach ($this->items as $item) {
-            if ($item->product) {
-                $item->product->incrementStock($item->quantity);
+            if ($item->product_id) {
+                $stockQuantities[$item->product_id] = ($stockQuantities[$item->product_id] ?? 0) + $item->quantity;
             }
+        }
+
+        if (!empty($stockQuantities)) {
+            Product::batchIncrementStock($stockQuantities);
         }
     }
 

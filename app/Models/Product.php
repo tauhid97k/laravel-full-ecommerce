@@ -531,6 +531,92 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Batch decrement stock for multiple products atomically.
+     * Uses a single query with CASE WHEN to update all products at once.
+     *
+     * @param array<int, int> $quantities Array of [product_id => quantity]
+     * @return array<int, string> Array of [product_id => product_name] that failed (insufficient stock)
+     */
+    public static function batchDecrementStock(array $quantities): array
+    {
+        if (empty($quantities)) {
+            return [];
+        }
+
+        $productIds = array_keys($quantities);
+
+        // Verify all products have sufficient stock with lock
+        $products = static::whereIn('id', $productIds)
+            ->select('id', 'name', 'stock_count')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $failed = [];
+        foreach ($quantities as $productId => $quantity) {
+            $product = $products->get($productId);
+            if (!$product || $product->stock_count < $quantity) {
+                $failed[$productId] = $product?->name ?? 'Unknown Product';
+            }
+        }
+
+        if (!empty($failed)) {
+            return $failed;
+        }
+
+        // Build CASE WHEN query for batch update
+        $cases = [];
+        $ids = [];
+
+        foreach ($quantities as $productId => $quantity) {
+            $productId = (int) $productId;
+            $quantity = (int) $quantity;
+            $cases[] = "WHEN id = {$productId} THEN stock_count - {$quantity}";
+            $ids[] = $productId;
+        }
+
+        $caseStatement = implode(' ', $cases);
+        $idList = implode(',', $ids);
+
+        \Illuminate\Support\Facades\DB::statement(
+            "UPDATE products SET stock_count = CASE {$caseStatement} END, updated_at = NOW() WHERE id IN ({$idList})"
+        );
+
+        return [];
+    }
+
+    /**
+     * Batch increment stock for multiple products.
+     * Uses a single query with CASE WHEN to update all products at once.
+     *
+     * @param array<int, int> $quantities Array of [product_id => quantity]
+     */
+    public static function batchIncrementStock(array $quantities): void
+    {
+        if (empty($quantities)) {
+            return;
+        }
+
+        // Build CASE WHEN query for batch update
+        $cases = [];
+        $ids = [];
+
+        foreach ($quantities as $productId => $quantity) {
+            $productId = (int) $productId;
+            $quantity = (int) $quantity;
+            $cases[] = "WHEN id = {$productId} THEN stock_count + {$quantity}";
+            $ids[] = $productId;
+        }
+
+        $caseStatement = implode(' ', $cases);
+        $idList = implode(',', $ids);
+
+        \Illuminate\Support\Facades\DB::statement(
+            "UPDATE products SET stock_count = CASE {$caseStatement} END, updated_at = NOW() WHERE id IN ({$idList})"
+        );
+    }
+
+    /**
      * Increment sales count
      */
     public function incrementSales(int $quantity = 1): void
