@@ -59,23 +59,23 @@ class FortifyServiceProvider extends ServiceProvider
             if ($request->isMethod('GET')) {
                 $request->session()->forget('management_login');
             }
-            
+
             // If user is already authenticated, redirect to appropriate dashboard
             if ($request->user()) {
                 $user = $request->user();
                 $user->load('roles');
-                
+
                 // If management user, redirect to management dashboard
                 if ($user->hasAnyRole(['SUPER', 'ADMIN', 'MANAGER', 'VENDOR', 'SUPPORT', 'STAFF'])) {
                     return redirect()->route('management.dashboard');
                 }
-                
+
                 // If regular user, redirect to user dashboard
                 if ($user->hasRole('USER')) {
                     return redirect()->route('user.dashboard');
                 }
             }
-            
+
             return Inertia::render('auth/login', [
                 'canResetPassword' => Features::enabled(Features::resetPasswords()),
                 'canRegister' => Features::enabled(Features::registration()),
@@ -116,6 +116,16 @@ class FortifyServiceProvider extends ServiceProvider
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
+        });
+
+        // Rate limit password reset requests to prevent abuse
+        RateLimiter::for('password-reset', function (Request $request) {
+            return Limit::perMinute(3)->by($request->ip());
+        });
+
+        // Rate limit email verification resend
+        RateLimiter::for('verification', function (Request $request) {
+            return Limit::perMinute(3)->by($request->user()?->id ?: $request->ip());
         });
     }
 }
