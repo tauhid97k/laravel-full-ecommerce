@@ -36,12 +36,23 @@ class SecureSessionGuard extends SessionGuard
 
     /**
      * Create a "remember me" cookie for a given ID.
+     * Ensures httpOnly and secure flags are properly set for security.
      *
      * @param  string  $value
      * @return \Symfony\Component\HttpFoundation\Cookie
      */
     protected function createRecaller($value)
     {
-        return $this->getCookieJar()->make($this->getRecallerName(), $value, $this->getRememberDuration());
+        return $this->getCookieJar()->make(
+            $this->getRecallerName(),
+            $value,
+            $this->getRememberDuration(),
+            config('session.path'),
+            config('session.domain'),
+            config('session.secure', false),  // HTTPS only in production
+            true,                              // httpOnly = true (prevents JS access)
+            false,                             // raw
+            config('session.same_site', 'lax') // SameSite protection
+        );
     }
 }
