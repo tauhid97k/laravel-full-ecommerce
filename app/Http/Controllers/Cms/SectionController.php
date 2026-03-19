@@ -17,7 +17,7 @@ class SectionController extends Controller
     public function index(Request $request): Response
     {
         $page = $request->get('page', 'home');
-        
+
         $sections = Section::where('page', $page)
             ->orderBy('sort_order')
             ->get();
@@ -61,7 +61,7 @@ class SectionController extends Controller
         Section::create($validated);
         CmsService::clearCache();
 
-        return redirect()->route('dashboard.cms.sections.index')
+        return redirect()->route('cms.sections.index')
             ->with('success', 'Section created successfully.');
     }
 

@@ -258,6 +258,54 @@ Route::middleware(['auth', 'verified', 'role.management'])->prefix('management')
         Route::post('/{giftCard:id}/cancel', [\App\Http\Controllers\Admin\GiftCardController::class, 'cancel'])->name('cancel');
         Route::post('/{giftCard:id}/resend-claim', [\App\Http\Controllers\Admin\GiftCardController::class, 'resendClaimEmail'])->name('resend-claim');
     });
+
+    // CMS Management
+    Route::prefix('cms')->name('cms.')->group(function () {
+        // CMS Overview
+        Route::get('/', function () {
+            return Inertia::render('dashboard/cms/index');
+        })->name('index');
+
+        // Site Settings
+        Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+        Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('/settings', [SettingController::class, 'store'])->name('settings.store');
+        Route::delete('/settings/{setting}', [SettingController::class, 'destroy'])->name('settings.destroy');
+
+        // Sections
+        Route::prefix('sections')->name('sections.')->group(function () {
+            Route::get('/', [SectionController::class, 'index'])->name('index');
+            Route::get('/create', [SectionController::class, 'create'])->name('create');
+            Route::post('/', [SectionController::class, 'store'])->name('store');
+            Route::get('/{section}/edit', [SectionController::class, 'edit'])->name('edit');
+            Route::put('/{section}', [SectionController::class, 'update'])->name('update');
+            Route::delete('/{section}', [SectionController::class, 'destroy'])->name('destroy');
+        });
+
+        // FAQs
+        Route::prefix('faqs')->name('faqs.')->group(function () {
+            Route::get('/', [FaqController::class, 'index'])->name('index');
+            Route::get('/create', [FaqController::class, 'create'])->name('create');
+            Route::post('/', [FaqController::class, 'store'])->name('store');
+            Route::get('/{faq}/edit', [FaqController::class, 'edit'])->name('edit');
+            Route::put('/{faq}', [FaqController::class, 'update'])->name('update');
+            Route::delete('/{faq}', [FaqController::class, 'destroy'])->name('destroy');
+        });
+
+        // SEO
+        Route::prefix('seo')->name('seo.')->group(function () {
+            Route::get('/', [SeoController::class, 'index'])->name('index');
+            Route::get('/{pageIdentifier}/edit', [SeoController::class, 'edit'])->name('edit');
+            Route::put('/{pageIdentifier}', [SeoController::class, 'update'])->name('update');
+        });
+
+        // Legal Pages
+        Route::prefix('legal-pages')->name('legal-pages.')->group(function () {
+            Route::get('/', [LegalPageController::class, 'index'])->name('index');
+            Route::get('/{slug}/edit', [LegalPageController::class, 'edit'])->name('edit');
+            Route::put('/{slug}', [LegalPageController::class, 'update'])->name('update');
+        });
+    });
 });
 
 // Legacy dashboard redirect - redirect to management dashboard for backward compatibility

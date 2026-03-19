@@ -118,8 +118,6 @@ class LegalPageController extends Controller
             ]);
         }
 
-        return redirect()
-            ->route('cms.legal-pages.index')
-            ->with('success', 'Page updated successfully.');
+        return back()->with('success', 'Page updated successfully.');
     }
 }
