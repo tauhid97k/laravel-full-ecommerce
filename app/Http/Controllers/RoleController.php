@@ -137,7 +137,7 @@ class RoleController extends Controller
     public function destroy(SpatieRole $role): RedirectResponse
     {
         // Prevent deleting system roles
-        $systemRoles = [Role::SUPER->value, Role::USER->value, Role::AUTHOR->value, Role::SELLER->value];
+        $systemRoles = [Role::SUPER->value, Role::ADMIN->value, Role::USER->value];
         if (in_array($role->name, $systemRoles)) {
             return back()->with('error', 'Cannot delete system role.');
         }
