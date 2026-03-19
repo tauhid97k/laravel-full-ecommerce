@@ -505,16 +505,21 @@ class Product extends Model implements HasMedia
     }
 
     /**
-     * Decrement stock
+     * Decrement stock atomically to prevent race conditions.
+     * Uses WHERE clause to ensure stock doesn't go negative.
      */
     public function decrementStock(int $quantity = 1): bool
     {
-        if ($this->stock_count < $quantity) {
-            return false;
+        $affected = static::where('id', $this->id)
+            ->where('stock_count', '>=', $quantity)
+            ->update(['stock_count' => \Illuminate\Support\Facades\DB::raw("stock_count - {$quantity}")]);
+
+        if ($affected > 0) {
+            $this->refresh();
+            return true;
         }
 
-        $this->decrement('stock_count', $quantity);
-        return true;
+        return false;
     }
 
     /**

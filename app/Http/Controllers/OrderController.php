@@ -9,6 +9,7 @@ use App\Http\Requests\Order\CheckoutRequest;
 use App\Http\Requests\Order\UpdateOrderStatusRequest;
 use App\Enums\TransactionStatus;
 use App\Models\Cart;
+use App\Models\Product;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PaymentMethod;
@@ -549,23 +550,31 @@ class OrderController extends Controller
         }
 
         $items = collect();
-        if ($hasCartItems) {
-            $cart->load(['items.product.user']);
-            foreach ($cart->items as $item) {
-                if (!$item->product || !$item->product->isVisible()) {
-                    $productName = $item->product?->name ?? 'Unknown';
-                    return back()->with('error', "Product '{$productName}' is no longer available.");
-                }
-                if ($item->quantity > $item->product->stock_count) {
-                    return back()->with('error', "Product '{$item->product->name}' only has {$item->product->stock_count} in stock.");
-                }
-            }
-            $items = $cart->items;
-        }
 
         DB::beginTransaction();
 
         try {
+            // IMPORTANT: Stock validation MUST be inside transaction with locking to prevent race conditions
+            if ($hasCartItems) {
+                // Lock products for update to prevent concurrent checkouts from double-booking
+                $productIds = $cart->items->pluck('product_id')->filter()->toArray();
+                if (!empty($productIds)) {
+                    Product::whereIn('id', $productIds)->lockForUpdate()->get();
+                }
+
+                $cart->load(['items.product.user']);
+                foreach ($cart->items as $item) {
+                    if (!$item->product || !$item->product->isVisible()) {
+                        $productName = $item->product?->name ?? 'Unknown';
+                        throw new \Exception("Product '{$productName}' is no longer available.");
+                    }
+                    if ($item->quantity > $item->product->stock_count) {
+                        throw new \Exception("Product '{$item->product->name}' only has {$item->product->stock_count} in stock.");
+                    }
+                }
+                $items = $cart->items;
+            }
+
             $pesapalRedirectUrl = null;
             $mpesaPendingRedirect = null;
             $isPesapalPayment = $validated['payment_method'] === 'pesapal';
@@ -681,8 +690,10 @@ class OrderController extends Controller
                         'total' => $cartItem->quantity * $effectivePrice,
                     ]);
 
-                    // Decrement stock
-                    $cartItem->product->decrementStock($cartItem->quantity);
+                    // Decrement stock atomically - throws if insufficient stock (race condition safety)
+                    if (!$cartItem->product->decrementStock($cartItem->quantity)) {
+                        throw new \Exception("Insufficient stock for '{$cartItem->product->name}'. Please try again.");
+                    }
                 }
 
                 // Create gift cards from cart gift cards
