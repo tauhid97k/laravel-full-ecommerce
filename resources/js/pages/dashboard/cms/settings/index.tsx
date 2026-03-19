@@ -38,7 +38,7 @@ export default function CmsSettingsIndex({ settings, currentGroup, groups }: Pro
         ? currentGroup
         : (groups.length > 0 ? groups[0] : 'site');
 
-    const { data, setData, post, processing } = useForm({
+    const { data, setData, put, processing } = useForm({
         settings: Object.values(settings).flat().map(setting => ({
             key: setting.key,
             value: setting.value || '',
@@ -49,7 +49,7 @@ export default function CmsSettingsIndex({ settings, currentGroup, groups }: Pro
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post('/management/cms/settings', {
+        put('/management/cms/settings', {
             onSuccess: () => {
                 toast.success('Settings updated successfully');
             },
