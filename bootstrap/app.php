@@ -46,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role.user' => \App\Http\Middleware\EnsureUserRole::class,
             'role.management' => \App\Http\Middleware\EnsureManagementRole::class,
+            'verify.pesapal' => \App\Http\Middleware\VerifyPesapalIpn::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

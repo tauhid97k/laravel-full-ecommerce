@@ -543,9 +543,14 @@ Route::post('checkout', [OrderController::class, 'checkout'])->name('checkout');
 Route::get('pesapal/callback', [\App\Http\Controllers\PesapalController::class, 'callback'])->name('pesapal.callback');
 
 // Pesapal API Routes (for IPN - matches your IPN URL structure)
+// Protected by IP whitelisting middleware to prevent fake callbacks
 Route::prefix('api/v1/payments/callback')->group(function () {
-    Route::post('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn');
-    Route::get('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])->name('pesapal.ipn.get'); // Support GET too
+    Route::post('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])
+        ->middleware('verify.pesapal')
+        ->name('pesapal.ipn');
+    Route::get('pesapal', [\App\Http\Controllers\PesapalController::class, 'ipn'])
+        ->middleware('verify.pesapal')
+        ->name('pesapal.ipn.get');
 
     // M-Pesa STK Push Callback (public - called by Safaricom)
     Route::post('mpesa', [\App\Http\Controllers\MpesaController::class, 'stkCallback'])->name('mpesa.callback.stk');
