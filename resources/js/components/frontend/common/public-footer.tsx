@@ -228,14 +228,26 @@ export function PublicFooter() {
                 </div>
 
                 {/* Bottom Section */}
-                <div className="flex flex-col items-center justify-between gap-4 md:gap-6 pt-6 md:pt-8 md:flex-row">
+                <div className="flex flex-col items-start justify-between gap-4 md:gap-6 pt-6 md:pt-8 md:flex-row">
                     {/* Left Side */}
-                    <div className="flex flex-col items-center gap-4 md:gap-6 md:flex-row">
+                    <div className="flex flex-col items-center md:items-start gap-4 md:gap-6 md:flex-row">
                         <div className="flex flex-col gap-2 md:gap-3">
-                            <span className="text-sm font-medium text-white">
+                            <span className="text-base uppercase font-medium text-white">
+                                MPESA
+                            </span>
+                            <div className="inline-block">
+                                <img
+                                    src="/images/mpesa.jpg"
+                                    alt="MPESA"
+                                    className="h-8 md:h-20 w-auto"
+                                />
+                            </div>
+                        </div>
+                        <div className="flex flex-col gap-2 md:gap-3">
+                            <span className="text-base uppercase font-medium text-white">
                                 We Accept
                             </span>
-                            <div className="inline-block rounded-sm bg-white p-1.5 md:p-2">
+                            <div className="inline-block rounded bg-white p-1.5 md:p-2">
                                 <img
                                     src="/images/payment-method.png"
                                     alt="Visa"
@@ -247,7 +259,7 @@ export function PublicFooter() {
 
                     {/* Right Side - Social Media */}
                     <div className="flex flex-col items-center gap-2 md:gap-3 md:items-end">
-                        <span className="text-sm font-medium text-white">
+                        <span className="text-base uppercase font-medium text-white">
                             Follow Us
                         </span>
                         <div className="flex items-center gap-2 md:gap-3">
@@ -320,7 +332,7 @@ export function PublicFooter() {
                         </div>
                     </div>
                 </div>
-                <div className="flex flex-col items-center gap-3 md:gap-4 text-xs md:text-sm text-white/90 md:flex-row mt-4 md:mt-6">
+                <div className="flex flex-col items-center gap-3 md:gap-4 text-xs md:text-sm text-white/90 md:flex-row justify-center mt-4 md:mt-6">
                     <div>
                         {copyright}
                     </div>
