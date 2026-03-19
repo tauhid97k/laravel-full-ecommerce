@@ -550,25 +550,33 @@ class OrderController extends Controller
         DB::beginTransaction();
 
         try {
-            // IMPORTANT: Stock validation MUST be inside transaction with locking to prevent race conditions
+            // IMPORTANT: Stock reservation MUST happen BEFORE order creation to prevent race conditions
             if ($hasCartItems) {
-                // Lock products for update to prevent concurrent checkouts from double-booking
-                $productIds = $cart->items->pluck('product_id')->filter()->toArray();
-                if (!empty($productIds)) {
-                    Product::whereIn('id', $productIds)->lockForUpdate()->get();
-                }
-
                 $cart->load(['items.product.user']);
+
+                // Validate products are still available
                 foreach ($cart->items as $item) {
                     if (!$item->product || !$item->product->isVisible()) {
                         $productName = $item->product?->name ?? 'Unknown';
                         throw new \Exception("Product '{$productName}' is no longer available.");
                     }
-                    if ($item->quantity > $item->product->stock_count) {
-                        throw new \Exception("Product '{$item->product->name}' only has {$item->product->stock_count} in stock.");
-                    }
                 }
                 $items = $cart->items;
+
+                // RESERVE STOCK ATOMICALLY FIRST - before creating order
+                // This uses lockForUpdate() internally and prevents race conditions
+                $stockQuantities = [];
+                foreach ($items as $cartItem) {
+                    if ($cartItem->product_id) {
+                        $stockQuantities[$cartItem->product_id] = ($stockQuantities[$cartItem->product_id] ?? 0) + $cartItem->quantity;
+                    }
+                }
+
+                $failedProducts = Product::batchDecrementStock($stockQuantities);
+                if (!empty($failedProducts)) {
+                    $productName = reset($failedProducts);
+                    throw new \Exception("Insufficient stock for '{$productName}'. Please try again.");
+                }
             }
 
             $pesapalRedirectUrl = null;
@@ -687,19 +695,8 @@ class OrderController extends Controller
                     ]);
                 }
 
-                // Batch decrement stock atomically - single query instead of N queries
-                $stockQuantities = [];
-                foreach ($items as $cartItem) {
-                    if ($cartItem->product_id) {
-                        $stockQuantities[$cartItem->product_id] = ($stockQuantities[$cartItem->product_id] ?? 0) + $cartItem->quantity;
-                    }
-                }
-
-                $failedProducts = Product::batchDecrementStock($stockQuantities);
-                if (!empty($failedProducts)) {
-                    $productName = reset($failedProducts);
-                    throw new \Exception("Insufficient stock for '{$productName}'. Please try again.");
-                }
+                // Stock was already reserved atomically before order creation (see above)
+                // This prevents race conditions where two concurrent checkouts could both succeed
 
                 // Create gift cards from cart gift cards
                 foreach ($cartGiftCards as $giftCardItem) {
