@@ -142,6 +142,11 @@ class RoleController extends Controller
             return back()->with('error', 'Cannot delete system role.');
         }
 
+        // Check if any users are assigned to this role
+        if ($role->users()->count() > 0) {
+            return back()->with('error', 'Cannot delete role: there are users associated with this role. Please reassign or remove users first.');
+        }
+
         $role->delete();
 
         return back()->with('success', 'Role deleted successfully.');

@@ -81,7 +81,9 @@ export default function RolesIndex({ roles, filters }: Props) {
                 setSelectedRole(null);
             },
             onError: () => {
-                toast.error('Failed to delete role');
+                toast.error(
+                    'Cannot delete role: there are users associated with this role',
+                );
             },
             onFinish: () => {
                 setIsProcessing(false);
