@@ -13,7 +13,7 @@ echo "Using PORT: $PORT"
 sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 
 # Migrations (disabled by default; uncomment to run)
-# php artisan migrate --force
+php artisan migrate --force
 
 # Cache config for performance
 echo "Clearing caches..."
