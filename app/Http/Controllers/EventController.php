@@ -182,7 +182,7 @@ class EventController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug'],
-            'description' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'event_date' => ['required', 'date'],
             'start_time' => ['required', 'string'],
@@ -315,7 +315,7 @@ class EventController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug,' . $event->id],
-            'description' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'event_date' => ['required', 'date'],
             'start_time' => ['required', 'string'],

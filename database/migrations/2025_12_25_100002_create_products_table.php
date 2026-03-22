@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete(); // The seller
             $table->string('name');
             $table->string('slug')->unique();
-            $table->longText('description');
+            $table->longText('description')->nullable();
             $table->unsignedBigInteger('price'); // Store in cents (paisa)
             $table->enum('discount_type', ['percentage', 'flat'])->nullable();
             $table->unsignedInteger('discount_value')->nullable(); // Percentage (0-100) or flat amount in paisa
