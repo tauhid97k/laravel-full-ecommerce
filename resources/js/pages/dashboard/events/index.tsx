@@ -33,13 +33,14 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { ColumnDef } from '@tanstack/react-table';
 import {
+    ArrowLeft,
+    Calendar,
+    MapPin,
     MoreVertical,
     Pencil,
     Plus,
     Search,
     Trash,
-    Calendar,
-    MapPin,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -114,7 +115,7 @@ export default function EventsIndex({ events, filters }: Props) {
                 featured: filters.featured || undefined,
                 page: 1,
             },
-            { preserveState: true, preserveScroll: true, replace: true }
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     }, 300);
 
@@ -131,7 +132,7 @@ export default function EventsIndex({ events, filters }: Props) {
                 status: value === 'all' ? undefined : value,
                 featured: filters.featured || undefined,
             },
-            { preserveState: true, preserveScroll: true }
+            { preserveState: true, preserveScroll: true },
         );
     };
 
@@ -143,7 +144,7 @@ export default function EventsIndex({ events, filters }: Props) {
                 status: filters.status || undefined,
                 featured: value === 'all' ? undefined : value,
             },
-            { preserveState: true, preserveScroll: true }
+            { preserveState: true, preserveScroll: true },
         );
     };
 
@@ -175,7 +176,7 @@ export default function EventsIndex({ events, filters }: Props) {
             cell: ({ row }) => {
                 const event = row.original;
                 return (
-                    <div className="h-16 w-16 rounded overflow-hidden bg-gray-100">
+                    <div className="h-16 w-16 overflow-hidden rounded bg-gray-100">
                         {event.featured_image_url ? (
                             <img
                                 src={event.featured_image_url}
@@ -197,7 +198,7 @@ export default function EventsIndex({ events, filters }: Props) {
             cell: ({ row }) => {
                 const event = row.original;
                 return (
-                    <div className="flex items-center flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Link
                             href={`/management/events/${event.id}/edit`}
                             className="font-medium hover:text-[#6D182F]"
@@ -246,7 +247,9 @@ export default function EventsIndex({ events, filters }: Props) {
                 return (
                     <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-gray-400" />
-                        <span className="text-sm">{event.venue || event.location}</span>
+                        <span className="text-sm">
+                            {event.venue || event.location}
+                        </span>
                     </div>
                 );
             },
@@ -255,7 +258,9 @@ export default function EventsIndex({ events, filters }: Props) {
             accessorKey: 'formatted_price_per_ticket',
             header: 'Price',
             cell: ({ row }) => (
-                <span className="font-medium">{row.original.formatted_price_per_ticket}</span>
+                <span className="font-medium">
+                    {row.original.formatted_price_per_ticket}
+                </span>
             ),
         },
         {
@@ -265,9 +270,14 @@ export default function EventsIndex({ events, filters }: Props) {
                 const event = row.original;
                 return (
                     <div className="text-sm">
-                        <span className="font-medium">{event.available_tickets || 0}</span>
+                        <span className="font-medium">
+                            {event.available_tickets || 0}
+                        </span>
                         {event.max_capacity && (
-                            <span className="text-muted-foreground"> / {event.max_capacity}</span>
+                            <span className="text-muted-foreground">
+                                {' '}
+                                / {event.max_capacity}
+                            </span>
                         )}
                     </div>
                 );
@@ -299,14 +309,19 @@ export default function EventsIndex({ events, filters }: Props) {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem asChild>
-                                <Link href={`/events/${event.slug}`} target="_blank">
-                                    <Calendar className="h-4 w-4 mr-2" />
+                                <Link
+                                    href={`/events/${event.slug}`}
+                                    target="_blank"
+                                >
+                                    <Calendar className="mr-2 h-4 w-4" />
                                     View
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                                <Link href={`/management/events/${event.id}/edit`}>
-                                    <Pencil className="h-4 w-4 mr-2" />
+                                <Link
+                                    href={`/management/events/${event.id}/edit`}
+                                >
+                                    <Pencil className="mr-2 h-4 w-4" />
                                     Edit
                                 </Link>
                             </DropdownMenuItem>
@@ -317,7 +332,7 @@ export default function EventsIndex({ events, filters }: Props) {
                                 }}
                                 className="text-destructive"
                             >
-                                <Trash className="h-4 w-4 mr-2" />
+                                <Trash className="mr-2 h-4 w-4" />
                                 Delete
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -333,8 +348,13 @@ export default function EventsIndex({ events, filters }: Props) {
 
             <div className="space-y-6">
                 {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
+                <div className="flex items-center gap-4">
+                    <Button variant="outline" size="icon" asChild>
+                        <Link href="/dashboard">
+                            <ArrowLeft />
+                        </Link>
+                    </Button>
+                    <div className="flex-1">
                         <h1 className="text-3xl font-bold">Events</h1>
                         <p className="text-muted-foreground">
                             Manage wine tasting events and masterclasses
@@ -353,12 +373,14 @@ export default function EventsIndex({ events, filters }: Props) {
                     <CardContent className="pt-6">
                         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                             <div className="flex flex-1 items-center gap-4">
-                                <div className="relative flex-1 max-w-sm">
-                                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <div className="relative max-w-sm flex-1">
+                                    <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
                                         placeholder="Search events..."
                                         value={search}
-                                        onChange={(e) => handleSearchChange(e.target.value)}
+                                        onChange={(e) =>
+                                            handleSearchChange(e.target.value)
+                                        }
                                         className="pl-9"
                                     />
                                 </div>
@@ -370,11 +392,21 @@ export default function EventsIndex({ events, filters }: Props) {
                                         <SelectValue placeholder="Filter by status" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All Status</SelectItem>
-                                        <SelectItem value="draft">Draft</SelectItem>
-                                        <SelectItem value="published">Published</SelectItem>
-                                        <SelectItem value="cancelled">Cancelled</SelectItem>
-                                        <SelectItem value="completed">Completed</SelectItem>
+                                        <SelectItem value="all">
+                                            All Status
+                                        </SelectItem>
+                                        <SelectItem value="draft">
+                                            Draft
+                                        </SelectItem>
+                                        <SelectItem value="published">
+                                            Published
+                                        </SelectItem>
+                                        <SelectItem value="cancelled">
+                                            Cancelled
+                                        </SelectItem>
+                                        <SelectItem value="completed">
+                                            Completed
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <Select
@@ -385,9 +417,15 @@ export default function EventsIndex({ events, filters }: Props) {
                                         <SelectValue placeholder="Featured" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All Events</SelectItem>
-                                        <SelectItem value="true">Featured</SelectItem>
-                                        <SelectItem value="false">Not Featured</SelectItem>
+                                        <SelectItem value="all">
+                                            All Events
+                                        </SelectItem>
+                                        <SelectItem value="true">
+                                            Featured
+                                        </SelectItem>
+                                        <SelectItem value="false">
+                                            Not Featured
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -416,17 +454,23 @@ export default function EventsIndex({ events, filters }: Props) {
             </div>
 
             {/* Delete Confirmation Dialog */}
-            <AlertDialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
+            <AlertDialog
+                open={openDeleteDialog}
+                onOpenChange={setOpenDeleteDialog}
+            >
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                         <AlertDialogDescription>
                             This will permanently delete the event{' '}
-                            <strong>{selectedEvent?.title}</strong>. This action cannot be undone.
+                            <strong>{selectedEvent?.title}</strong>. This action
+                            cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={isDeleting}>
+                            Cancel
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleDelete}
                             disabled={isDeleting}
@@ -440,4 +484,3 @@ export default function EventsIndex({ events, filters }: Props) {
         </AppLayout>
     );
 }
-

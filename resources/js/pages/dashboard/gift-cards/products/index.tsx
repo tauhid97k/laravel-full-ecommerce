@@ -1,3 +1,13 @@
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,21 +28,19 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { type GiftCardProduct } from '@/types/models';
 import { Head, Link, router } from '@inertiajs/react';
-import { Gift, Pencil, Plus, Trash, Search, Eye } from 'lucide-react';
+import {
+    ArrowLeft,
+    Eye,
+    Gift,
+    Pencil,
+    Plus,
+    Search,
+    Trash,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useDebounceCallback } from 'usehooks-ts';
@@ -72,7 +80,8 @@ const statusColors: Record<string, string> = {
 export default function GiftCardProductsIndex({ products, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
-    const [selectedProduct, setSelectedProduct] = useState<GiftCardProduct | null>(null);
+    const [selectedProduct, setSelectedProduct] =
+        useState<GiftCardProduct | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
     const debouncedSearch = useDebounceCallback((value: string) => {
@@ -82,7 +91,7 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                 search: value || undefined,
                 status: filters.status || undefined,
             },
-            { preserveState: true, preserveScroll: true, replace: true }
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     }, 300);
 
@@ -98,7 +107,7 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                 search: filters.search || undefined,
                 status: value === 'all' ? undefined : value,
             },
-            { preserveState: true, preserveScroll: true, replace: true }
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     };
 
@@ -106,19 +115,22 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
         if (!selectedProduct) return;
 
         setIsDeleting(true);
-        router.delete(`/management/gift-cards/products/${selectedProduct.slug}`, {
-            onSuccess: () => {
-                toast.success('Gift card product deleted successfully');
-                setOpenDeleteDialog(false);
-                setSelectedProduct(null);
+        router.delete(
+            `/management/gift-cards/products/${selectedProduct.slug}`,
+            {
+                onSuccess: () => {
+                    toast.success('Gift card product deleted successfully');
+                    setOpenDeleteDialog(false);
+                    setSelectedProduct(null);
+                },
+                onError: () => {
+                    toast.error('Failed to delete gift card product');
+                },
+                onFinish: () => {
+                    setIsDeleting(false);
+                },
             },
-            onError: () => {
-                toast.error('Failed to delete gift card product');
-            },
-            onFinish: () => {
-                setIsDeleting(false);
-            },
-        });
+        );
     };
 
     return (
@@ -127,16 +139,24 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
 
             <div className="space-y-6">
                 {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold">Gift Card Products</h1>
+                <div className="flex items-center gap-4">
+                    <Button variant="outline" size="icon" asChild>
+                        <Link href="/management/gift-cards">
+                            <ArrowLeft />
+                        </Link>
+                    </Button>
+                    <div className="flex-1">
+                        <h1 className="text-2xl font-bold">
+                            Gift Card Products
+                        </h1>
                         <p className="text-muted-foreground">
-                            Manage gift card denominations available for purchase
+                            Manage gift card denominations available for
+                            purchase
                         </p>
                     </div>
                     <Link href="/management/gift-cards/products/create">
                         <Button>
-                            <Plus className="h-4 w-4 mr-2" />
+                            <Plus className="mr-2 h-4 w-4" />
                             Add Gift Card
                         </Button>
                     </Link>
@@ -145,14 +165,16 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                 {/* Filters */}
                 <Card>
                     <CardContent className="pt-6">
-                        <div className="flex flex-col md:flex-row gap-4">
+                        <div className="flex flex-col gap-4 md:flex-row">
                             <div className="relative flex-1">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     type="search"
                                     placeholder="Search gift cards..."
                                     value={search}
-                                    onChange={(e) => handleSearchChange(e.target.value)}
+                                    onChange={(e) =>
+                                        handleSearchChange(e.target.value)
+                                    }
                                     className="pl-10"
                                 />
                             </div>
@@ -164,10 +186,16 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                                     <SelectValue placeholder="Status" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">All Status</SelectItem>
+                                    <SelectItem value="all">
+                                        All Status
+                                    </SelectItem>
                                     <SelectItem value="draft">Draft</SelectItem>
-                                    <SelectItem value="published">Published</SelectItem>
-                                    <SelectItem value="archived">Archived</SelectItem>
+                                    <SelectItem value="published">
+                                        Published
+                                    </SelectItem>
+                                    <SelectItem value="archived">
+                                        Archived
+                                    </SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -185,7 +213,9 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                                     <TableHead>Status</TableHead>
                                     <TableHead>Sales</TableHead>
                                     <TableHead>Sort Order</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -194,11 +224,13 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                                         <TableRow key={product.id}>
                                             <TableCell>
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 bg-gradient-to-br from-[#6D182F] to-[#A42062] rounded-lg flex items-center justify-center">
+                                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#6D182F] to-[#A42062]">
                                                         <Gift className="h-5 w-5 text-white" />
                                                     </div>
                                                     <div>
-                                                        <div className="font-medium">{product.name}</div>
+                                                        <div className="font-medium">
+                                                            {product.name}
+                                                        </div>
                                                         <div className="text-sm text-muted-foreground">
                                                             {product.slug}
                                                         </div>
@@ -206,24 +238,48 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                                                 </div>
                                             </TableCell>
                                             <TableCell className="font-semibold">
-                                                {product.formatted_amount || product.formatted_price}
+                                                {product.formatted_amount ||
+                                                    product.formatted_price}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge variant={statusColors[product.status] as 'default' | 'secondary' | 'outline'}>
+                                                <Badge
+                                                    variant={
+                                                        statusColors[
+                                                            product.status
+                                                        ] as
+                                                            | 'default'
+                                                            | 'secondary'
+                                                            | 'outline'
+                                                    }
+                                                >
                                                     {product.status}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell>{product.sales_count}</TableCell>
-                                            <TableCell>{product.sort_order}</TableCell>
+                                            <TableCell>
+                                                {product.sales_count}
+                                            </TableCell>
+                                            <TableCell>
+                                                {product.sort_order}
+                                            </TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex items-center justify-end gap-2">
-                                                    <Link href={`/management/gift-cards/products/${product.slug}`}>
-                                                        <Button variant="ghost" size="icon">
+                                                    <Link
+                                                        href={`/management/gift-cards/products/${product.slug}`}
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                        >
                                                             <Eye className="h-4 w-4" />
                                                         </Button>
                                                     </Link>
-                                                    <Link href={`/management/gift-cards/products/${product.slug}/edit`}>
-                                                        <Button variant="ghost" size="icon">
+                                                    <Link
+                                                        href={`/management/gift-cards/products/${product.slug}/edit`}
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                        >
                                                             <Pencil className="h-4 w-4" />
                                                         </Button>
                                                     </Link>
@@ -231,8 +287,12 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => {
-                                                            setSelectedProduct(product);
-                                                            setOpenDeleteDialog(true);
+                                                            setSelectedProduct(
+                                                                product,
+                                                            );
+                                                            setOpenDeleteDialog(
+                                                                true,
+                                                            );
                                                         }}
                                                     >
                                                         <Trash className="h-4 w-4 text-destructive" />
@@ -243,9 +303,14 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="text-center py-8">
-                                            <Gift className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-                                            <p className="text-muted-foreground">No gift card products found</p>
+                                        <TableCell
+                                            colSpan={6}
+                                            className="py-8 text-center"
+                                        >
+                                            <Gift className="mx-auto mb-2 h-12 w-12 text-muted-foreground" />
+                                            <p className="text-muted-foreground">
+                                                No gift card products found
+                                            </p>
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -268,12 +333,19 @@ export default function GiftCardProductsIndex({ products, filters }: Props) {
             </div>
 
             {/* Delete Dialog */}
-            <AlertDialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
+            <AlertDialog
+                open={openDeleteDialog}
+                onOpenChange={setOpenDeleteDialog}
+            >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Gift Card Product</AlertDialogTitle>
+                        <AlertDialogTitle>
+                            Delete Gift Card Product
+                        </AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete "{selectedProduct?.name}"? This action cannot be undone.
+                            Are you sure you want to delete "
+                            {selectedProduct?.name}"? This action cannot be
+                            undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
