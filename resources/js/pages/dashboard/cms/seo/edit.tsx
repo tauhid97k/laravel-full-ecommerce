@@ -1,14 +1,19 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save } from 'lucide-react';
 import { toast } from 'sonner';
-import { Link } from '@inertiajs/react';
 
 interface Seo {
     id: number;
@@ -29,25 +34,25 @@ interface Seo {
 }
 
 interface Props {
-    seo: Seo;
+    seo: Seo | null;
     pageIdentifier: string;
 }
 
 export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
     const { data, setData, put, processing, errors } = useForm({
-        meta_title: seo.meta_title || '',
-        meta_description: seo.meta_description || '',
-        meta_keywords: seo.meta_keywords || '',
-        canonical_url: seo.canonical_url || '',
-        og_title: seo.og_title || '',
-        og_description: seo.og_description || '',
-        og_image: seo.og_image || '',
-        og_type: seo.og_type || 'website',
-        twitter_card: seo.twitter_card || 'summary_large_image',
-        twitter_title: seo.twitter_title || '',
-        twitter_description: seo.twitter_description || '',
-        twitter_image: seo.twitter_image || '',
-        robots: seo.robots || 'index, follow',
+        meta_title: seo?.meta_title || '',
+        meta_description: seo?.meta_description || '',
+        meta_keywords: seo?.meta_keywords || '',
+        canonical_url: seo?.canonical_url || '',
+        og_title: seo?.og_title || '',
+        og_description: seo?.og_description || '',
+        og_image: seo?.og_image || '',
+        og_type: seo?.og_type || 'website',
+        twitter_card: seo?.twitter_card || 'summary_large_image',
+        twitter_title: seo?.twitter_title || '',
+        twitter_description: seo?.twitter_description || '',
+        twitter_image: seo?.twitter_image || '',
+        robots: seo?.robots || 'index, follow',
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -87,7 +92,9 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
                         <TabsList>
                             <TabsTrigger value="meta">Meta Tags</TabsTrigger>
                             <TabsTrigger value="og">Open Graph</TabsTrigger>
-                            <TabsTrigger value="twitter">Twitter Cards</TabsTrigger>
+                            <TabsTrigger value="twitter">
+                                Twitter Cards
+                            </TabsTrigger>
                             <TabsTrigger value="advanced">Advanced</TabsTrigger>
                         </TabsList>
 
@@ -101,51 +108,81 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="meta_title">Meta Title</Label>
+                                        <Label htmlFor="meta_title">
+                                            Meta Title
+                                        </Label>
                                         <Input
                                             id="meta_title"
                                             value={data.meta_title}
-                                            onChange={(e) => setData('meta_title', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'meta_title',
+                                                    e.target.value,
+                                                )
+                                            }
                                             maxLength={255}
                                             placeholder="Page title for search engines"
                                         />
                                         <p className="text-xs text-muted-foreground">
-                                            {data.meta_title.length}/255 characters
+                                            {data.meta_title.length}/255
+                                            characters
                                         </p>
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="meta_description">Meta Description</Label>
+                                        <Label htmlFor="meta_description">
+                                            Meta Description
+                                        </Label>
                                         <Textarea
                                             id="meta_description"
                                             value={data.meta_description}
-                                            onChange={(e) => setData('meta_description', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'meta_description',
+                                                    e.target.value,
+                                                )
+                                            }
                                             rows={3}
                                             maxLength={500}
                                             placeholder="Brief description for search results"
                                         />
                                         <p className="text-xs text-muted-foreground">
-                                            {data.meta_description.length}/500 characters
+                                            {data.meta_description.length}/500
+                                            characters
                                         </p>
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="meta_keywords">Meta Keywords</Label>
+                                        <Label htmlFor="meta_keywords">
+                                            Meta Keywords
+                                        </Label>
                                         <Input
                                             id="meta_keywords"
                                             value={data.meta_keywords}
-                                            onChange={(e) => setData('meta_keywords', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'meta_keywords',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="keyword1, keyword2, keyword3"
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="canonical_url">Canonical URL</Label>
+                                        <Label htmlFor="canonical_url">
+                                            Canonical URL
+                                        </Label>
                                         <Input
                                             id="canonical_url"
                                             type="url"
                                             value={data.canonical_url}
-                                            onChange={(e) => setData('canonical_url', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'canonical_url',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="https://example.com/page"
                                         />
                                     </div>
@@ -163,33 +200,54 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="og_title">OG Title</Label>
+                                        <Label htmlFor="og_title">
+                                            OG Title
+                                        </Label>
                                         <Input
                                             id="og_title"
                                             value={data.og_title}
-                                            onChange={(e) => setData('og_title', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'og_title',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="Leave empty to use meta title"
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="og_description">OG Description</Label>
+                                        <Label htmlFor="og_description">
+                                            OG Description
+                                        </Label>
                                         <Textarea
                                             id="og_description"
                                             value={data.og_description}
-                                            onChange={(e) => setData('og_description', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'og_description',
+                                                    e.target.value,
+                                                )
+                                            }
                                             rows={3}
                                             placeholder="Leave empty to use meta description"
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="og_image">OG Image URL</Label>
+                                        <Label htmlFor="og_image">
+                                            OG Image URL
+                                        </Label>
                                         <Input
                                             id="og_image"
                                             type="url"
                                             value={data.og_image}
-                                            onChange={(e) => setData('og_image', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'og_image',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="https://example.com/image.jpg"
                                         />
                                     </div>
@@ -199,7 +257,12 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
                                         <Input
                                             id="og_type"
                                             value={data.og_type}
-                                            onChange={(e) => setData('og_type', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'og_type',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="website, article, etc."
                                         />
                                     </div>
@@ -217,43 +280,71 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="twitter_card">Twitter Card Type</Label>
+                                        <Label htmlFor="twitter_card">
+                                            Twitter Card Type
+                                        </Label>
                                         <Input
                                             id="twitter_card"
                                             value={data.twitter_card}
-                                            onChange={(e) => setData('twitter_card', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'twitter_card',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="summary_large_image"
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="twitter_title">Twitter Title</Label>
+                                        <Label htmlFor="twitter_title">
+                                            Twitter Title
+                                        </Label>
                                         <Input
                                             id="twitter_title"
                                             value={data.twitter_title}
-                                            onChange={(e) => setData('twitter_title', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'twitter_title',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="Leave empty to use OG title"
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="twitter_description">Twitter Description</Label>
+                                        <Label htmlFor="twitter_description">
+                                            Twitter Description
+                                        </Label>
                                         <Textarea
                                             id="twitter_description"
                                             value={data.twitter_description}
-                                            onChange={(e) => setData('twitter_description', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'twitter_description',
+                                                    e.target.value,
+                                                )
+                                            }
                                             rows={3}
                                             placeholder="Leave empty to use OG description"
                                         />
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="twitter_image">Twitter Image URL</Label>
+                                        <Label htmlFor="twitter_image">
+                                            Twitter Image URL
+                                        </Label>
                                         <Input
                                             id="twitter_image"
                                             type="url"
                                             value={data.twitter_image}
-                                            onChange={(e) => setData('twitter_image', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'twitter_image',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="https://example.com/image.jpg"
                                         />
                                     </div>
@@ -268,15 +359,23 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="robots">Robots Meta Tag</Label>
+                                        <Label htmlFor="robots">
+                                            Robots Meta Tag
+                                        </Label>
                                         <Input
                                             id="robots"
                                             value={data.robots}
-                                            onChange={(e) => setData('robots', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'robots',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="index, follow"
                                         />
                                         <p className="text-xs text-muted-foreground">
-                                            Examples: index, follow | noindex, nofollow | index, nofollow
+                                            Examples: index, follow | noindex,
+                                            nofollow | index, nofollow
                                         </p>
                                     </div>
                                 </CardContent>
@@ -300,4 +399,3 @@ export default function CmsSeoEdit({ seo, pageIdentifier }: Props) {
         </AppLayout>
     );
 }
-

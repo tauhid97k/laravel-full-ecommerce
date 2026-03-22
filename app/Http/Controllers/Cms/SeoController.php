@@ -28,7 +28,7 @@ class SeoController extends Controller
      */
     public function edit(string $pageIdentifier): Response
     {
-        $seo = PageSeo::getOrCreateForPage($pageIdentifier);
+        $seo = PageSeo::getForPage($pageIdentifier);
 
         return Inertia::render('dashboard/cms/seo/edit', [
             'seo' => $seo,
