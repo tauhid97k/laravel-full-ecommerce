@@ -21,7 +21,7 @@ chown -R www-data:www-data storage
 chmod -R 775 storage
 
 # Migrations
-php artisan migrate --force
+# php artisan migrate --force
 
 # Cache config for performance
 echo "Clearing caches..."
