@@ -4,7 +4,16 @@ import { Textarea } from '@/components/ui/textarea';
 import PublicLayout from '@/layouts/public-layout';
 import { type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ChevronLeft, Gift, Globe, Loader2, Package, Truck, CreditCard, X } from 'lucide-react';
+import {
+    ChevronLeft,
+    CreditCard,
+    Gift,
+    Globe,
+    Loader2,
+    Package,
+    Truck,
+    X,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -129,28 +138,32 @@ export default function Checkout({
     // Separate state for checkbox to prevent form reset
     const [ageConfirmed, setAgeConfirmed] = useState(false);
 
-    const { data, setData, post, processing, errors, transform } = useForm<CheckoutFormData>({
-        email: user?.email ?? '',
-        phone: '',
-        first_name: user?.name?.split(' ')[0] ?? '',
-        last_name: user?.name?.split(' ').slice(1).join(' ') ?? '',
-        order_notes: '',
-        house_number: '',
-        apartment: '',
-        country: 'Kenya',
-        city: '',
-        state: '',
-        postcode: '',
-        create_account: isGuest ?? false,
-        payment_method: 'mpesa',
-        shipping_method: 'store_pickup',
-    });
+    const { data, setData, post, processing, errors, transform } =
+        useForm<CheckoutFormData>({
+            email: user?.email ?? '',
+            phone: '',
+            first_name: user?.name?.split(' ')[0] ?? '',
+            last_name: user?.name?.split(' ').slice(1).join(' ') ?? '',
+            order_notes: '',
+            house_number: '',
+            apartment: '',
+            country: 'Kenya',
+            city: '',
+            state: '',
+            postcode: '',
+            create_account: isGuest ?? false,
+            payment_method: 'mpesa',
+            shipping_method: 'store_pickup',
+        });
 
     const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
     // Delivery options state
-    const [deliveryOptions, setDeliveryOptions] = useState<Record<string, DeliveryOption>>({});
-    const [isLoadingDeliveryOptions, setIsLoadingDeliveryOptions] = useState(true);
+    const [deliveryOptions, setDeliveryOptions] = useState<
+        Record<string, DeliveryOption>
+    >({});
+    const [isLoadingDeliveryOptions, setIsLoadingDeliveryOptions] =
+        useState(true);
 
     // Shipping calculation state
     const [shippingCharge, setShippingCharge] = useState('KShs 0.00');
@@ -159,28 +172,45 @@ export default function Checkout({
     const [isFlatRateEligible, setIsFlatRateEligible] = useState(false);
 
     // Gift card payment state
-    const [availableGiftCards, setAvailableGiftCards] = useState<AvailableGiftCard[]>([]);
-    const [selectedGiftCard, setSelectedGiftCard] = useState<AvailableGiftCard | null>(initialSelectedGiftCard || null);
+    const [availableGiftCards, setAvailableGiftCards] = useState<
+        AvailableGiftCard[]
+    >([]);
+    const [selectedGiftCard, setSelectedGiftCard] =
+        useState<AvailableGiftCard | null>(initialSelectedGiftCard || null);
     const [isLoadingGiftCards, setIsLoadingGiftCards] = useState(false);
     const [isApplyingGiftCard, setIsApplyingGiftCard] = useState(false);
 
     // Calculate subtotal in cents for API (including gift cards)
     const subtotalInCents = useMemo(() => {
         const itemsSubtotal = cart.items.reduce((sum, item) => {
-            const unitPriceInKsh = parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
+            const unitPriceInKsh =
+                parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) ||
+                0;
             return sum + Math.round(unitPriceInKsh * 100) * item.quantity;
         }, 0);
-        const giftCardSubtotal = (cart.gift_card_items || []).reduce((sum, item) => {
-            const unitPriceInKsh = parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
-            return sum + Math.round(unitPriceInKsh * 100) * item.quantity;
-        }, 0);
+        const giftCardSubtotal = (cart.gift_card_items || []).reduce(
+            (sum, item) => {
+                const unitPriceInKsh =
+                    parseFloat(
+                        item.formatted_unit_price.replace(/[^\d.]/g, ''),
+                    ) || 0;
+                return sum + Math.round(unitPriceInKsh * 100) * item.quantity;
+            },
+            0,
+        );
         return itemsSubtotal + giftCardSubtotal;
     }, [cart.items, cart.gift_card_items]);
 
     // Calculate total item count (including gift cards)
     const totalItemCount = useMemo(() => {
-        const itemsCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
-        const giftCardCount = (cart.gift_card_items || []).reduce((sum, item) => sum + item.quantity, 0);
+        const itemsCount = cart.items.reduce(
+            (sum, item) => sum + item.quantity,
+            0,
+        );
+        const giftCardCount = (cart.gift_card_items || []).reduce(
+            (sum, item) => sum + item.quantity,
+            0,
+        );
         return itemsCount + giftCardCount;
     }, [cart.items, cart.gift_card_items]);
 
@@ -189,7 +219,9 @@ export default function Checkout({
         const fetchDeliveryOptions = async () => {
             try {
                 setIsLoadingDeliveryOptions(true);
-                const response = await fetch(`/api/delivery-options?order_total=${subtotalInCents}&item_count=${totalItemCount}`);
+                const response = await fetch(
+                    `/api/delivery-options?order_total=${subtotalInCents}&item_count=${totalItemCount}`,
+                );
                 const data = await response.json();
                 setDeliveryOptions(data);
             } catch (error) {
@@ -226,7 +258,9 @@ export default function Checkout({
     const handleApplyGiftCard = async (giftCard: AvailableGiftCard) => {
         setIsApplyingGiftCard(true);
         try {
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
             const response = await fetch('/api/gifting/apply', {
                 method: 'POST',
                 headers: {
@@ -252,7 +286,9 @@ export default function Checkout({
     // Remove gift card
     const handleRemoveGiftCard = async () => {
         try {
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
             await fetch('/api/gifting/remove', {
                 method: 'POST',
                 headers: {
@@ -270,20 +306,27 @@ export default function Checkout({
     // Default values (will be overridden by API)
     const FLAT_RATE_CHARGE = deliveryOptions.nairobi?.fee ?? 30000;
     const COUNTRYWIDE_CHARGE = deliveryOptions.countrywide?.fee ?? 60000;
-    const FREE_SHIPPING_THRESHOLD = (deliveryOptions.nairobi?.free_threshold ?? 600000) / 100;
+    const FREE_SHIPPING_THRESHOLD =
+        (deliveryOptions.nairobi?.free_threshold ?? 600000) / 100;
 
     // Calculate subtotal in KShs for shipping calculation (including gift cards)
     const subtotalInKsh = useMemo(() => {
         const itemsSubtotal = cart.items.reduce((sum, item) => {
             const unitPriceInKsh =
-                parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
+                parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) ||
+                0;
             return sum + unitPriceInKsh * item.quantity;
         }, 0);
-        const giftCardSubtotal = (cart.gift_card_items || []).reduce((sum, item) => {
-            const unitPriceInKsh =
-                parseFloat(item.formatted_unit_price.replace(/[^\d.]/g, '')) || 0;
-            return sum + unitPriceInKsh * item.quantity;
-        }, 0);
+        const giftCardSubtotal = (cart.gift_card_items || []).reduce(
+            (sum, item) => {
+                const unitPriceInKsh =
+                    parseFloat(
+                        item.formatted_unit_price.replace(/[^\d.]/g, ''),
+                    ) || 0;
+                return sum + unitPriceInKsh * item.quantity;
+            },
+            0,
+        );
         return itemsSubtotal + giftCardSubtotal;
     }, [cart.items, cart.gift_card_items]);
 
@@ -318,95 +361,101 @@ export default function Checkout({
     );
 
     // Check if current address is eligible for flat rate
-    const checkFlatRateEligibility = useCallback((city: string, area: string) => {
-        const cityLower = city.toLowerCase();
-        const areaLower = area.toLowerCase();
+    const checkFlatRateEligibility = useCallback(
+        (city: string, area: string) => {
+            const cityLower = city.toLowerCase();
+            const areaLower = area.toLowerCase();
 
-        // Check if in Nairobi
-        if (cityLower.includes('nairobi')) {
-            // Check if area matches flat rate areas
-            return flatRateAreas.some(
-                (eligibleArea) =>
-                    areaLower.includes(eligibleArea) ||
-                    eligibleArea.includes(areaLower),
-            );
-        }
-        return false;
-    }, [flatRateAreas]);
+            // Check if in Nairobi
+            if (cityLower.includes('nairobi')) {
+                // Check if area matches flat rate areas
+                return flatRateAreas.some(
+                    (eligibleArea) =>
+                        areaLower.includes(eligibleArea) ||
+                        eligibleArea.includes(areaLower),
+                );
+            }
+            return false;
+        },
+        [flatRateAreas],
+    );
 
     // Function to calculate shipping from zones
-    const calculateZoneShipping = useCallback((defaultCharge: number = 0) => {
-        if (!data.city || subtotalInKsh <= 0) {
-            if (defaultCharge > 0) {
-                const chargeInKsh = defaultCharge / 100;
-                setShippingCharge(`KShs ${chargeInKsh.toFixed(2)}`);
-                setShippingChargeInCents(defaultCharge);
-            }
-            return;
-        }
-
-        setIsCalculatingShipping(true);
-
-        const csrfToken = document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content');
-
-        // Build query parameters
-        const params = new URLSearchParams({
-            city: data.city,
-            subtotal: subtotalInKsh.toString(),
-        });
-
-        if (data.state) {
-            params.append('area', data.state);
-        }
-
-        fetch(`/checkout/calculate-shipping?${params.toString()}`, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': csrfToken || '',
-                Accept: 'application/json',
-            },
-        })
-            .then((res) => res.json())
-            .then((result) => {
-                if (result.charge !== undefined) {
-                    // Use zone charge if available, otherwise use default
-                    const charge =
-                        result.charge > 0 ? result.charge : defaultCharge;
-                    const chargeInKsh = charge / 100;
-
-                    setShippingCharge(
-                        charge === 0
-                            ? 'Free Shipping'
-                            : `KShs ${chargeInKsh.toFixed(2)}`,
-                    );
-                    setShippingChargeInCents(charge);
-                } else if (defaultCharge > 0) {
-                    // Use default countrywide charge
-                    const chargeInKsh = defaultCharge / 100;
-                    setShippingCharge(`KShs ${chargeInKsh.toFixed(2)}`);
-                    setShippingChargeInCents(defaultCharge);
-                }
-            })
-            .catch((error) => {
-                console.error('Error calculating shipping:', error);
+    const calculateZoneShipping = useCallback(
+        (defaultCharge: number = 0) => {
+            if (!data.city || subtotalInKsh <= 0) {
                 if (defaultCharge > 0) {
                     const chargeInKsh = defaultCharge / 100;
                     setShippingCharge(`KShs ${chargeInKsh.toFixed(2)}`);
                     setShippingChargeInCents(defaultCharge);
-                } else {
-                    setShippingCharge('Error calculating shipping');
                 }
-            })
-            .finally(() => {
-                setIsCalculatingShipping(false);
-            });
-    }, [data.city, data.state, subtotalInKsh]);
+                return;
+            }
 
-    // Calculate shipping based on selected method and address
+            setIsCalculatingShipping(true);
+
+            const csrfToken = document
+                .querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content');
+
+            // Build query parameters
+            const params = new URLSearchParams({
+                city: data.city,
+                subtotal: subtotalInKsh.toString(),
+            });
+
+            if (data.state) {
+                params.append('area', data.state);
+            }
+
+            fetch(`/checkout/calculate-shipping?${params.toString()}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken || '',
+                    Accept: 'application/json',
+                },
+            })
+                .then((res) => res.json())
+                .then((result) => {
+                    if (result.charge !== undefined) {
+                        // Use zone charge if available, otherwise use default
+                        const charge =
+                            result.charge > 0 ? result.charge : defaultCharge;
+                        const chargeInKsh = charge / 100;
+
+                        setShippingCharge(
+                            charge === 0
+                                ? 'Free Shipping'
+                                : `KShs ${chargeInKsh.toFixed(2)}`,
+                        );
+                        setShippingChargeInCents(charge);
+                    } else if (defaultCharge > 0) {
+                        // Use default countrywide charge
+                        const chargeInKsh = defaultCharge / 100;
+                        setShippingCharge(`KShs ${chargeInKsh.toFixed(2)}`);
+                        setShippingChargeInCents(defaultCharge);
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error calculating shipping:', error);
+                    if (defaultCharge > 0) {
+                        const chargeInKsh = defaultCharge / 100;
+                        setShippingCharge(`KShs ${chargeInKsh.toFixed(2)}`);
+                        setShippingChargeInCents(defaultCharge);
+                    } else {
+                        setShippingCharge('Error calculating shipping');
+                    }
+                })
+                .finally(() => {
+                    setIsCalculatingShipping(false);
+                });
+        },
+        [data.city, data.state, subtotalInKsh],
+    );
+
+    // Calculate shipping based on selected method and delivery options from API
     useEffect(() => {
         if (data.shipping_method === 'store_pickup') {
             setShippingCharge('KShs 0.00');
@@ -415,53 +464,78 @@ export default function Checkout({
             return;
         }
 
-        if (!data.city || subtotalInKsh <= 0) {
-            const charge = data.shipping_method === 'flat_rate' ? FLAT_RATE_CHARGE : COUNTRYWIDE_CHARGE;
-            setShippingCharge(`KShs ${(charge / 100).toFixed(2)}`);
-            setShippingChargeInCents(charge);
+        // Use delivery options from API (already calculated based on order total)
+        if (data.shipping_method === 'flat_rate' && deliveryOptions.nairobi) {
+            const nairobiOption = deliveryOptions.nairobi;
+            const fee = nairobiOption.fee || 0;
+
+            if (nairobiOption.free || fee === 0) {
+                setShippingCharge('Free Shipping');
+                setShippingChargeInCents(0);
+            } else {
+                setShippingCharge(`KShs ${(fee / 100).toFixed(2)}`);
+                setShippingChargeInCents(fee);
+            }
+            setIsFlatRateEligible(true);
+            return;
+        }
+
+        if (
+            data.shipping_method === 'countrywide' &&
+            deliveryOptions.countrywide
+        ) {
+            const countrywideOption = deliveryOptions.countrywide;
+            const fee = countrywideOption.fee || 0;
+
+            setShippingCharge(`KShs ${(fee / 100).toFixed(2)}`);
+            setShippingChargeInCents(fee);
             setIsFlatRateEligible(false);
             return;
         }
 
-        const eligible = checkFlatRateEligibility(data.city, data.state || '');
-        setIsFlatRateEligible(eligible);
-
-        if (data.shipping_method === 'flat_rate') {
-            if (eligible && subtotalInKsh < FREE_SHIPPING_THRESHOLD) {
-                setShippingCharge(`KShs ${(FLAT_RATE_CHARGE / 100).toFixed(2)}`);
-                setShippingChargeInCents(FLAT_RATE_CHARGE);
-            } else if (eligible && subtotalInKsh >= FREE_SHIPPING_THRESHOLD) {
-                setShippingCharge('Free Shipping');
-                setShippingChargeInCents(0);
-            } else {
-                calculateZoneShipping(FLAT_RATE_CHARGE);
-            }
-            return;
+        // Fallback if delivery options not loaded yet
+        if (!data.city || subtotalInKsh <= 0) {
+            const charge =
+                data.shipping_method === 'flat_rate'
+                    ? FLAT_RATE_CHARGE
+                    : COUNTRYWIDE_CHARGE;
+            setShippingCharge(`KShs ${(charge / 100).toFixed(2)}`);
+            setShippingChargeInCents(charge);
+            setIsFlatRateEligible(false);
         }
-
-        if (data.shipping_method === 'countrywide') {
-            calculateZoneShipping(COUNTRYWIDE_CHARGE);
-        }
-    }, [data.shipping_method, data.city, data.state, subtotalInKsh, calculateZoneShipping, checkFlatRateEligibility]);
+    }, [data.shipping_method, deliveryOptions, subtotalInKsh]);
 
     // Calculate total with dynamic shipping, discount, and gift card
     const discountAmountInKsh = cart.discount?.amount_in_ksh || 0;
-    const totalBeforeGiftCard = subtotalInKsh + shippingChargeInCents / 100 - discountAmountInKsh;
+    const totalBeforeGiftCard =
+        subtotalInKsh + shippingChargeInCents / 100 - discountAmountInKsh;
     // Only deduct what's needed from gift card (min of balance and total)
-    const giftCardBalanceInKsh = selectedGiftCard ? selectedGiftCard.balance / 100 : 0;
-    const giftCardAmountToUse = Math.min(giftCardBalanceInKsh, totalBeforeGiftCard);
-    const totalWithShipping = Math.max(0, totalBeforeGiftCard - giftCardAmountToUse);
+    const giftCardBalanceInKsh = selectedGiftCard
+        ? selectedGiftCard.balance / 100
+        : 0;
+    const giftCardAmountToUse = Math.min(
+        giftCardBalanceInKsh,
+        totalBeforeGiftCard,
+    );
+    const totalWithShipping = Math.max(
+        0,
+        totalBeforeGiftCard - giftCardAmountToUse,
+    );
     const formattedTotal = `KShs ${totalWithShipping.toFixed(2)}`;
 
     const handleSubmit = () => {
         if (processing) return;
 
         if (!ageConfirmed) {
-            alert('Please confirm that you are 18 years or older and accept the Terms & Conditions.');
+            alert(
+                'Please confirm that you are 18 years or older and accept the Terms & Conditions.',
+            );
             return;
         }
 
-        const isPaymentRedirect = ['mpesa', 'pesapal'].includes(data.payment_method);
+        const isPaymentRedirect = ['mpesa', 'pesapal'].includes(
+            data.payment_method,
+        );
 
         transform((formData) => ({
             ...formData,
@@ -509,7 +583,6 @@ export default function Checkout({
                     Checkout
                 </h1>
 
-
                 {/* Payment Processing Overlay */}
                 {isProcessingPayment && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-[#6D182F]/95 via-[#8B1E3F]/95 to-[#6D182F]/95 backdrop-blur-sm">
@@ -521,10 +594,12 @@ export default function Checkout({
                                 Processing Payment
                             </h3>
                             <p className="mb-4 text-base text-gray-600">
-                                Please wait while we redirect you to the secure payment page.
+                                Please wait while we redirect you to the secure
+                                payment page.
                             </p>
                             <p className="text-sm text-gray-500">
-                                You will be redirected automatically in a moment.
+                                You will be redirected automatically in a
+                                moment.
                             </p>
                         </div>
                     </div>
@@ -1020,15 +1095,31 @@ export default function Checkout({
                                     </label>
                                 </div>
                                 {!ageConfirmed &&
-                                    (errors as Record<string, string>).terms_accepted && (
+                                    (errors as Record<string, string>)
+                                        .terms_accepted && (
                                         <p className="text-sm text-red-600">
-                                            {(errors as Record<string, string>).terms_accepted}
+                                            {
+                                                (
+                                                    errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                ).terms_accepted
+                                            }
                                         </p>
                                     )}
                                 {!ageConfirmed &&
-                                    (errors as Record<string, string>).age_confirmed && (
+                                    (errors as Record<string, string>)
+                                        .age_confirmed && (
                                         <p className="text-sm text-red-600">
-                                            {(errors as Record<string, string>).age_confirmed}
+                                            {
+                                                (
+                                                    errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                ).age_confirmed
+                                            }
                                         </p>
                                     )}
                             </div>
@@ -1110,8 +1201,12 @@ export default function Checkout({
                                         <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#6D182F] via-[#A42062] to-[#B4BB6B]">
                                             {item.featured_image_url ? (
                                                 <img
-                                                    src={item.featured_image_url}
-                                                    alt={item.name || 'Gift Card'}
+                                                    src={
+                                                        item.featured_image_url
+                                                    }
+                                                    alt={
+                                                        item.name || 'Gift Card'
+                                                    }
                                                     className="h-full w-full rounded-lg object-cover"
                                                 />
                                             ) : (
@@ -1122,13 +1217,16 @@ export default function Checkout({
                                             <p className="text-sm font-medium text-gray-900">
                                                 {item.name}
                                             </p>
-                                            {item.is_gift && item.recipient_email && (
-                                                <p className="text-xs text-[#A42062]">
-                                                    🎁 Gift for: {item.recipient_email}
-                                                </p>
-                                            )}
+                                            {item.is_gift &&
+                                                item.recipient_email && (
+                                                    <p className="text-xs text-[#A42062]">
+                                                        🎁 Gift for:{' '}
+                                                        {item.recipient_email}
+                                                    </p>
+                                                )}
                                             <p className="text-sm text-gray-600">
-                                                {item.formatted_unit_price} × {item.quantity}
+                                                {item.formatted_unit_price} ×{' '}
+                                                {item.quantity}
                                             </p>
                                         </div>
                                     </div>
@@ -1178,15 +1276,20 @@ export default function Checkout({
                                         )}
                                     </span>
                                 </div>
-                                {selectedGiftCard && giftCardAmountToUse > 0 && (
-                                    <div className="flex justify-between text-green-600">
-                                        <span className="flex items-center gap-1">
-                                            <CreditCard className="h-4 w-4" />
-                                            Gift Card ({selectedGiftCard.code})
-                                        </span>
-                                        <span>-KShs {giftCardAmountToUse.toFixed(2)}</span>
-                                    </div>
-                                )}
+                                {selectedGiftCard &&
+                                    giftCardAmountToUse > 0 && (
+                                        <div className="flex justify-between text-green-600">
+                                            <span className="flex items-center gap-1">
+                                                <CreditCard className="h-4 w-4" />
+                                                Gift Card (
+                                                {selectedGiftCard.code})
+                                            </span>
+                                            <span>
+                                                -KShs{' '}
+                                                {giftCardAmountToUse.toFixed(2)}
+                                            </span>
+                                        </div>
+                                    )}
                             </div>
 
                             {/* Gift Card Section */}
@@ -1199,8 +1302,15 @@ export default function Checkout({
                                     {selectedGiftCard ? (
                                         <div className="flex items-center justify-between rounded-lg bg-green-50 p-3">
                                             <div>
-                                                <p className="font-medium text-green-800">{selectedGiftCard.code}</p>
-                                                <p className="text-sm text-green-600">Balance: {selectedGiftCard.formatted_balance}</p>
+                                                <p className="font-medium text-green-800">
+                                                    {selectedGiftCard.code}
+                                                </p>
+                                                <p className="text-sm text-green-600">
+                                                    Balance:{' '}
+                                                    {
+                                                        selectedGiftCard.formatted_balance
+                                                    }
+                                                </p>
                                             </div>
                                             <button
                                                 onClick={handleRemoveGiftCard}
@@ -1219,15 +1329,30 @@ export default function Checkout({
                                                 availableGiftCards.map((gc) => (
                                                     <button
                                                         key={gc.id}
-                                                        onClick={() => handleApplyGiftCard(gc)}
-                                                        disabled={isApplyingGiftCard}
+                                                        onClick={() =>
+                                                            handleApplyGiftCard(
+                                                                gc,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            isApplyingGiftCard
+                                                        }
                                                         className="flex w-full items-center justify-between rounded-lg border border-gray-200 p-3 text-left transition-colors hover:border-[#6D182F] hover:bg-[#6D182F]/5"
                                                     >
                                                         <div>
-                                                            <p className="font-medium text-gray-900">{gc.code}</p>
-                                                            <p className="text-sm text-gray-500">Balance: {gc.formatted_balance}</p>
+                                                            <p className="font-medium text-gray-900">
+                                                                {gc.code}
+                                                            </p>
+                                                            <p className="text-sm text-gray-500">
+                                                                Balance:{' '}
+                                                                {
+                                                                    gc.formatted_balance
+                                                                }
+                                                            </p>
                                                         </div>
-                                                        <span className="text-sm font-medium text-[#6D182F]">Apply</span>
+                                                        <span className="text-sm font-medium text-[#6D182F]">
+                                                            Apply
+                                                        </span>
                                                     </button>
                                                 ))
                                             )}
@@ -1262,161 +1387,221 @@ export default function Checkout({
                             {isLoadingDeliveryOptions ? (
                                 <div className="flex items-center justify-center py-8">
                                     <Loader2 className="h-6 w-6 animate-spin text-[#6D182F]" />
-                                    <span className="ml-2 text-gray-600">Loading delivery options...</span>
+                                    <span className="ml-2 text-gray-600">
+                                        Loading delivery options...
+                                    </span>
                                 </div>
                             ) : (
-                            <div className="space-y-3">
-                                {/* Store Pickup */}
-                                {deliveryOptions.store_pickup?.available && (
-                                <label
-                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
-                                        data.shipping_method === 'store_pickup'
-                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                            : 'border-gray-200 hover:border-[#6D182F]'
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="shipping_method"
-                                        value="store_pickup"
-                                        checked={
-                                            data.shipping_method ===
-                                            'store_pickup'
-                                        }
-                                        onChange={(e) =>
-                                            setData(
-                                                'shipping_method',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
-                                    />
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <Package className="h-5 w-5 text-green-600" />
-                                            <span className="font-medium text-gray-900">
-                                                {deliveryOptions.store_pickup.free ? 'FREE ' : ''}Store Pickup at KENRAIL Towers 10AM - 7PM
-                                            </span>
-                                        </div>
-                                        <span className="text-sm text-gray-600">
-                                            {deliveryOptions.store_pickup.description}. You may also send your own rider.
-                                        </span>
-                                        <span className="mt-1 block text-sm font-semibold text-green-600">
-                                            {deliveryOptions.store_pickup.message}
-                                        </span>
-                                    </div>
-                                </label>
-                                )}
-
-                                {/* Inside Nairobi Delivery */}
-                                {deliveryOptions.nairobi?.available && (
-                                <label
-                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
-                                        data.shipping_method === 'flat_rate'
-                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                            : 'border-gray-200 hover:border-[#6D182F]'
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="shipping_method"
-                                        value="flat_rate"
-                                        checked={
-                                            data.shipping_method === 'flat_rate'
-                                        }
-                                        onChange={(e) =>
-                                            setData(
-                                                'shipping_method',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
-                                    />
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <Truck className="h-5 w-5 text-blue-600" />
-                                            <span className="font-medium text-gray-900">
-                                                Inside Nairobi
-                                            </span>
-                                            {deliveryOptions.nairobi.free && (
-                                                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                                                    FREE
+                                <div className="space-y-3">
+                                    {/* Store Pickup */}
+                                    {deliveryOptions.store_pickup
+                                        ?.available && (
+                                        <label
+                                            className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
+                                                data.shipping_method ===
+                                                'store_pickup'
+                                                    ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                                    : 'border-gray-200 hover:border-[#6D182F]'
+                                            }`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="shipping_method"
+                                                value="store_pickup"
+                                                checked={
+                                                    data.shipping_method ===
+                                                    'store_pickup'
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'shipping_method',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
+                                            />
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <Package className="h-5 w-5 text-green-600" />
+                                                    <span className="font-medium text-gray-900">
+                                                        {deliveryOptions
+                                                            .store_pickup.free
+                                                            ? 'FREE '
+                                                            : ''}
+                                                        Store Pickup at KENRAIL
+                                                        Towers 10AM - 7PM
+                                                    </span>
+                                                </div>
+                                                <span className="text-sm text-gray-600">
+                                                    {
+                                                        deliveryOptions
+                                                            .store_pickup
+                                                            .description
+                                                    }
+                                                    . You may also send your own
+                                                    rider.
                                                 </span>
-                                            )}
-                                        </div>
-                                        <span className="text-sm text-gray-600">
-                                            Orders above {deliveryOptions.nairobi.free_threshold_formatted} get free delivery.
-                                            Below that, delivery fee is KES {((deliveryOptions.nairobi.fee || 30000) / 100).toLocaleString()}.
-                                        </span>
-                                        <span className={`mt-1 block text-sm font-semibold ${deliveryOptions.nairobi.free ? 'text-green-600' : 'text-[#6D182F]'}`}>
-                                            {data.shipping_method === 'flat_rate' && isCalculatingShipping ? (
-                                                <span className="text-gray-500">Calculating...</span>
-                                            ) : data.shipping_method === 'flat_rate' ? (
-                                                shippingCharge
-                                            ) : (
-                                                deliveryOptions.nairobi.message
-                                            )}
-                                        </span>
-                                        {data.shipping_method === 'flat_rate' &&
-                                            !isFlatRateEligible &&
-                                            data.city && (
-                                                <span className="mt-1 block text-xs text-[#A42062]">
-                                                    * Location may require countrywide delivery rates.
+                                                <span className="mt-1 block text-sm font-semibold text-green-600">
+                                                    {
+                                                        deliveryOptions
+                                                            .store_pickup
+                                                            .message
+                                                    }
                                                 </span>
-                                            )}
-                                    </div>
-                                </label>
-                                )}
+                                            </div>
+                                        </label>
+                                    )}
 
-                                {/* Countrywide Delivery */}
-                                {deliveryOptions.countrywide?.available && (
-                                <label
-                                    className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
-                                        data.shipping_method === 'countrywide'
-                                            ? 'border-[#6D182F] bg-[#6D182F]/5'
-                                            : 'border-gray-200 hover:border-[#6D182F]'
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="shipping_method"
-                                        value="countrywide"
-                                        checked={
-                                            data.shipping_method ===
-                                            'countrywide'
-                                        }
-                                        onChange={(e) =>
-                                            setData(
-                                                'shipping_method',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
-                                    />
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <Globe className="h-5 w-5 text-purple-600" />
-                                            <span className="font-medium text-gray-900">
-                                                Outside Nairobi (Countrywide)
-                                            </span>
-                                        </div>
-                                        <span className="text-sm text-gray-600">
-                                            Delivery fee: KES {((deliveryOptions.countrywide.fee || 60000) / 100).toLocaleString()} for up to {deliveryOptions.countrywide.bottle_limit || 6} bottles.
-                                            Additional charges may apply for more items.
-                                        </span>
-                                        <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
-                                            {data.shipping_method === 'countrywide' && isCalculatingShipping ? (
-                                                <span className="text-gray-500">Calculating...</span>
-                                            ) : data.shipping_method === 'countrywide' ? (
-                                                shippingCharge
-                                            ) : (
-                                                deliveryOptions.countrywide.message
-                                            )}
-                                        </span>
-                                    </div>
-                                </label>
-                                )}
-                            </div>
+                                    {/* Inside Nairobi Delivery */}
+                                    {deliveryOptions.nairobi?.available && (
+                                        <label
+                                            className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
+                                                data.shipping_method ===
+                                                'flat_rate'
+                                                    ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                                    : 'border-gray-200 hover:border-[#6D182F]'
+                                            }`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="shipping_method"
+                                                value="flat_rate"
+                                                checked={
+                                                    data.shipping_method ===
+                                                    'flat_rate'
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'shipping_method',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
+                                            />
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <Truck className="h-5 w-5 text-blue-600" />
+                                                    <span className="font-medium text-gray-900">
+                                                        Inside Nairobi
+                                                    </span>
+                                                    {deliveryOptions.nairobi
+                                                        .free && (
+                                                        <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                                                            FREE
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="text-sm text-gray-600">
+                                                    Orders above{' '}
+                                                    {
+                                                        deliveryOptions.nairobi
+                                                            .free_threshold_formatted
+                                                    }{' '}
+                                                    get free delivery. Below
+                                                    that, delivery fee is KES{' '}
+                                                    {(
+                                                        (deliveryOptions.nairobi
+                                                            .fee || 30000) / 100
+                                                    ).toLocaleString()}
+                                                    .
+                                                </span>
+                                                <span
+                                                    className={`mt-1 block text-sm font-semibold ${deliveryOptions.nairobi.free ? 'text-green-600' : 'text-[#6D182F]'}`}
+                                                >
+                                                    {data.shipping_method ===
+                                                        'flat_rate' &&
+                                                    isCalculatingShipping ? (
+                                                        <span className="text-gray-500">
+                                                            Calculating...
+                                                        </span>
+                                                    ) : data.shipping_method ===
+                                                      'flat_rate' ? (
+                                                        shippingCharge
+                                                    ) : (
+                                                        deliveryOptions.nairobi
+                                                            .message
+                                                    )}
+                                                </span>
+                                                {data.shipping_method ===
+                                                    'flat_rate' &&
+                                                    !isFlatRateEligible &&
+                                                    data.city && (
+                                                        <span className="mt-1 block text-xs text-[#A42062]">
+                                                            * Location may
+                                                            require countrywide
+                                                            delivery rates.
+                                                        </span>
+                                                    )}
+                                            </div>
+                                        </label>
+                                    )}
+
+                                    {/* Countrywide Delivery */}
+                                    {deliveryOptions.countrywide?.available && (
+                                        <label
+                                            className={`flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors ${
+                                                data.shipping_method ===
+                                                'countrywide'
+                                                    ? 'border-[#6D182F] bg-[#6D182F]/5'
+                                                    : 'border-gray-200 hover:border-[#6D182F]'
+                                            }`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="shipping_method"
+                                                value="countrywide"
+                                                checked={
+                                                    data.shipping_method ===
+                                                    'countrywide'
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'shipping_method',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="mt-1 h-4 w-4 text-[#6D182F] focus:ring-[#6D182F]"
+                                            />
+                                            <div className="flex-1">
+                                                <div className="flex items-center gap-2">
+                                                    <Globe className="h-5 w-5 text-purple-600" />
+                                                    <span className="font-medium text-gray-900">
+                                                        Outside Nairobi
+                                                        (Countrywide)
+                                                    </span>
+                                                </div>
+                                                <span className="text-sm text-gray-600">
+                                                    Delivery fee: KES{' '}
+                                                    {(
+                                                        (deliveryOptions
+                                                            .countrywide.fee ||
+                                                            60000) / 100
+                                                    ).toLocaleString()}{' '}
+                                                    for up to{' '}
+                                                    {deliveryOptions.countrywide
+                                                        .bottle_limit || 6}{' '}
+                                                    bottles. Additional charges
+                                                    may apply for more items.
+                                                </span>
+                                                <span className="mt-1 block text-sm font-semibold text-[#6D182F]">
+                                                    {data.shipping_method ===
+                                                        'countrywide' &&
+                                                    isCalculatingShipping ? (
+                                                        <span className="text-gray-500">
+                                                            Calculating...
+                                                        </span>
+                                                    ) : data.shipping_method ===
+                                                      'countrywide' ? (
+                                                        shippingCharge
+                                                    ) : (
+                                                        deliveryOptions
+                                                            .countrywide.message
+                                                    )}
+                                                </span>
+                                            </div>
+                                        </label>
+                                    )}
+                                </div>
                             )}
 
                             {/* Address Display */}
