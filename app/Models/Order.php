@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 
@@ -139,13 +140,35 @@ class Order extends Model
     }
 
     /**
-     * Generate unique order number
+     * Generate unique order number with collision protection
+     * Uses database transaction with uniqueness check to prevent duplicates
      */
     public static function generateOrderNumber(): string
     {
-        $date = now()->format('Ymd');
-        $random = strtoupper(substr(uniqid(), -5));
-        return "ORD-{$date}-{$random}";
+        return DB::transaction(function () {
+            $maxAttempts = 10;
+            $attempt = 0;
+
+            do {
+                $date = now()->format('Ymd');
+                // Use cryptographically secure random string instead of time-based uniqid()
+                $random = strtoupper(\Illuminate\Support\Str::random(6));
+                $orderNumber = "ORD-{$date}-{$random}";
+                
+                // Check uniqueness with lock to prevent race condition
+                $exists = static::where('order_number', $orderNumber)->lockForUpdate()->exists();
+                
+                $attempt++;
+                
+                if (!$exists) {
+                    return $orderNumber;
+                }
+                
+                if ($attempt >= $maxAttempts) {
+                    throw new \RuntimeException('Failed to generate unique order number after ' . $maxAttempts . ' attempts');
+                }
+            } while (true);
+        });
     }
 
     // ==================== SCOPES ====================

@@ -65,8 +65,9 @@ Route::get('/api/delivery-options', function (\Illuminate\Http\Request $request)
     return response()->json(\App\Models\DeliverySetting::getDeliveryOptions($orderTotal, $itemCount));
 });
 
-// Product Reviews (public - requires auth)
+// Product Reviews (requires authentication)
 Route::post('/api/products/{productId}/reviews', [ProductReviewController::class, 'store'])
+    ->middleware('auth')
     ->name('products.reviews.store');
 
 // Public Product Show Page
