@@ -1139,10 +1139,11 @@ class OrderController extends Controller
             return $returnFullData ? ['data' => null, 'amount' => 0] : 0;
         }
 
-        // Get user's completed order count with lock to prevent race condition
+        // Get user's completed order count
+        // Note: lockForUpdate() is not used here as it's incompatible with count() in PostgreSQL
+        // The actual order creation uses proper locking to prevent race conditions
         $completedOrderCount = Order::where('user_id', $user->id)
             ->whereNotIn('status', [OrderStatus::CANCELLED])
-            ->lockForUpdate()
             ->count();
 
         $nextOrderNumber = $completedOrderCount + 1;
