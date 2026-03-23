@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Helpers\PaginationHelper;
 use App\Enums\Role as RoleEnum;
 use App\Http\Requests\Order\CheckoutRequest;
 use App\Http\Requests\Order\UpdateOrderStatusRequest;
@@ -58,7 +59,7 @@ class OrderController extends Controller
                 $query->where('status', $request->get('status'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         // Transform with computed attributes
@@ -113,7 +114,7 @@ class OrderController extends Controller
                 $query->where('payment_status', $request->get('payment'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 25))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 25))
             ->withQueryString();
 
         // Transform with computed attributes
@@ -428,9 +429,11 @@ class OrderController extends Controller
         $discountAmountInKsh = 0;
 
         if ($user && $cartSubtotal > 0) {
-            // Get user's completed order count
+            // Get user's completed order count with lock to prevent race condition
+            // Lock ensures two simultaneous checkouts don't both read same count
             $completedOrderCount = Order::where('user_id', $user->id)
                 ->whereNotIn('status', [OrderStatus::CANCELLED])
+                ->lockForUpdate()
                 ->count();
 
             // Next order number is current count + 1
@@ -670,8 +673,10 @@ class OrderController extends Controller
                 $discountAmount = 0;
                 // Only apply discount to cart items (products), not gift cards
                 if ($cartSubtotal > 0) {
+                    // Lock to prevent race condition where two simultaneous checkouts read same count
                     $completedOrderCount = Order::where('user_id', $user->id)
                         ->whereNotIn('status', [OrderStatus::CANCELLED])
+                        ->lockForUpdate()
                         ->count();
                     $nextOrderNumber = $completedOrderCount + 1;
 

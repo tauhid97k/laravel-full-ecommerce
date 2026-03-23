@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\PaginationHelper;
 use App\Http\Requests\Blog\StoreBlogRequest;
 use App\Http\Requests\Blog\UpdateBlogRequest;
 use App\Models\Blog;
@@ -44,7 +45,7 @@ class BlogController extends Controller
             })
             ->orderBy('published_at', 'desc')
             ->orderBy('created_at', 'desc') // Secondary sort for blogs with same published_at
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         // Transform blogs with computed attributes
@@ -219,7 +220,7 @@ class BlogController extends Controller
                 $query->where('user_id', $request->get('author'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         // Transform blogs

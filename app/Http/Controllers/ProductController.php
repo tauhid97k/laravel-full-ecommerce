@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
+use App\Helpers\PaginationHelper;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
 use App\Models\ModerationSetting;
@@ -61,7 +63,7 @@ class ProductController extends Controller
                 };
             })
             ->latest()
-            ->paginate($request->get('per_page', 25))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 25))
             ->withQueryString();
 
         // Transform products with computed attributes

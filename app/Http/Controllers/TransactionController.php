@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\TransactionStatus;
+use App\Helpers\PaginationHelper;
 use App\Models\Transaction;
+use App\Enums\TransactionStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,7 +45,7 @@ class TransactionController extends Controller
                 $query->where('payment_method_id', $request->get('payment_method'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         // Transform with computed attributes

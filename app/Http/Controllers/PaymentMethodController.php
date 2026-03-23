@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\PaginationHelper;
 use App\Models\PaymentMethod;
 use App\Rules\ValidFileSignature;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ class PaymentMethodController extends Controller
                     ->orWhere('slug', 'like', "%{$search}%");
             })
             ->ordered()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         // Add icon_url to each payment method

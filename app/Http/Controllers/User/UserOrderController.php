@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
-use App\Enums\OrderStatus;
+use App\Helpers\PaginationHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\GiftCard;
@@ -27,7 +27,7 @@ class UserOrderController extends Controller
                 $query->where('status', $request->get('status'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         $orders->through(function ($order) {
