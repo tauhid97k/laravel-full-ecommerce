@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import UserLayout from '@/layouts/user-layout';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import {
     Camera,
     FileText,
@@ -30,12 +30,17 @@ interface UserProfileProps {
 
 export default function UserProfile({ user: initialUser }: UserProfileProps) {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [currentAvatar, setCurrentAvatar] = useState<string | null>(
-        initialUser.avatar || null,
-    );
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const { props } = usePage<{ user?: { avatar?: string } }>();
+    const { props } = usePage<{
+        user?: {
+            avatar?: string;
+            name?: string;
+            email?: string;
+            username?: string;
+            bio?: string;
+        };
+    }>();
 
     const {
         data,
@@ -56,12 +61,8 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
     });
     const [deletingAvatar, setDeletingAvatar] = useState(false);
 
-    // Update avatar when server returns new avatar URL
-    useEffect(() => {
-        if (props.user?.avatar && props.user.avatar !== currentAvatar) {
-            setCurrentAvatar(props.user.avatar);
-        }
-    }, [props.user?.avatar]);
+    // Derive current avatar from props or initial user - no useEffect needed
+    const currentAvatar = props.user?.avatar || initialUser.avatar || null;
 
     // Create preview when file is selected
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -123,7 +124,7 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
             destroy('/user/profile/avatar', {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setCurrentAvatar(null);
+                    // Avatar will update automatically from server response
                     setDeletingAvatar(false);
                 },
                 onError: () => {
@@ -151,7 +152,7 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                 </div>
 
                 <form onSubmit={submit}>
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-6 lg:grid-cols-2">
                         {/* Profile Picture */}
                         <Card>
                             <CardHeader>
@@ -349,12 +350,12 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                         </Card>
 
                         {/* Change Password */}
-                        <Card className="md:col-span-2">
+                        <Card className="lg:col-span-2">
                             <CardHeader>
                                 <CardTitle>Change Password</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <div className="grid gap-4 md:grid-cols-2">
+                                <div className="grid gap-4 sm:grid-cols-2">
                                     <div>
                                         <Label htmlFor="password">
                                             New Password
