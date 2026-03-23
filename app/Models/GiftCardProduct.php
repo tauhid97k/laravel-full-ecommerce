@@ -78,14 +78,14 @@ class GiftCardProduct extends Model implements HasMedia
 
     // ==================== PRICE ACCESSORS ====================
 
-    public function getAmountInTakaAttribute(): float
+    public function getAmountInKshsAttribute(): float
     {
         return $this->amount / 100;
     }
 
     public function getFormattedAmountAttribute(): string
     {
-        return 'KShs ' . number_format($this->amount_in_taka, 2);
+        return 'KShs ' . number_format($this->amount_in_kshs, 2);
     }
 
     public function getFormattedPriceAttribute(): string
@@ -155,7 +155,7 @@ class GiftCardProduct extends Model implements HasMedia
         $this->setAttribute('formatted_price', $this->formatted_price);
         $this->setAttribute('formatted_amount', $this->formatted_amount);
         $this->setAttribute('featured_image_url', $this->featured_image_url);
-        $this->setAttribute('amount_value', $this->amount_in_taka);
+        $this->setAttribute('amount_value', $this->amount_in_kshs);
 
         return $this;
     }

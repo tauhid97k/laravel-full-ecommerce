@@ -84,7 +84,7 @@ class PaymentMethodController extends Controller
                 ->toMediaCollection('icon');
         }
 
-        return back()->with('success', 'পেমেন্ট মেথড সফলভাবে তৈরি হয়েছে।');
+        return back()->with('success', 'Payment method created successfully.');
     }
 
     /**
@@ -136,7 +136,7 @@ class PaymentMethodController extends Controller
             $paymentMethod->clearMediaCollection('icon');
         }
 
-        return back()->with('success', 'পেমেন্ট মেথড সফলভাবে আপডেট হয়েছে।');
+        return back()->with('success', 'Payment method updated successfully.');
     }
 
     /**
@@ -146,12 +146,12 @@ class PaymentMethodController extends Controller
     {
         // Check if payment method has transactions
         if ($paymentMethod->transactions()->exists()) {
-            return back()->with('error', 'এই পেমেন্ট মেথড মুছে ফেলা যাবে না কারণ এটি লেনদেনে ব্যবহৃত হয়েছে।');
+            return back()->with('error', 'Cannot delete payment method as it has associated transactions.');
         }
 
         $paymentMethod->clearMediaCollection('icon');
         $paymentMethod->delete();
 
-        return back()->with('success', 'পেমেন্ট মেথড সফলভাবে মুছে ফেলা হয়েছে।');
+        return back()->with('success', 'Payment method deleted successfully.');
     }
 }

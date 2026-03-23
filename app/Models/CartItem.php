@@ -31,9 +31,9 @@ class CartItem extends Model
     // ==================== PRICE ACCESSORS ====================
 
     /**
-     * Get unit price in taka (uses effective/discounted price)
+     * Get unit price in KShs (uses effective/discounted price)
      */
-    public function getUnitPriceInTakaAttribute(): float
+    public function getUnitPriceInKshsAttribute(): float
     {
         return $this->effective_unit_price / 100;
     }
@@ -43,7 +43,7 @@ class CartItem extends Model
      */
     public function getFormattedUnitPriceAttribute(): string
     {
-        return 'KShs ' . number_format($this->unit_price_in_taka, 2);
+        return 'KShs ' . number_format($this->unit_price_in_kshs, 2);
     }
 
     // ==================== RELATIONSHIPS ====================
@@ -110,9 +110,9 @@ class CartItem extends Model
     }
 
     /**
-     * Get line total in taka
+     * Get line total in KShs
      */
-    public function getTotalInTakaAttribute(): float
+    public function getTotalInKshsAttribute(): float
     {
         return $this->total / 100;
     }
@@ -122,7 +122,7 @@ class CartItem extends Model
      */
     public function getFormattedTotalAttribute(): string
     {
-        return 'KShs ' . number_format($this->total_in_taka, 2);
+        return 'KShs ' . number_format($this->total_in_kshs, 2);
     }
 
     /**

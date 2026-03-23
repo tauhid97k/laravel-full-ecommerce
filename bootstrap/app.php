@@ -37,16 +37,18 @@ return Application::configure(basePath: dirname(__DIR__))
             SessionTimeout::class,
         ]);
 
-        // Exclude Pesapal IPN from CSRF verification (called by Pesapal server)
+        // Exclude payment callbacks from CSRF verification (called by payment gateway servers)
         $middleware->validateCsrfTokens(except: [
             'api/v1/payments/callback/pesapal',
+            'api/v1/payments/callback/mpesa',
         ]);
 
-        // Register middleware aliases for role-based access control
+        // Register middleware aliases for role-based access control and payment verification
         $middleware->alias([
             'role.user' => \App\Http\Middleware\EnsureUserRole::class,
             'role.management' => \App\Http\Middleware\EnsureManagementRole::class,
             'verify.pesapal' => \App\Http\Middleware\VerifyPesapalIpn::class,
+            'verify.mpesa' => \App\Http\Middleware\VerifyMpesaIpn::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

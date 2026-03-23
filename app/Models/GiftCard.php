@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class GiftCard extends Model
@@ -69,11 +70,28 @@ class GiftCard extends Model
 
     public static function generateUniqueCode(): string
     {
-        do {
-            $code = strtoupper(Str::random(4) . '-' . Str::random(4) . '-' . Str::random(4));
-        } while (static::where('code', $code)->exists());
+        return DB::transaction(function () {
+            $maxAttempts = 10;
+            $attempt = 0;
 
-        return $code;
+            do {
+                $code = strtoupper(Str::random(4) . '-' . Str::random(4) . '-' . Str::random(4));
+                
+                // Use lockForUpdate() to prevent race condition
+                // This locks the row if it exists, preventing duplicate checks
+                $exists = static::where('code', $code)->lockForUpdate()->exists();
+                
+                $attempt++;
+                
+                if (!$exists) {
+                    return $code;
+                }
+                
+                if ($attempt >= $maxAttempts) {
+                    throw new \RuntimeException('Failed to generate unique gift card code after ' . $maxAttempts . ' attempts');
+                }
+            } while (true);
+        });
     }
 
     public static function generateClaimToken(): string
@@ -83,12 +101,12 @@ class GiftCard extends Model
 
     // ==================== PRICE ACCESSORS ====================
 
-    public function getOriginalAmountInTakaAttribute(): float
+    public function getOriginalAmountInKshsAttribute(): float
     {
         return $this->original_amount / 100;
     }
 
-    public function getBalanceInTakaAttribute(): float
+    public function getBalanceInKshsAttribute(): float
     {
         return $this->balance / 100;
     }
@@ -98,24 +116,24 @@ class GiftCard extends Model
         return $this->original_amount - $this->balance;
     }
 
-    public function getUsedAmountInTakaAttribute(): float
+    public function getUsedAmountInKshsAttribute(): float
     {
         return $this->used_amount / 100;
     }
 
     public function getFormattedOriginalAmountAttribute(): string
     {
-        return 'KShs ' . number_format($this->original_amount_in_taka, 2);
+        return 'KShs ' . number_format($this->original_amount_in_kshs, 2);
     }
 
     public function getFormattedBalanceAttribute(): string
     {
-        return 'KShs ' . number_format($this->balance_in_taka, 2);
+        return 'KShs ' . number_format($this->balance_in_kshs, 2);
     }
 
     public function getFormattedUsedAmountAttribute(): string
     {
-        return 'KShs ' . number_format($this->used_amount_in_taka, 2);
+        return 'KShs ' . number_format($this->used_amount_in_kshs, 2);
     }
 
     // ==================== STATUS HELPERS ====================

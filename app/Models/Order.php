@@ -66,25 +66,25 @@ class Order extends Model
     // ==================== PRICE ACCESSORS ====================
 
     /**
-     * Get subtotal in taka
+     * Get subtotal in KShs
      */
-    public function getSubtotalInTakaAttribute(): float
+    public function getSubtotalInKshsAttribute(): float
     {
         return $this->subtotal / 100;
     }
 
     /**
-     * Get shipping cost in taka
+     * Get shipping cost in KShs
      */
-    public function getShippingCostInTakaAttribute(): float
+    public function getShippingCostInKshsAttribute(): float
     {
         return $this->shipping_cost / 100;
     }
 
     /**
-     * Get total in taka
+     * Get total in KShs
      */
-    public function getTotalInTakaAttribute(): float
+    public function getTotalInKshsAttribute(): float
     {
         return $this->total / 100;
     }
@@ -94,7 +94,7 @@ class Order extends Model
      */
     public function getFormattedSubtotalAttribute(): string
     {
-        return 'KShs ' . number_format($this->subtotal_in_taka, 2);
+        return 'KShs ' . number_format($this->subtotal_in_kshs, 2);
     }
 
     /**
@@ -102,7 +102,7 @@ class Order extends Model
      */
     public function getFormattedShippingCostAttribute(): string
     {
-        return 'KShs ' . number_format($this->shipping_cost_in_taka, 2);
+        return 'KShs ' . number_format($this->shipping_cost_in_kshs, 2);
     }
 
     /**
@@ -110,7 +110,7 @@ class Order extends Model
      */
     public function getFormattedTotalAttribute(): string
     {
-        return 'KShs ' . number_format($this->total_in_taka, 2);
+        return 'KShs ' . number_format($this->total_in_kshs, 2);
     }
 
     /**

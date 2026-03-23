@@ -100,9 +100,9 @@ class Cart extends Model
     }
 
     /**
-     * Get subtotal in taka
+     * Get subtotal in KShs
      */
-    public function getSubtotalInTakaAttribute(): float
+    public function getSubtotalInKshsAttribute(): float
     {
         return $this->subtotal / 100;
     }
@@ -112,7 +112,7 @@ class Cart extends Model
      */
     public function getFormattedSubtotalAttribute(): string
     {
-        return 'KShs ' . number_format($this->subtotal_in_taka, 2);
+        return 'KShs ' . number_format($this->subtotal_in_kshs, 2);
     }
 
     /**

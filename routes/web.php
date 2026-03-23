@@ -553,7 +553,9 @@ Route::prefix('api/v1/payments/callback')->group(function () {
         ->name('pesapal.ipn.get');
 
     // M-Pesa STK Push Callback (public - called by Safaricom)
-    Route::post('mpesa', [\App\Http\Controllers\MpesaController::class, 'stkCallback'])->name('mpesa.callback.stk');
+    Route::post('mpesa', [\App\Http\Controllers\MpesaController::class, 'stkCallback'])
+        ->middleware('verify.mpesa')
+        ->name('mpesa.callback.stk');
 });
 
 // Checkout Pending Page (for M-Pesa Direct payment waiting screen)

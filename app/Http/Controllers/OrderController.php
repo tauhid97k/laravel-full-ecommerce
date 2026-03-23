@@ -260,10 +260,17 @@ class OrderController extends Controller
             'subtotal' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $subtotalInCents = (int)($validated['subtotal'] * 100);
+        $subtotalInKsh = $validated['subtotal'];
 
-        // Fixed shipping charge (300 KShs = 30000 cents)
+        // Default shipping charge (300 KShs = 30000 cents)
         $charge = 30000;
+        
+        // Check for free delivery threshold
+        $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
+        if ($freeDeliveryThreshold && $subtotalInKsh >= $freeDeliveryThreshold) {
+            $charge = 0;
+        }
+
         $chargeInKsh = $charge / 100;
         $isFree = $charge === 0;
 
@@ -381,17 +388,39 @@ class OrderController extends Controller
         $combinedTotalItems = $cartTotalItems + $giftCardTotalItems;
         $subtotalInKsh = $combinedSubtotal / 100;
 
-        // Calculate shipping - check for free delivery threshold from HomepageOffer
-        $defaultShipping = 30000; // 300 KShs in cents
-        $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
+        // Calculate shipping options (matching checkout() logic)
+        // Default to flat_rate (300 KShs) for preview, but show all options
+        $shippingOptions = [
+            'store_pickup' => [
+                'charge' => 0,
+                'label' => 'Store Pickup - Free',
+                'description' => 'Pick up from our store',
+            ],
+            'flat_rate' => [
+                'charge' => 30000, // 300 KShs
+                'label' => 'Flat Rate Delivery',
+                'description' => 'Nairobi and select areas (Free for orders above KShs 6,000)',
+            ],
+            'countrywide' => [
+                'charge' => 99900, // 999 KShs
+                'label' => 'Countrywide Delivery',
+                'description' => 'Delivery anywhere in Kenya',
+            ],
+        ];
 
+        // Check for free delivery threshold
+        $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
         if ($freeDeliveryThreshold && $subtotalInKsh >= $freeDeliveryThreshold) {
-            $shippingCharge = 0;
-            $shippingLabel = 'Free Delivery';
-        } else {
-            $shippingCharge = $defaultShipping;
-            $shippingLabel = 'KShs ' . number_format($shippingCharge / 100, 2);
+            // Override all shipping to free
+            foreach ($shippingOptions as $key => $option) {
+                $shippingOptions[$key]['charge'] = 0;
+                $shippingOptions[$key]['label'] = $option['label'] . ' - Free';
+            }
         }
+
+        // Default preview uses flat_rate
+        $shippingCharge = $shippingOptions['flat_rate']['charge'];
+        $shippingLabel = $shippingOptions['flat_rate']['label'];
 
         // Calculate order-based discount
         $discountData = null;
@@ -465,13 +494,14 @@ class OrderController extends Controller
                 'subtotal' => $combinedSubtotal,
                 'subtotal_in_ksh' => $subtotalInKsh,
                 'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
-                'shipping_charge' => $shippingCharge, // In cents
+                'shipping_charge' => $shippingCharge, // In cents (default preview)
                 'shipping_label' => $shippingLabel,
                 'discount' => $discountData,
                 'total' => $totalInKsh * 100, // In cents
                 'total_in_ksh' => $totalInKsh,
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
             ],
+            'shippingOptions' => $shippingOptions,
             'paymentMethods' => $paymentMethods,
             'selectedGiftCard' => $selectedGiftCard,
             'user' => $user ? [
@@ -1019,7 +1049,7 @@ class OrderController extends Controller
         };
 
         if (!$validTransition) {
-            return back()->with('error', 'এই স্ট্যাটাস পরিবর্তন অনুমোদিত নয়।');
+            return back()->with('error', 'This status change is not allowed.');
         }
 
         // Store previous status for notification
@@ -1070,7 +1100,7 @@ class OrderController extends Controller
 
         $order->markAsPaid(null, $request->payment_note);
 
-        return back()->with('success', 'পেমেন্ট স্ট্যাটাস আপডেট হয়েছে।');
+        return back()->with('success', 'Payment status updated successfully.');
     }
 
     /**
