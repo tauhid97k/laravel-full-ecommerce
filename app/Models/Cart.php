@@ -116,25 +116,6 @@ class Cart extends Model
     }
 
     /**
-     * Get items grouped by seller
-     */
-    public function getItemsBySellerAttribute(): array
-    {
-        return $this->items
-            ->load(['product.user', 'event'])
-            ->groupBy(function ($item) {
-                if ($item->isProduct() && $item->product) {
-                    return $item->product->user_id ?? 'unknown';
-                } elseif ($item->isEvent() && $item->event) {
-                    // Events don't have a seller, group by event or use a default
-                    return 'events';
-                }
-                return 'unknown';
-            })
-            ->toArray();
-    }
-
-    /**
      * Check if cart is empty
      */
     public function isEmpty(): bool

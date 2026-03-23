@@ -129,16 +129,25 @@ class OrderController extends Controller
             return $order;
         });
 
-        // Get counts for tabs
+        // Get counts for tabs using single query to avoid N+1
         $isAdmin = $user->hasRole(['ADMIN', 'SUPER']);
+        $baseQuery = $isAdmin ? Order::query() : Order::where('seller_id', $user->id);
+        
+        // Single query with groupBy to get all status counts at once
+        $statusCounts = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
+        
         $counts = [
-            'all' => $isAdmin ? Order::count() : Order::where('seller_id', $user->id)->count(),
-            'pending' => $isAdmin ? Order::pending()->count() : Order::where('seller_id', $user->id)->pending()->count(),
-            'confirmed' => $isAdmin ? Order::confirmed()->count() : Order::where('seller_id', $user->id)->confirmed()->count(),
-            'processing' => $isAdmin ? Order::processing()->count() : Order::where('seller_id', $user->id)->processing()->count(),
-            'shipped' => $isAdmin ? Order::shipped()->count() : Order::where('seller_id', $user->id)->shipped()->count(),
-            'delivered' => $isAdmin ? Order::delivered()->count() : Order::where('seller_id', $user->id)->delivered()->count(),
-            'cancelled' => $isAdmin ? Order::cancelled()->count() : Order::where('seller_id', $user->id)->cancelled()->count(),
+            'all' => $baseQuery->count(),
+            'pending' => $statusCounts[OrderStatus::PENDING->value] ?? 0,
+            'confirmed' => $statusCounts[OrderStatus::CONFIRMED->value] ?? 0,
+            'processing' => $statusCounts[OrderStatus::PROCESSING->value] ?? 0,
+            'shipped' => $statusCounts[OrderStatus::SHIPPED->value] ?? 0,
+            'delivered' => $statusCounts[OrderStatus::DELIVERED->value] ?? 0,
+            'cancelled' => $statusCounts[OrderStatus::CANCELLED->value] ?? 0,
         ];
 
         return Inertia::render('dashboard/orders/index', [
@@ -423,54 +432,11 @@ class OrderController extends Controller
         $shippingCharge = $shippingOptions['flat_rate']['charge'];
         $shippingLabel = $shippingOptions['flat_rate']['label'];
 
-        // Calculate order-based discount
-        $discountData = null;
-        $discountAmount = 0;
-        $discountAmountInKsh = 0;
-
-        if ($user && $cartSubtotal > 0) {
-            // Get user's completed order count with lock to prevent race condition
-            // Lock ensures two simultaneous checkouts don't both read same count
-            $completedOrderCount = Order::where('user_id', $user->id)
-                ->whereNotIn('status', [OrderStatus::CANCELLED])
-                ->lockForUpdate()
-                ->count();
-
-            // Next order number is current count + 1
-            $nextOrderNumber = $completedOrderCount + 1;
-
-            // Check if there's a discount from HomepageOffer
-            $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
-
-            if ($homepageDiscount) {
-                $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
-                $discountAmountInKsh = $discountAmount / 100;
-                $discountData = [
-                    'order_number' => $nextOrderNumber,
-                    'percentage' => $homepageDiscount->discount_percent,
-                    'title' => $homepageDiscount->main_text,
-                    'amount' => $discountAmount,
-                    'amount_in_ksh' => $discountAmountInKsh,
-                    'formatted_amount' => 'KShs ' . number_format($discountAmountInKsh, 2),
-                ];
-            } else {
-                // Fallback to OrderDiscount if no HomepageOffer discount
-                $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
-
-                if ($discount) {
-                    $discountAmount = $discount->calculateDiscount($cartSubtotal);
-                    $discountAmountInKsh = $discountAmount / 100;
-                    $discountData = [
-                        'order_number' => $nextOrderNumber,
-                        'percentage' => $discount->discount_percentage,
-                        'title' => $discount->title,
-                        'amount' => $discountAmount,
-                        'amount_in_ksh' => $discountAmountInKsh,
-                        'formatted_amount' => 'KShs ' . number_format($discountAmountInKsh, 2),
-                    ];
-                }
-            }
-        }
+        // Calculate order-based discount using centralized method
+        $discountResult = $user ? $this->calculateOrderDiscount($user, $cartSubtotal, true) : ['data' => null, 'amount' => 0];
+        $discountData = $discountResult['data'];
+        $discountAmount = $discountResult['amount'];
+        $discountAmountInKsh = $discountAmount / 100;
 
         $totalInKsh = $subtotalInKsh + ($shippingCharge / 100) - $discountAmountInKsh;
 
@@ -670,27 +636,8 @@ class OrderController extends Controller
                     $shippingCost = 0;
                 }
 
-                $discountAmount = 0;
-                // Only apply discount to cart items (products), not gift cards
-                if ($cartSubtotal > 0) {
-                    // Lock to prevent race condition where two simultaneous checkouts read same count
-                    $completedOrderCount = Order::where('user_id', $user->id)
-                        ->whereNotIn('status', [OrderStatus::CANCELLED])
-                        ->lockForUpdate()
-                        ->count();
-                    $nextOrderNumber = $completedOrderCount + 1;
-
-                    $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
-                    if ($homepageDiscount) {
-                        $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
-                    } else {
-                        // Fallback to OrderDiscount
-                        $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
-                        if ($discount) {
-                            $discountAmount = $discount->calculateDiscount($cartSubtotal);
-                        }
-                    }
-                }
+                // Calculate discount using centralized method (only for cart items, not gift cards)
+                $discountAmount = $this->calculateOrderDiscount($user, $cartSubtotal, false);
 
                 $total = $subtotal + $shippingCost - $discountAmount;
                 $totalInKsh = $total / 100; // Convert to KShs
@@ -1175,6 +1122,78 @@ class OrderController extends Controller
                 'gateway_transaction_id' => $latestTransaction->gateway_transaction_id,
             ] : null,
         ]);
+    }
+
+    /**
+     * Calculate order-based discount for a user
+     * Centralized logic to prevent duplication between showCheckout() and checkout()
+     *
+     * @param User $user
+     * @param int $cartSubtotal Amount in cents
+     * @param bool $returnFullData Whether to return full discount data array or just amount
+     * @return array|int Returns discount data array or just discount amount in cents
+     */
+    private function calculateOrderDiscount(User $user, int $cartSubtotal, bool $returnFullData = false): array|int
+    {
+        if ($cartSubtotal <= 0) {
+            return $returnFullData ? ['data' => null, 'amount' => 0] : 0;
+        }
+
+        // Get user's completed order count with lock to prevent race condition
+        $completedOrderCount = Order::where('user_id', $user->id)
+            ->whereNotIn('status', [OrderStatus::CANCELLED])
+            ->lockForUpdate()
+            ->count();
+
+        $nextOrderNumber = $completedOrderCount + 1;
+
+        // Check HomepageOffer first
+        $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
+        
+        if ($homepageDiscount) {
+            $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
+            
+            if ($returnFullData) {
+                return [
+                    'data' => [
+                        'order_number' => $nextOrderNumber,
+                        'percentage' => $homepageDiscount->discount_percent,
+                        'title' => $homepageDiscount->main_text,
+                        'amount' => $discountAmount,
+                        'amount_in_ksh' => $discountAmount / 100,
+                        'formatted_amount' => 'KShs ' . number_format($discountAmount / 100, 2),
+                    ],
+                    'amount' => $discountAmount,
+                ];
+            }
+            
+            return $discountAmount;
+        }
+
+        // Fallback to OrderDiscount
+        $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+        
+        if ($discount) {
+            $discountAmount = $discount->calculateDiscount($cartSubtotal);
+            
+            if ($returnFullData) {
+                return [
+                    'data' => [
+                        'order_number' => $nextOrderNumber,
+                        'percentage' => $discount->discount_percentage,
+                        'title' => $discount->title,
+                        'amount' => $discountAmount,
+                        'amount_in_ksh' => $discountAmount / 100,
+                        'formatted_amount' => 'KShs ' . number_format($discountAmount / 100, 2),
+                    ],
+                    'amount' => $discountAmount,
+                ];
+            }
+            
+            return $discountAmount;
+        }
+
+        return $returnFullData ? ['data' => null, 'amount' => 0] : 0;
     }
 }
 
