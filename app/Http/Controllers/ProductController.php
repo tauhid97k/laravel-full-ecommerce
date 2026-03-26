@@ -252,8 +252,8 @@ class ProductController extends Controller
         $product->load(['categories:id,name', 'region:id,name', 'attributes', 'media']);
         $product->featured_image_url = $product->featured_image_url;
         $product->image_urls = $product->image_urls;
-        $product->price_in_taka = $product->price_in_taka;
-        $product->discount_value_in_taka = $product->discount_value_in_taka;
+        $product->price_in_kshs = $product->price_in_kshs;
+        $product->discount_value_in_kshs = $product->discount_value_in_kshs;
         $product->formatted_discounted_price = $product->formatted_discounted_price;
         $product->discount_percentage = $product->discount_percentage;
         $product->category_ids = $product->categories->pluck('id')->toArray();

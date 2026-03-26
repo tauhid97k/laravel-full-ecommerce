@@ -19,6 +19,7 @@ import {
     type MultiSelectOption,
 } from '@/components/ui/multi-select';
 import { ProductImageUploader } from '@/components/ui/product-image-uploader';
+import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import {
     Select,
     SelectContent,
@@ -26,7 +27,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Product, ProductCategory } from '@/types/models';
@@ -88,11 +88,11 @@ export default function EditProduct({ product, categories, regions }: Props) {
         remove_featured_image: false,
         name: product.name,
         description: product.description || '',
-        price: product.price_in_taka?.toString() || '',
+        price: product.price_in_kshs?.toString() || '',
         discount_type: product.discount_type || '',
         discount_value:
             product.discount_type === 'flat'
-                ? product.discount_value_in_taka?.toString() || ''
+                ? product.discount_value_in_kshs?.toString() || ''
                 : product.discount_value?.toString() || '',
         stock_count: product.stock_count.toString(),
         stock_alert_threshold: product.stock_alert_threshold.toString(),
@@ -100,7 +100,11 @@ export default function EditProduct({ product, categories, regions }: Props) {
         status: product.status,
         region_id: product.region?.id?.toString() || '',
         category_ids: product.categories?.map((c) => c.id) || [],
-        attributes: product.attributes?.map(attr => ({ title: attr.title, content: attr.content })) || [],
+        attributes:
+            product.attributes?.map((attr) => ({
+                title: attr.title,
+                content: attr.content,
+            })) || [],
         _method: 'PUT',
     });
 
@@ -292,13 +296,22 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                                         Description
                                                     </FieldLabel>
                                                     <RichTextEditor
-                                                        value={form.data.description}
+                                                        value={
+                                                            form.data
+                                                                .description
+                                                        }
                                                         onChange={(value) =>
-                                                            form.setData('description', value)
+                                                            form.setData(
+                                                                'description',
+                                                                value,
+                                                            )
                                                         }
                                                         placeholder="Enter product description with rich formatting..."
                                                         uploadContext="products"
-                                                        error={form.errors.description}
+                                                        error={
+                                                            form.errors
+                                                                .description
+                                                        }
                                                     />
                                                     <FieldError>
                                                         {
@@ -432,65 +445,130 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                     {/* Custom Tabs/Attributes Card */}
                                     <Card>
                                         <CardHeader>
-                                            <CardTitle>Additional Information</CardTitle>
+                                            <CardTitle>
+                                                Additional Information
+                                            </CardTitle>
                                             <CardDescription>
-                                                Add custom tabs with extra product details (e.g., Tasting Notes, Food Pairing, Vineyard Info)
+                                                Add custom tabs with extra
+                                                product details (e.g., Tasting
+                                                Notes, Food Pairing, Vineyard
+                                                Info)
                                             </CardDescription>
                                         </CardHeader>
                                         <CardContent>
                                             <div className="space-y-4">
-                                                {form.data.attributes.map((attr, index) => (
-                                                    <div key={index} className="border rounded-lg p-4 space-y-4">
-                                                        <div className="flex items-center justify-between">
-                                                            <span className="text-sm font-medium">Tab {index + 1}</span>
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => {
-                                                                    const newAttrs = form.data.attributes.filter((_, i) => i !== index);
-                                                                    form.setData('attributes', newAttrs);
-                                                                }}
-                                                            >
-                                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                                            </Button>
+                                                {form.data.attributes.map(
+                                                    (attr, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="space-y-4 rounded-lg border p-4"
+                                                        >
+                                                            <div className="flex items-center justify-between">
+                                                                <span className="text-sm font-medium">
+                                                                    Tab{' '}
+                                                                    {index + 1}
+                                                                </span>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="sm"
+                                                                    onClick={() => {
+                                                                        const newAttrs =
+                                                                            form.data.attributes.filter(
+                                                                                (
+                                                                                    _,
+                                                                                    i,
+                                                                                ) =>
+                                                                                    i !==
+                                                                                    index,
+                                                                            );
+                                                                        form.setData(
+                                                                            'attributes',
+                                                                            newAttrs,
+                                                                        );
+                                                                    }}
+                                                                >
+                                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                                </Button>
+                                                            </div>
+                                                            <Field>
+                                                                <FieldLabel>
+                                                                    Tab Title
+                                                                </FieldLabel>
+                                                                <Input
+                                                                    value={
+                                                                        attr.title
+                                                                    }
+                                                                    onChange={(
+                                                                        e,
+                                                                    ) => {
+                                                                        const newAttrs =
+                                                                            [
+                                                                                ...form
+                                                                                    .data
+                                                                                    .attributes,
+                                                                            ];
+                                                                        newAttrs[
+                                                                            index
+                                                                        ].title =
+                                                                            e.target.value;
+                                                                        form.setData(
+                                                                            'attributes',
+                                                                            newAttrs,
+                                                                        );
+                                                                    }}
+                                                                    placeholder="e.g., Tasting Notes, Food Pairing"
+                                                                />
+                                                            </Field>
+                                                            <Field>
+                                                                <FieldLabel>
+                                                                    Content
+                                                                </FieldLabel>
+                                                                <RichTextEditor
+                                                                    value={
+                                                                        attr.content
+                                                                    }
+                                                                    onChange={(
+                                                                        value,
+                                                                    ) => {
+                                                                        const newAttrs =
+                                                                            [
+                                                                                ...form
+                                                                                    .data
+                                                                                    .attributes,
+                                                                            ];
+                                                                        newAttrs[
+                                                                            index
+                                                                        ].content =
+                                                                            value;
+                                                                        form.setData(
+                                                                            'attributes',
+                                                                            newAttrs,
+                                                                        );
+                                                                    }}
+                                                                    placeholder="Enter content for this tab..."
+                                                                    uploadContext="products"
+                                                                />
+                                                            </Field>
                                                         </div>
-                                                        <Field>
-                                                            <FieldLabel>Tab Title</FieldLabel>
-                                                            <Input
-                                                                value={attr.title}
-                                                                onChange={(e) => {
-                                                                    const newAttrs = [...form.data.attributes];
-                                                                    newAttrs[index].title = e.target.value;
-                                                                    form.setData('attributes', newAttrs);
-                                                                }}
-                                                                placeholder="e.g., Tasting Notes, Food Pairing"
-                                                            />
-                                                        </Field>
-                                                        <Field>
-                                                            <FieldLabel>Content</FieldLabel>
-                                                            <RichTextEditor
-                                                                value={attr.content}
-                                                                onChange={(value) => {
-                                                                    const newAttrs = [...form.data.attributes];
-                                                                    newAttrs[index].content = value;
-                                                                    form.setData('attributes', newAttrs);
-                                                                }}
-                                                                placeholder="Enter content for this tab..."
-                                                                uploadContext="products"
-                                                            />
-                                                        </Field>
-                                                    </div>
-                                                ))}
+                                                    ),
+                                                )}
                                                 <Button
                                                     type="button"
                                                     variant="outline"
                                                     className="w-full"
                                                     onClick={() => {
-                                                        form.setData('attributes', [
-                                                            ...form.data.attributes,
-                                                            { title: '', content: '' }
-                                                        ]);
+                                                        form.setData(
+                                                            'attributes',
+                                                            [
+                                                                ...form.data
+                                                                    .attributes,
+                                                                {
+                                                                    title: '',
+                                                                    content: '',
+                                                                },
+                                                            ],
+                                                        );
                                                     }}
                                                 >
                                                     <Plus className="mr-2 h-4 w-4" />
@@ -598,7 +676,8 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                                                 Percentage (%)
                                                             </SelectItem>
                                                             <SelectItem value="flat">
-                                                                Flat Amount (KShs)
+                                                                Flat Amount
+                                                                (KShs)
                                                             </SelectItem>
                                                         </SelectContent>
                                                     </Select>
@@ -684,7 +763,8 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                                                     Original:
                                                                 </span>
                                                                 <span className="line-through">
-                                                                    KShs {priceValue.toFixed(
+                                                                    KShs{' '}
+                                                                    {priceValue.toFixed(
                                                                         2,
                                                                     )}
                                                                 </span>
@@ -694,7 +774,8 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                                                     Discount:
                                                                 </span>
                                                                 <span className="text-destructive">
-                                                                    -KShs {discountAmount.toFixed(
+                                                                    -KShs{' '}
+                                                                    {discountAmount.toFixed(
                                                                         2,
                                                                     )}
                                                                 </span>
@@ -704,7 +785,8 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                                                     Final Price:
                                                                 </span>
                                                                 <span className="text-primary">
-                                                                    KShs {discountedPrice.toFixed(
+                                                                    KShs{' '}
+                                                                    {discountedPrice.toFixed(
                                                                         2,
                                                                     )}
                                                                 </span>
@@ -775,8 +857,12 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                                         Region
                                                     </FieldLabel>
                                                     <Select
-                                                        value={form.data.region_id}
-                                                        onValueChange={(value) =>
+                                                        value={
+                                                            form.data.region_id
+                                                        }
+                                                        onValueChange={(
+                                                            value,
+                                                        ) =>
                                                             form.setData(
                                                                 'region_id',
                                                                 value,
@@ -787,14 +873,20 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                                             <SelectValue placeholder="Select region" />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            {regions.map((region) => (
-                                                                <SelectItem
-                                                                    key={region.id}
-                                                                    value={region.id.toString()}
-                                                                >
-                                                                    {region.name}
-                                                                </SelectItem>
-                                                            ))}
+                                                            {regions.map(
+                                                                (region) => (
+                                                                    <SelectItem
+                                                                        key={
+                                                                            region.id
+                                                                        }
+                                                                        value={region.id.toString()}
+                                                                    >
+                                                                        {
+                                                                            region.name
+                                                                        }
+                                                                    </SelectItem>
+                                                                ),
+                                                            )}
                                                         </SelectContent>
                                                     </Select>
                                                     <FieldError>
@@ -845,7 +937,6 @@ export default function EditProduct({ product, categories, regions }: Props) {
                                             </FieldGroup>
                                         </CardContent>
                                     </Card>
-
 
                                     {/* Submit Button */}
                                     <Button
