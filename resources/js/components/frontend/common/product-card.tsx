@@ -120,13 +120,13 @@ export function ProductCard({
                 }`}
             >
                 {/* Product Image with Quick View */}
-                <div className="group relative h-34 w-full overflow-hidden bg-gray-100 lg:h-68">
+                <div className="group relative h-34 w-full overflow-hidden bg-white lg:h-68">
                     <Link href={`/products/${product.slug}`} className="block">
                         {product.featured_image_url ? (
                             <img
                                 src={product.featured_image_url}
                                 alt={product.name}
-                                className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                                className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
                             />
                         ) : (
                             <div className="flex h-full items-center justify-center">
