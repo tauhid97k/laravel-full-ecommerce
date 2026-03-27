@@ -290,14 +290,14 @@ export default function ProductShow({
 
             <div className="container mx-auto px-4 py-8">
                 {/* Product Header Section */}
-                <div className="mb-12 grid grid-cols-1 gap-8 lg:grid-cols-7">
+                <div className="mb-12 grid grid-cols-1 gap-12 lg:gap-20 lg:grid-cols-7">
                     {/* Product Image Gallery */}
                     <div className="col-span-3 flex flex-col gap-4">
                         {/* Main Image with Zoom */}
-                        <div className="flex items-center justify-center p-4">
+                        <div className="flex items-center justify-center">
                             {allImages.length > 0 ? (
                                 <div
-                                    className="relative w-full max-w-md cursor-crosshair overflow-hidden rounded-2xl"
+                                    className="relative w-full cursor-crosshair overflow-hidden rounded-2xl"
                                     onMouseEnter={() => setIsHovering(true)}
                                     onMouseLeave={() => setIsHovering(false)}
                                     onMouseMove={(e) => {
@@ -317,7 +317,7 @@ export default function ProductShow({
                                     <img
                                         src={allImages[selectedImageIndex]}
                                         alt={product.name}
-                                        className="h-auto max-h-[400px] w-full rounded-2xl object-contain transition-transform duration-200"
+                                        className="h-auto w-full rounded-2xl object-contain transition-transform duration-200"
                                         style={{
                                             transform: isHovering
                                                 ? 'scale(2)'
