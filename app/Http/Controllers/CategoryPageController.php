@@ -201,7 +201,7 @@ class CategoryPageController extends Controller
      */
     public function tastings(Request $request): Response
     {
-        $query = $this->buildProductQuery($request, 'teatings');
+        $query = $this->buildProductQuery($request, 'tastings');
         $products = $this->formatProducts($query->paginate(24)->appends($request->query()));
 
         return Inertia::render('categories/tastings', array_merge($this->getCommonData(), [

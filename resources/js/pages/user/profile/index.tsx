@@ -1,12 +1,20 @@
-import { Head, useForm } from '@inertiajs/react';
-import UserLayout from '@/layouts/user-layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { User, Mail, UserCircle, FileText, Upload, X, Camera } from 'lucide-react';
-import { useState, useRef } from 'react';
+import UserLayout from '@/layouts/user-layout';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import {
+    Camera,
+    FileText,
+    Mail,
+    Upload,
+    User,
+    UserCircle,
+    X,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 
 interface UserProfileProps {
     user: {
@@ -22,10 +30,27 @@ interface UserProfileProps {
 
 export default function UserProfile({ user: initialUser }: UserProfileProps) {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [currentAvatar, setCurrentAvatar] = useState<string | null>(initialUser.avatar || null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const { data, setData, post, delete: destroy, processing, errors, recentlySuccessful } = useForm({
+    const { props } = usePage<{
+        user?: {
+            avatar?: string;
+            name?: string;
+            email?: string;
+            username?: string;
+            bio?: string;
+        };
+    }>();
+
+    const {
+        data,
+        setData,
+        post,
+        delete: destroy,
+        processing,
+        errors,
+        recentlySuccessful,
+    } = useForm({
         name: initialUser.name,
         email: initialUser.email,
         username: initialUser.username || '',
@@ -35,6 +60,9 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
         avatar: null as File | null,
     });
     const [deletingAvatar, setDeletingAvatar] = useState(false);
+
+    // Derive current avatar from props or initial user - no useEffect needed
+    const currentAvatar = props.user?.avatar || initialUser.avatar || null;
 
     // Create preview when file is selected
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,11 +104,16 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                // Clear preview after successful save
+                // Clear preview after successful save (useEffect will update currentAvatar from server)
                 setPreviewUrl(null);
                 // Reset password fields
                 setData('password', '');
                 setData('password_confirmation', '');
+                // Reset avatar file input
+                setData('avatar', null);
+                if (fileInputRef.current) {
+                    fileInputRef.current.value = '';
+                }
             },
         });
     };
@@ -91,7 +124,7 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
             destroy('/user/profile/avatar', {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setCurrentAvatar(null);
+                    // Avatar will update automatically from server response
                     setDeletingAvatar(false);
                 },
                 onError: () => {
@@ -110,12 +143,16 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
 
             <div className="space-y-6 p-6">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
-                    <p className="mt-2 text-gray-600">Manage your account information and preferences.</p>
+                    <h1 className="text-3xl font-bold text-gray-900">
+                        My Profile
+                    </h1>
+                    <p className="mt-2 text-gray-600">
+                        Manage your account information and preferences.
+                    </p>
                 </div>
 
                 <form onSubmit={submit}>
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className="grid gap-6 lg:grid-cols-2">
                         {/* Profile Picture */}
                         <Card>
                             <CardHeader>
@@ -127,25 +164,29 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                             <CardContent className="space-y-4">
                                 <div className="flex flex-col items-center gap-6">
                                     {/* Avatar Preview */}
-                                    <div className="relative group">
+                                    <div className="group relative">
                                         <Avatar className="h-32 w-32 border-4 border-gray-200 shadow-lg">
                                             <AvatarImage
                                                 src={displayImage || undefined}
                                                 alt={initialUser.name}
                                                 className="object-cover"
                                             />
-                                            <AvatarFallback className="bg-gradient-to-br from-[#6D182F] to-[#8B2A3C] text-white text-4xl font-bold">
-                                                {initialUser.name.charAt(0).toUpperCase()}
+                                            <AvatarFallback className="bg-gradient-to-br from-[#6D182F] to-[#8B2A3C] text-4xl font-bold text-white">
+                                                {initialUser.name
+                                                    .charAt(0)
+                                                    .toUpperCase()}
                                             </AvatarFallback>
                                         </Avatar>
                                         {previewUrl && (
-                                            <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
                                                 <Button
                                                     type="button"
                                                     variant="destructive"
                                                     size="icon"
                                                     className="h-8 w-8"
-                                                    onClick={handleRemovePreview}
+                                                    onClick={
+                                                        handleRemovePreview
+                                                    }
                                                 >
                                                     <X className="h-4 w-4" />
                                                 </Button>
@@ -166,40 +207,49 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                                             />
                                             <Label
                                                 htmlFor="avatar"
-                                                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-[#6D182F] hover:bg-gray-50 transition-colors"
+                                                className="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 transition-colors hover:border-[#6D182F] hover:bg-gray-50"
                                             >
                                                 <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                                    <Upload className="w-10 h-10 mb-3 text-gray-400" />
+                                                    <Upload className="mb-3 h-10 w-10 text-gray-400" />
                                                     <p className="mb-2 text-sm text-gray-500">
-                                                        <span className="font-semibold text-[#6D182F]">Click to upload</span> or drag and drop
+                                                        <span className="font-semibold text-[#6D182F]">
+                                                            Click to upload
+                                                        </span>{' '}
+                                                        or drag and drop
                                                     </p>
                                                     <p className="text-xs text-gray-500">
-                                                        JPG, PNG or WEBP (MAX. 2MB)
+                                                        JPG, PNG or WEBP (MAX.
+                                                        2MB)
                                                     </p>
                                                 </div>
                                             </Label>
                                         </div>
                                         {previewUrl && (
-                                            <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
-                                                <p className="text-sm text-green-800 font-medium">
-                                                    ✓ Image selected. Click "Save Changes" to update.
+                                            <div className="flex items-center justify-between rounded-lg border border-green-200 bg-green-50 p-3">
+                                                <p className="text-sm font-medium text-green-800">
+                                                    ✓ Image selected. Click
+                                                    "Save Changes" to update.
                                                 </p>
                                             </div>
                                         )}
                                         {errors.avatar && (
-                                            <p className="text-sm text-red-600">{errors.avatar}</p>
+                                            <p className="text-sm text-red-600">
+                                                {errors.avatar}
+                                            </p>
                                         )}
                                         {currentAvatar && !previewUrl && (
                                             <Button
                                                 type="button"
                                                 variant="outline"
                                                 size="sm"
-                                                className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
+                                                className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
                                                 onClick={handleDeleteAvatar}
                                                 disabled={deletingAvatar}
                                             >
-                                                <X className="h-4 w-4 mr-2" />
-                                                {deletingAvatar ? 'Removing...' : 'Remove Profile Picture'}
+                                                <X className="mr-2 h-4 w-4" />
+                                                {deletingAvatar
+                                                    ? 'Removing...'
+                                                    : 'Remove Profile Picture'}
                                             </Button>
                                         )}
                                     </div>
@@ -215,101 +265,133 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
                             <CardContent className="space-y-4">
                                 <div>
                                     <Label htmlFor="name">
-                                        <User className="inline mr-2 h-4 w-4" />
+                                        <User className="mr-2 inline h-4 w-4" />
                                         Full Name
                                     </Label>
                                     <Input
                                         id="name"
                                         value={data.name}
-                                        onChange={(e) => setData('name', e.target.value)}
+                                        onChange={(e) =>
+                                            setData('name', e.target.value)
+                                        }
                                         className="mt-1"
                                         required
                                     />
                                     {errors.name && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.name}</p>
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {errors.name}
+                                        </p>
                                     )}
                                 </div>
 
                                 <div>
                                     <Label htmlFor="email">
-                                        <Mail className="inline mr-2 h-4 w-4" />
+                                        <Mail className="mr-2 inline h-4 w-4" />
                                         Email
                                     </Label>
                                     <Input
                                         id="email"
                                         type="email"
                                         value={data.email}
-                                        onChange={(e) => setData('email', e.target.value)}
+                                        onChange={(e) =>
+                                            setData('email', e.target.value)
+                                        }
                                         className="mt-1"
                                         required
                                     />
                                     {errors.email && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {errors.email}
+                                        </p>
                                     )}
                                 </div>
 
                                 <div>
                                     <Label htmlFor="username">
-                                        <UserCircle className="inline mr-2 h-4 w-4" />
+                                        <UserCircle className="mr-2 inline h-4 w-4" />
                                         Username
                                     </Label>
                                     <Input
                                         id="username"
                                         value={data.username}
-                                        onChange={(e) => setData('username', e.target.value)}
+                                        onChange={(e) =>
+                                            setData('username', e.target.value)
+                                        }
                                         className="mt-1"
                                     />
                                     {errors.username && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.username}</p>
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {errors.username}
+                                        </p>
                                     )}
                                 </div>
 
                                 <div>
                                     <Label htmlFor="bio">
-                                        <FileText className="inline mr-2 h-4 w-4" />
+                                        <FileText className="mr-2 inline h-4 w-4" />
                                         Bio
                                     </Label>
                                     <textarea
                                         id="bio"
                                         value={data.bio}
-                                        onChange={(e) => setData('bio', e.target.value)}
-                                        className="mt-1 flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                        onChange={(e) =>
+                                            setData('bio', e.target.value)
+                                        }
+                                        className="mt-1 flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                                         rows={3}
                                     />
                                     {errors.bio && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.bio}</p>
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {errors.bio}
+                                        </p>
                                     )}
                                 </div>
                             </CardContent>
                         </Card>
 
                         {/* Change Password */}
-                        <Card className="md:col-span-2">
+                        <Card className="lg:col-span-2">
                             <CardHeader>
                                 <CardTitle>Change Password</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4">
-                                <div className="grid gap-4 md:grid-cols-2">
+                                <div className="grid gap-4 sm:grid-cols-2">
                                     <div>
-                                        <Label htmlFor="password">New Password</Label>
+                                        <Label htmlFor="password">
+                                            New Password
+                                        </Label>
                                         <Input
                                             id="password"
                                             type="password"
                                             value={data.password}
-                                            onChange={(e) => setData('password', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'password',
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="mt-1"
                                         />
                                         {errors.password && (
-                                            <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+                                            <p className="mt-1 text-sm text-red-600">
+                                                {errors.password}
+                                            </p>
                                         )}
                                     </div>
                                     <div>
-                                        <Label htmlFor="password_confirmation">Confirm Password</Label>
+                                        <Label htmlFor="password_confirmation">
+                                            Confirm Password
+                                        </Label>
                                         <Input
                                             id="password_confirmation"
                                             type="password"
                                             value={data.password_confirmation}
-                                            onChange={(e) => setData('password_confirmation', e.target.value)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'password_confirmation',
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="mt-1"
                                         />
                                     </div>
@@ -337,4 +419,3 @@ export default function UserProfile({ user: initialUser }: UserProfileProps) {
         </UserLayout>
     );
 }
-

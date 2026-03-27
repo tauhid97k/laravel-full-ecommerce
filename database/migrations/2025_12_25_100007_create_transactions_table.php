@@ -27,7 +27,7 @@ return new class extends Migration
 
             // Amount (stored in cents/paisa)
             $table->unsignedBigInteger('amount');
-            $table->string('currency', 3)->default('BDT');
+            $table->string('currency', 3)->default('KES');
 
             // Status
             $table->enum('status', ['pending', 'paid', 'refunded', 'failed'])->default('pending');

@@ -87,9 +87,9 @@ class Transaction extends Model
     // ==================== PRICE ACCESSORS ====================
 
     /**
-     * Get amount in taka
+     * Get amount in KShs
      */
-    public function getAmountInTakaAttribute(): float
+    public function getAmountInKshsAttribute(): float
     {
         return $this->amount / 100;
     }
@@ -99,13 +99,13 @@ class Transaction extends Model
      */
     public function getFormattedAmountAttribute(): string
     {
-        return 'KShs ' . number_format($this->amount_in_taka, 2);
+        return 'KShs ' . number_format($this->amount_in_kshs, 2);
     }
 
     /**
-     * Get refund amount in taka
+     * Get refund amount in KShs
      */
-    public function getRefundAmountInTakaAttribute(): ?float
+    public function getRefundAmountInKshsAttribute(): ?float
     {
         return $this->refund_amount ? $this->refund_amount / 100 : null;
     }
@@ -115,7 +115,7 @@ class Transaction extends Model
      */
     public function getFormattedRefundAmountAttribute(): ?string
     {
-        return $this->refund_amount ? 'KShs ' . number_format($this->refund_amount_in_taka, 2) : null;
+        return $this->refund_amount ? 'KShs ' . number_format($this->refund_amount_in_kshs, 2) : null;
     }
 
     // ==================== SCOPES ====================

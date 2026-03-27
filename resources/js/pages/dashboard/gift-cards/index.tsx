@@ -21,7 +21,7 @@ import {
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
-import { Gift, Search, Eye, CreditCard } from 'lucide-react';
+import { ArrowLeft, CreditCard, Eye, Gift, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useDebounceCallback } from 'usehooks-ts';
 
@@ -80,7 +80,11 @@ const statusColors: Record<string, string> = {
     cancelled: 'destructive',
 };
 
-export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) {
+export default function GiftCardsIndex({
+    giftCards,
+    filters,
+    statuses,
+}: Props) {
     const [search, setSearch] = useState(filters.search || '');
 
     const debouncedSearch = useDebounceCallback((value: string) => {
@@ -91,7 +95,7 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                 status: filters.status || undefined,
                 usage: filters.usage || undefined,
             },
-            { preserveState: true, preserveScroll: true, replace: true }
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     }, 300);
 
@@ -108,7 +112,7 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                 status: value === 'all' ? undefined : value,
                 usage: filters.usage || undefined,
             },
-            { preserveState: true, preserveScroll: true, replace: true }
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     };
 
@@ -118,16 +122,23 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
 
             <div className="space-y-6">
                 {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold">Issued Gift Cards</h1>
+                <div className="flex items-center gap-4">
+                    <Button variant="outline" size="icon" asChild>
+                        <Link href="/dashboard">
+                            <ArrowLeft />
+                        </Link>
+                    </Button>
+                    <div className="flex-1">
+                        <h1 className="text-2xl font-bold">
+                            Issued Gift Cards
+                        </h1>
                         <p className="text-muted-foreground">
                             View and manage all issued gift cards
                         </p>
                     </div>
                     <Link href="/management/gift-cards/products">
                         <Button variant="outline">
-                            <CreditCard className="h-4 w-4 mr-2" />
+                            <CreditCard className="mr-2 h-4 w-4" />
                             Manage Products
                         </Button>
                     </Link>
@@ -136,14 +147,16 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                 {/* Filters */}
                 <Card>
                     <CardContent className="pt-6">
-                        <div className="flex flex-col md:flex-row gap-4">
+                        <div className="flex flex-col gap-4 md:flex-row">
                             <div className="relative flex-1">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     type="search"
                                     placeholder="Search by code, email..."
                                     value={search}
-                                    onChange={(e) => handleSearchChange(e.target.value)}
+                                    onChange={(e) =>
+                                        handleSearchChange(e.target.value)
+                                    }
                                     className="pl-10"
                                 />
                             </div>
@@ -155,12 +168,16 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                                     <SelectValue placeholder="Status" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">All Status</SelectItem>
-                                    {Object.entries(statuses).map(([key, label]) => (
-                                        <SelectItem key={key} value={key}>
-                                            {label}
-                                        </SelectItem>
-                                    ))}
+                                    <SelectItem value="all">
+                                        All Status
+                                    </SelectItem>
+                                    {Object.entries(statuses).map(
+                                        ([key, label]) => (
+                                            <SelectItem key={key} value={key}>
+                                                {label}
+                                            </SelectItem>
+                                        ),
+                                    )}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -180,7 +197,9 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                                     <TableHead>Purchaser</TableHead>
                                     <TableHead>Recipient</TableHead>
                                     <TableHead>Created</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -189,54 +208,120 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                                         <TableRow key={giftCard.id}>
                                             <TableCell>
                                                 <div className="flex items-center gap-2">
-                                                    <div className="w-8 h-8 bg-gradient-to-br from-[#6D182F] to-[#A42062] rounded flex items-center justify-center">
+                                                    <div className="flex h-8 w-8 items-center justify-center rounded bg-gradient-to-br from-[#6D182F] to-[#A42062]">
                                                         <Gift className="h-4 w-4 text-white" />
                                                     </div>
-                                                    <span className="font-mono text-sm">{giftCard.code}</span>
+                                                    <span className="font-mono text-sm">
+                                                        {giftCard.code}
+                                                    </span>
                                                 </div>
                                             </TableCell>
                                             <TableCell className="font-medium">
-                                                {giftCard.formatted_original_amount}
+                                                {
+                                                    giftCard.formatted_original_amount
+                                                }
                                             </TableCell>
-                                            <TableCell className={giftCard.balance > 0 ? 'text-green-600 font-medium' : 'text-muted-foreground'}>
+                                            <TableCell
+                                                className={
+                                                    giftCard.balance > 0
+                                                        ? 'font-medium text-green-600'
+                                                        : 'text-muted-foreground'
+                                                }
+                                            >
                                                 {giftCard.formatted_balance}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge variant={statusColors[giftCard.status] as 'default' | 'secondary' | 'destructive' | 'outline'}>
-                                                    {statuses[giftCard.status] || giftCard.status}
+                                                <Badge
+                                                    variant={
+                                                        statusColors[
+                                                            giftCard.status
+                                                        ] as
+                                                            | 'default'
+                                                            | 'secondary'
+                                                            | 'destructive'
+                                                            | 'outline'
+                                                    }
+                                                >
+                                                    {statuses[
+                                                        giftCard.status
+                                                    ] || giftCard.status}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell>
                                                 {giftCard.purchaser ? (
                                                     <div>
-                                                        <div className="text-sm font-medium">{giftCard.purchaser.name}</div>
-                                                        <div className="text-xs text-muted-foreground">{giftCard.purchaser.email}</div>
+                                                        <div className="text-sm font-medium">
+                                                            {
+                                                                giftCard
+                                                                    .purchaser
+                                                                    .name
+                                                            }
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {
+                                                                giftCard
+                                                                    .purchaser
+                                                                    .email
+                                                            }
+                                                        </div>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-muted-foreground">-</span>
+                                                    <span className="text-muted-foreground">
+                                                        -
+                                                    </span>
                                                 )}
                                             </TableCell>
                                             <TableCell>
                                                 {giftCard.recipient ? (
                                                     <div>
-                                                        <div className="text-sm font-medium">{giftCard.recipient.name}</div>
-                                                        <div className="text-xs text-muted-foreground">{giftCard.recipient.email}</div>
+                                                        <div className="text-sm font-medium">
+                                                            {
+                                                                giftCard
+                                                                    .recipient
+                                                                    .name
+                                                            }
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {
+                                                                giftCard
+                                                                    .recipient
+                                                                    .email
+                                                            }
+                                                        </div>
                                                     </div>
                                                 ) : giftCard.recipient_email ? (
                                                     <div>
-                                                        <div className="text-xs text-muted-foreground">{giftCard.recipient_email}</div>
-                                                        <Badge variant="outline" className="text-xs mt-1">Unclaimed</Badge>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {
+                                                                giftCard.recipient_email
+                                                            }
+                                                        </div>
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="mt-1 text-xs"
+                                                        >
+                                                            Unclaimed
+                                                        </Badge>
                                                     </div>
                                                 ) : (
-                                                    <span className="text-muted-foreground">Self</span>
+                                                    <span className="text-muted-foreground">
+                                                        Self
+                                                    </span>
                                                 )}
                                             </TableCell>
                                             <TableCell className="text-sm text-muted-foreground">
-                                                {new Date(giftCard.created_at).toLocaleDateString()}
+                                                {new Date(
+                                                    giftCard.created_at,
+                                                ).toLocaleDateString()}
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Link href={`/management/gift-cards/${giftCard.id}`}>
-                                                    <Button variant="ghost" size="icon">
+                                                <Link
+                                                    href={`/management/gift-cards/${giftCard.id}`}
+                                                >
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                    >
                                                         <Eye className="h-4 w-4" />
                                                     </Button>
                                                 </Link>
@@ -245,9 +330,14 @@ export default function GiftCardsIndex({ giftCards, filters, statuses }: Props) 
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={8} className="text-center py-8">
-                                            <Gift className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-                                            <p className="text-muted-foreground">No gift cards found</p>
+                                        <TableCell
+                                            colSpan={8}
+                                            className="py-8 text-center"
+                                        >
+                                            <Gift className="mx-auto mb-2 h-12 w-12 text-muted-foreground" />
+                                            <p className="text-muted-foreground">
+                                                No gift cards found
+                                            </p>
                                         </TableCell>
                                     </TableRow>
                                 )}

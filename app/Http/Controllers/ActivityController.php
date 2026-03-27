@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\PaginationHelper;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,7 +36,7 @@ class ActivityController extends Controller
                 $query->whereDate('created_at', '<=', $request->get('date_to'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         // Transform the data to include readable subject type

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
+use App\Helpers\PaginationHelper;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
 use App\Models\ModerationSetting;
@@ -61,7 +63,7 @@ class ProductController extends Controller
                 };
             })
             ->latest()
-            ->paginate($request->get('per_page', 25))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 25))
             ->withQueryString();
 
         // Transform products with computed attributes
@@ -250,8 +252,8 @@ class ProductController extends Controller
         $product->load(['categories:id,name', 'region:id,name', 'attributes', 'media']);
         $product->featured_image_url = $product->featured_image_url;
         $product->image_urls = $product->image_urls;
-        $product->price_in_taka = $product->price_in_taka;
-        $product->discount_value_in_taka = $product->discount_value_in_taka;
+        $product->price_in_kshs = $product->price_in_kshs;
+        $product->discount_value_in_kshs = $product->discount_value_in_kshs;
         $product->formatted_discounted_price = $product->formatted_discounted_price;
         $product->discount_percentage = $product->discount_percentage;
         $product->category_ids = $product->categories->pluck('id')->toArray();

@@ -3,6 +3,8 @@
 namespace App\Http\Responses;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,7 +35,7 @@ class LoginResponse implements LoginResponseContract
         
         // If user has no roles, assign USER role by default (for existing users)
         if ($user->roles->isEmpty()) {
-            \Log::warning('User has no roles, assigning USER role', [
+            Log::warning('User has no roles, assigning USER role', [
                 'user_id' => $user->id,
                 'user_email' => $user->email,
             ]);
@@ -42,7 +44,7 @@ class LoginResponse implements LoginResponseContract
                 $user->assignRole('USER');
                 $user->load('roles'); // Reload roles after assignment
             } catch (\Exception $e) {
-                \Log::error('Failed to assign USER role', [
+                Log::error('Failed to assign USER role', [
                     'user_id' => $user->id,
                     'error' => $e->getMessage(),
                 ]);
@@ -66,11 +68,11 @@ class LoginResponse implements LoginResponseContract
             
             if (!$hasUserRole) {
                 // Logout the user and show error
-                auth()->logout();
+                Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
                 
-                \Log::warning('User login rejected - no USER role', [
+                Log::warning('User login rejected - no USER role', [
                     'user_id' => $user->id,
                     'user_email' => $user->email,
                     'roles' => $user->roles->pluck('name')->toArray(),
@@ -82,14 +84,15 @@ class LoginResponse implements LoginResponseContract
             }
             
             // User has USER role, redirect to user dashboard
-            return redirect('/user/dashboard');
+            // Use Inertia::location() to force full page reload and refresh CSRF token
+            return \Inertia\Inertia::location('/user/dashboard');
         }
 
         // This is a management login
         // Only allow management roles
         if (!$user->hasAnyRole(['SUPER', 'ADMIN', 'MANAGER', 'VENDOR', 'SUPPORT', 'STAFF'])) {
             // Logout the user and show error
-            auth()->logout();
+            Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             
@@ -99,7 +102,8 @@ class LoginResponse implements LoginResponseContract
         }
 
         // User has management role, redirect to management dashboard
-        return redirect('/management/dashboard');
+        // Use Inertia::location() to force full page reload and refresh CSRF token
+        return \Inertia\Inertia::location('/management/dashboard');
     }
 }
 

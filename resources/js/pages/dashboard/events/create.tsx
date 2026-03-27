@@ -1,6 +1,17 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { FieldError, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import {
+    FieldError,
+    FieldGroup,
+    FieldLabel,
+    FieldSet,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import {
@@ -25,7 +36,9 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function CreateEvent() {
-    const [featuredImagePreview, setFeaturedImagePreview] = useState<string | null>(null);
+    const [featuredImagePreview, setFeaturedImagePreview] = useState<
+        string | null
+    >(null);
 
     const form = useForm({
         title: '',
@@ -105,7 +118,7 @@ export default function CreateEvent() {
                     <h1 className="text-2xl font-semibold">Create Event</h1>
                     <Button variant="outline" asChild>
                         <Link href="/management/events">
-                            <ArrowLeft className="h-4 w-4 mr-2" />
+                            <ArrowLeft className="mr-2 h-4 w-4" />
                             Go Back
                         </Link>
                     </Button>
@@ -123,59 +136,96 @@ export default function CreateEvent() {
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="title">Title *</FieldLabel>
+                                            <FieldLabel htmlFor="title">
+                                                Title *
+                                            </FieldLabel>
                                             <Input
                                                 id="title"
                                                 value={form.data.title}
-                                                onChange={(e) => handleTitleChange(e.target.value)}
+                                                onChange={(e) =>
+                                                    handleTitleChange(
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="Wine & Cheese Pairing Evening"
                                                 required
                                             />
-                                            <FieldError>{form.errors.title}</FieldError>
+                                            <FieldError>
+                                                {form.errors.title}
+                                            </FieldError>
                                         </FieldGroup>
 
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="slug">Slug</FieldLabel>
+                                            <FieldLabel htmlFor="slug">
+                                                Slug
+                                            </FieldLabel>
                                             <Input
                                                 id="slug"
                                                 value={form.data.slug}
-                                                onChange={(e) => form.setData('slug', e.target.value)}
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'slug',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="wine-cheese-pairing-evening"
                                             />
-                                            <FieldError>{form.errors.slug}</FieldError>
+                                            <FieldError>
+                                                {form.errors.slug}
+                                            </FieldError>
                                             <p className="text-xs text-muted-foreground">
-                                                Leave empty to auto-generate from title
+                                                Leave empty to auto-generate
+                                                from title
                                             </p>
                                         </FieldGroup>
                                     </div>
 
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="short_description">Short Description</FieldLabel>
+                                        <FieldLabel htmlFor="short_description">
+                                            Short Description
+                                        </FieldLabel>
                                         <Textarea
                                             id="short_description"
                                             value={form.data.short_description}
-                                            onChange={(e) => form.setData('short_description', e.target.value)}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'short_description',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="A brief description shown in event listings"
                                             rows={2}
                                             maxLength={500}
                                         />
-                                        <FieldError>{form.errors.short_description}</FieldError>
-                                        <p className="text-xs text-muted-foreground text-right">
-                                            {form.data.short_description.length}/500
+                                        <FieldError>
+                                            {form.errors.short_description}
+                                        </FieldError>
+                                        <p className="text-right text-xs text-muted-foreground">
+                                            {form.data.short_description.length}
+                                            /500
                                         </p>
                                     </FieldGroup>
 
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="description">Full Description *</FieldLabel>
+                                        <FieldLabel htmlFor="description">
+                                            Full Description
+                                        </FieldLabel>
                                         <RichTextEditor
                                             value={form.data.description}
-                                            onChange={(value) => form.setData('description', value)}
+                                            onChange={(value) =>
+                                                form.setData(
+                                                    'description',
+                                                    value,
+                                                )
+                                            }
                                             placeholder="Describe your event in detail..."
                                             editorClassName="min-h-[200px]"
                                         />
-                                        <FieldError>{form.errors.description}</FieldError>
+                                        <FieldError>
+                                            {form.errors.description}
+                                        </FieldError>
                                     </FieldGroup>
                                 </CardContent>
                             </Card>
@@ -185,69 +235,115 @@ export default function CreateEvent() {
                                 <CardHeader>
                                     <CardTitle>Event Details</CardTitle>
                                     <CardDescription>
-                                        Set the date, time, and location for your event
+                                        Set the date, time, and location for
+                                        your event
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="event_date">Event Date *</FieldLabel>
+                                            <FieldLabel htmlFor="event_date">
+                                                Event Date *
+                                            </FieldLabel>
                                             <Input
                                                 id="event_date"
                                                 type="date"
                                                 value={form.data.event_date}
-                                                onChange={(e) => form.setData('event_date', e.target.value)}
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'event_date',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                             />
-                                            <FieldError>{form.errors.event_date}</FieldError>
+                                            <FieldError>
+                                                {form.errors.event_date}
+                                            </FieldError>
                                         </FieldGroup>
 
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="start_time">Start Time *</FieldLabel>
+                                            <FieldLabel htmlFor="start_time">
+                                                Start Time *
+                                            </FieldLabel>
                                             <Input
                                                 id="start_time"
                                                 type="time"
                                                 value={form.data.start_time}
-                                                onChange={(e) => form.setData('start_time', e.target.value)}
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'start_time',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                             />
-                                            <FieldError>{form.errors.start_time}</FieldError>
+                                            <FieldError>
+                                                {form.errors.start_time}
+                                            </FieldError>
                                         </FieldGroup>
 
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="end_time">End Time *</FieldLabel>
+                                            <FieldLabel htmlFor="end_time">
+                                                End Time *
+                                            </FieldLabel>
                                             <Input
                                                 id="end_time"
                                                 type="time"
                                                 value={form.data.end_time}
-                                                onChange={(e) => form.setData('end_time', e.target.value)}
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'end_time',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 required
                                             />
-                                            <FieldError>{form.errors.end_time}</FieldError>
+                                            <FieldError>
+                                                {form.errors.end_time}
+                                            </FieldError>
                                         </FieldGroup>
                                     </div>
 
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="location">Location *</FieldLabel>
+                                        <FieldLabel htmlFor="location">
+                                            Location *
+                                        </FieldLabel>
                                         <Input
                                             id="location"
                                             value={form.data.location}
-                                            onChange={(e) => form.setData('location', e.target.value)}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'location',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="Nairobi"
                                             required
                                         />
-                                        <FieldError>{form.errors.location}</FieldError>
+                                        <FieldError>
+                                            {form.errors.location}
+                                        </FieldError>
                                     </FieldGroup>
 
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="venue">Venue</FieldLabel>
+                                        <FieldLabel htmlFor="venue">
+                                            Venue
+                                        </FieldLabel>
                                         <Input
                                             id="venue"
                                             value={form.data.venue}
-                                            onChange={(e) => form.setData('venue', e.target.value)}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'venue',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="Vino Luxe Lounge, Westlands"
                                         />
-                                        <FieldError>{form.errors.venue}</FieldError>
+                                        <FieldError>
+                                            {form.errors.venue}
+                                        </FieldError>
                                     </FieldGroup>
                                 </CardContent>
                             </Card>
@@ -262,124 +358,245 @@ export default function CreateEvent() {
                                 </CardHeader>
                                 <CardContent className="space-y-6">
                                     {/* Regular Pricing */}
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="price_per_ticket">Regular Price (KShs) *</FieldLabel>
+                                            <FieldLabel htmlFor="price_per_ticket">
+                                                Regular Price (KShs) *
+                                            </FieldLabel>
                                             <Input
                                                 id="price_per_ticket"
                                                 type="number"
-                                                value={form.data.price_per_ticket}
-                                                onChange={(e) => form.setData('price_per_ticket', e.target.value)}
+                                                value={
+                                                    form.data.price_per_ticket
+                                                }
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'price_per_ticket',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="4500"
                                                 min="0"
                                                 step="100"
                                                 required
                                             />
-                                            <FieldError>{form.errors.price_per_ticket}</FieldError>
+                                            <FieldError>
+                                                {form.errors.price_per_ticket}
+                                            </FieldError>
                                         </FieldGroup>
 
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="max_capacity">Max Capacity</FieldLabel>
+                                            <FieldLabel htmlFor="max_capacity">
+                                                Max Capacity
+                                            </FieldLabel>
                                             <Input
                                                 id="max_capacity"
                                                 type="number"
                                                 value={form.data.max_capacity}
                                                 onChange={(e) => {
-                                                    form.setData('max_capacity', e.target.value);
-                                                    if (!form.data.available_tickets) {
-                                                        form.setData('available_tickets', e.target.value);
+                                                    form.setData(
+                                                        'max_capacity',
+                                                        e.target.value,
+                                                    );
+                                                    if (
+                                                        !form.data
+                                                            .available_tickets
+                                                    ) {
+                                                        form.setData(
+                                                            'available_tickets',
+                                                            e.target.value,
+                                                        );
                                                     }
                                                 }}
                                                 placeholder="30"
                                                 min="1"
                                             />
-                                            <FieldError>{form.errors.max_capacity}</FieldError>
+                                            <FieldError>
+                                                {form.errors.max_capacity}
+                                            </FieldError>
                                         </FieldGroup>
 
                                         <FieldGroup>
-                                            <FieldLabel htmlFor="available_tickets">Available Tickets</FieldLabel>
+                                            <FieldLabel htmlFor="available_tickets">
+                                                Available Tickets
+                                            </FieldLabel>
                                             <Input
                                                 id="available_tickets"
                                                 type="number"
-                                                value={form.data.available_tickets}
-                                                onChange={(e) => form.setData('available_tickets', e.target.value)}
+                                                value={
+                                                    form.data.available_tickets
+                                                }
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'available_tickets',
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 placeholder="30"
                                                 min="0"
                                             />
-                                            <FieldError>{form.errors.available_tickets}</FieldError>
-                                            <p className="text-xs text-muted-foreground">Auto-fills from capacity</p>
+                                            <FieldError>
+                                                {form.errors.available_tickets}
+                                            </FieldError>
+                                            <p className="text-xs text-muted-foreground">
+                                                Auto-fills from capacity
+                                            </p>
                                         </FieldGroup>
                                     </div>
 
                                     {/* Early Bird Pricing */}
-                                    <div className="border rounded-lg p-4 bg-muted/30">
-                                        <h4 className="text-sm font-medium mb-4">Early Bird Pricing (Optional)</h4>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    <div className="rounded-lg border bg-muted/30 p-4">
+                                        <h4 className="mb-4 text-sm font-medium">
+                                            Early Bird Pricing (Optional)
+                                        </h4>
+                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                                             <FieldGroup>
-                                                <FieldLabel htmlFor="early_bird_type">Type</FieldLabel>
+                                                <FieldLabel htmlFor="early_bird_type">
+                                                    Type
+                                                </FieldLabel>
                                                 <Select
-                                                    value={form.data.early_bird_type}
-                                                    onValueChange={(value) => form.setData('early_bird_type', value)}
+                                                    value={
+                                                        form.data
+                                                            .early_bird_type
+                                                    }
+                                                    onValueChange={(value) =>
+                                                        form.setData(
+                                                            'early_bird_type',
+                                                            value,
+                                                        )
+                                                    }
                                                 >
                                                     <SelectTrigger id="early_bird_type">
                                                         <SelectValue placeholder="None" />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        <SelectItem value="none">None</SelectItem>
-                                                        <SelectItem value="date">Date-based</SelectItem>
-                                                        <SelectItem value="quota">Ticket quota</SelectItem>
+                                                        <SelectItem value="none">
+                                                            None
+                                                        </SelectItem>
+                                                        <SelectItem value="date">
+                                                            Date-based
+                                                        </SelectItem>
+                                                        <SelectItem value="quota">
+                                                            Ticket quota
+                                                        </SelectItem>
                                                     </SelectContent>
                                                 </Select>
-                                                <FieldError>{form.errors['early_bird_type' as keyof typeof form.errors]}</FieldError>
+                                                <FieldError>
+                                                    {
+                                                        form.errors[
+                                                            'early_bird_type' as keyof typeof form.errors
+                                                        ]
+                                                    }
+                                                </FieldError>
                                             </FieldGroup>
 
                                             <FieldGroup>
-                                                <FieldLabel htmlFor="early_bird_price">Early Bird Price (KShs)</FieldLabel>
+                                                <FieldLabel htmlFor="early_bird_price">
+                                                    Early Bird Price (KShs)
+                                                </FieldLabel>
                                                 <Input
                                                     id="early_bird_price"
                                                     type="number"
-                                                    value={form.data.early_bird_price}
-                                                    onChange={(e) => form.setData('early_bird_price', e.target.value)}
+                                                    value={
+                                                        form.data
+                                                            .early_bird_price
+                                                    }
+                                                    onChange={(e) =>
+                                                        form.setData(
+                                                            'early_bird_price',
+                                                            e.target.value,
+                                                        )
+                                                    }
                                                     placeholder="3500"
                                                     min="0"
                                                     step="100"
-                                                    disabled={form.data.early_bird_type === 'none'}
+                                                    disabled={
+                                                        form.data
+                                                            .early_bird_type ===
+                                                        'none'
+                                                    }
                                                 />
-                                                <FieldError>{form.errors['early_bird_price' as keyof typeof form.errors]}</FieldError>
+                                                <FieldError>
+                                                    {
+                                                        form.errors[
+                                                            'early_bird_price' as keyof typeof form.errors
+                                                        ]
+                                                    }
+                                                </FieldError>
                                             </FieldGroup>
 
-                                            {form.data.early_bird_type === 'date' && (
+                                            {form.data.early_bird_type ===
+                                                'date' && (
                                                 <FieldGroup>
-                                                    <FieldLabel htmlFor="early_bird_ends_at">Ends On</FieldLabel>
+                                                    <FieldLabel htmlFor="early_bird_ends_at">
+                                                        Ends On
+                                                    </FieldLabel>
                                                     <Input
                                                         id="early_bird_ends_at"
                                                         type="date"
-                                                        value={form.data.early_bird_ends_at}
-                                                        onChange={(e) => form.setData('early_bird_ends_at', e.target.value)}
+                                                        value={
+                                                            form.data
+                                                                .early_bird_ends_at
+                                                        }
+                                                        onChange={(e) =>
+                                                            form.setData(
+                                                                'early_bird_ends_at',
+                                                                e.target.value,
+                                                            )
+                                                        }
                                                     />
-                                                    <FieldError>{form.errors['early_bird_ends_at' as keyof typeof form.errors]}</FieldError>
+                                                    <FieldError>
+                                                        {
+                                                            form.errors[
+                                                                'early_bird_ends_at' as keyof typeof form.errors
+                                                            ]
+                                                        }
+                                                    </FieldError>
                                                 </FieldGroup>
                                             )}
 
-                                            {form.data.early_bird_type === 'quota' && (
+                                            {form.data.early_bird_type ===
+                                                'quota' && (
                                                 <FieldGroup>
-                                                    <FieldLabel htmlFor="early_bird_ticket_limit">Ticket Limit</FieldLabel>
+                                                    <FieldLabel htmlFor="early_bird_ticket_limit">
+                                                        Ticket Limit
+                                                    </FieldLabel>
                                                     <Input
                                                         id="early_bird_ticket_limit"
                                                         type="number"
-                                                        value={form.data.early_bird_ticket_limit}
-                                                        onChange={(e) => form.setData('early_bird_ticket_limit', e.target.value)}
+                                                        value={
+                                                            form.data
+                                                                .early_bird_ticket_limit
+                                                        }
+                                                        onChange={(e) =>
+                                                            form.setData(
+                                                                'early_bird_ticket_limit',
+                                                                e.target.value,
+                                                            )
+                                                        }
                                                         placeholder="10"
                                                         min="1"
                                                     />
-                                                    <FieldError>{form.errors['early_bird_ticket_limit' as keyof typeof form.errors]}</FieldError>
+                                                    <FieldError>
+                                                        {
+                                                            form.errors[
+                                                                'early_bird_ticket_limit' as keyof typeof form.errors
+                                                            ]
+                                                        }
+                                                    </FieldError>
                                                 </FieldGroup>
                                             )}
                                         </div>
-                                        <p className="text-xs text-muted-foreground mt-3">
-                                            {form.data.early_bird_type === 'date' && 'Early bird price applies until the specified date.'}
-                                            {form.data.early_bird_type === 'quota' && 'Early bird price applies to the first N tickets sold.'}
-                                            {form.data.early_bird_type === 'none' && 'Enable early bird pricing to offer discounted tickets.'}
+                                        <p className="mt-3 text-xs text-muted-foreground">
+                                            {form.data.early_bird_type ===
+                                                'date' &&
+                                                'Early bird price applies until the specified date.'}
+                                            {form.data.early_bird_type ===
+                                                'quota' &&
+                                                'Early bird price applies to the first N tickets sold.'}
+                                            {form.data.early_bird_type ===
+                                                'none' &&
+                                                'Enable early bird pricing to offer discounted tickets.'}
                                         </p>
                                     </div>
                                 </CardContent>
@@ -400,7 +617,7 @@ export default function CreateEvent() {
                                                 <img
                                                     src={featuredImagePreview}
                                                     alt="Featured image preview"
-                                                    className="w-full h-64 object-cover rounded-lg"
+                                                    className="h-64 w-full rounded-lg object-cover"
                                                 />
                                                 <Button
                                                     type="button"
@@ -413,26 +630,34 @@ export default function CreateEvent() {
                                                 </Button>
                                             </div>
                                         ) : (
-                                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                                                <Upload className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                                                <label htmlFor="featured_image" className="cursor-pointer">
+                                            <div className="rounded-lg border-2 border-dashed border-gray-300 p-8 text-center">
+                                                <Upload className="mx-auto mb-4 h-12 w-12 text-gray-400" />
+                                                <label
+                                                    htmlFor="featured_image"
+                                                    className="cursor-pointer"
+                                                >
                                                     <span className="text-sm font-medium text-[#6D182F] hover:text-[#5a1426]">
-                                                        Click to upload featured image
+                                                        Click to upload featured
+                                                        image
                                                     </span>
                                                     <input
                                                         id="featured_image"
                                                         type="file"
                                                         accept="image/jpeg,image/png,image/webp"
-                                                        onChange={handleImageChange}
+                                                        onChange={
+                                                            handleImageChange
+                                                        }
                                                         className="hidden"
                                                     />
                                                 </label>
-                                                <p className="text-xs text-gray-500 mt-2">
+                                                <p className="mt-2 text-xs text-gray-500">
                                                     PNG, JPG, WEBP up to 5MB
                                                 </p>
                                             </div>
                                         )}
-                                        <FieldError>{form.errors.featured_image}</FieldError>
+                                        <FieldError>
+                                            {form.errors.featured_image}
+                                        </FieldError>
                                     </FieldGroup>
                                 </CardContent>
                             </Card>
@@ -447,22 +672,36 @@ export default function CreateEvent() {
                                 </CardHeader>
                                 <CardContent className="space-y-6">
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="status">Status *</FieldLabel>
+                                        <FieldLabel htmlFor="status">
+                                            Status *
+                                        </FieldLabel>
                                         <Select
                                             value={form.data.status}
-                                            onValueChange={(value) => form.setData('status', value)}
+                                            onValueChange={(value) =>
+                                                form.setData('status', value)
+                                            }
                                         >
                                             <SelectTrigger id="status">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="draft">Draft</SelectItem>
-                                                <SelectItem value="published">Published</SelectItem>
-                                                <SelectItem value="cancelled">Cancelled</SelectItem>
-                                                <SelectItem value="completed">Completed</SelectItem>
+                                                <SelectItem value="draft">
+                                                    Draft
+                                                </SelectItem>
+                                                <SelectItem value="published">
+                                                    Published
+                                                </SelectItem>
+                                                <SelectItem value="cancelled">
+                                                    Cancelled
+                                                </SelectItem>
+                                                <SelectItem value="completed">
+                                                    Completed
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
-                                        <FieldError>{form.errors.status}</FieldError>
+                                        <FieldError>
+                                            {form.errors.status}
+                                        </FieldError>
                                     </FieldGroup>
 
                                     <FieldGroup>
@@ -471,10 +710,18 @@ export default function CreateEvent() {
                                                 type="checkbox"
                                                 id="is_featured"
                                                 checked={form.data.is_featured}
-                                                onChange={(e) => form.setData('is_featured', e.target.checked)}
+                                                onChange={(e) =>
+                                                    form.setData(
+                                                        'is_featured',
+                                                        e.target.checked,
+                                                    )
+                                                }
                                                 className="h-4 w-4 rounded border-gray-300 text-[#6D182F] focus:ring-[#6D182F]"
                                             />
-                                            <FieldLabel htmlFor="is_featured" className="cursor-pointer">
+                                            <FieldLabel
+                                                htmlFor="is_featured"
+                                                className="cursor-pointer"
+                                            >
                                                 Mark as featured event
                                             </FieldLabel>
                                         </div>
@@ -492,30 +739,49 @@ export default function CreateEvent() {
                                 </CardHeader>
                                 <CardContent className="space-y-6">
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="meta_title">Meta Title</FieldLabel>
+                                        <FieldLabel htmlFor="meta_title">
+                                            Meta Title
+                                        </FieldLabel>
                                         <Input
                                             id="meta_title"
                                             value={form.data.meta_title}
-                                            onChange={(e) => form.setData('meta_title', e.target.value)}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'meta_title',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="SEO title (leave empty to use event title)"
                                             maxLength={255}
                                         />
-                                        <FieldError>{form.errors.meta_title}</FieldError>
+                                        <FieldError>
+                                            {form.errors.meta_title}
+                                        </FieldError>
                                     </FieldGroup>
 
                                     <FieldGroup>
-                                        <FieldLabel htmlFor="meta_description">Meta Description</FieldLabel>
+                                        <FieldLabel htmlFor="meta_description">
+                                            Meta Description
+                                        </FieldLabel>
                                         <Textarea
                                             id="meta_description"
                                             value={form.data.meta_description}
-                                            onChange={(e) => form.setData('meta_description', e.target.value)}
+                                            onChange={(e) =>
+                                                form.setData(
+                                                    'meta_description',
+                                                    e.target.value,
+                                                )
+                                            }
                                             placeholder="SEO description"
                                             rows={3}
                                             maxLength={500}
                                         />
-                                        <FieldError>{form.errors.meta_description}</FieldError>
+                                        <FieldError>
+                                            {form.errors.meta_description}
+                                        </FieldError>
                                         <p className="text-sm text-muted-foreground">
-                                            {form.data.meta_description.length}/500 characters
+                                            {form.data.meta_description.length}
+                                            /500 characters
                                         </p>
                                     </FieldGroup>
                                 </CardContent>
@@ -529,14 +795,18 @@ export default function CreateEvent() {
                                     asChild
                                     disabled={form.processing}
                                 >
-                                    <Link href="/management/events">Cancel</Link>
+                                    <Link href="/management/events">
+                                        Cancel
+                                    </Link>
                                 </Button>
                                 <Button
                                     type="submit"
                                     disabled={form.processing}
                                     className="bg-[#6D182F] hover:bg-[#5a1426]"
                                 >
-                                    {form.processing ? 'Creating...' : 'Create Event'}
+                                    {form.processing
+                                        ? 'Creating...'
+                                        : 'Create Event'}
                                 </Button>
                             </div>
                         </div>
@@ -546,4 +816,3 @@ export default function CreateEvent() {
         </AppLayout>
     );
 }
-

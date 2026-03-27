@@ -59,9 +59,9 @@ class Product extends Model implements HasMedia
     // ==================== PRICE ACCESSORS/MUTATORS ====================
 
     /**
-     * Get price in taka (from paisa)
+     * Get price in KShs (from cents)
      */
-    public function getPriceInTakaAttribute(): float
+    public function getPriceInKshsAttribute(): float
     {
         return $this->price / 100;
     }
@@ -84,9 +84,9 @@ class Product extends Model implements HasMedia
     }
 
     /**
-     * Get discounted price in taka
+     * Get discounted price in KShs
      */
-    public function getDiscountedPriceInTakaAttribute(): float
+    public function getDiscountedPriceInKshsAttribute(): float
     {
         return $this->discounted_price / 100;
     }
@@ -100,9 +100,9 @@ class Product extends Model implements HasMedia
     }
 
     /**
-     * Get discount amount in taka
+     * Get discount amount in KShs
      */
-    public function getDiscountAmountInTakaAttribute(): float
+    public function getDiscountAmountInKshsAttribute(): float
     {
         return $this->discount_amount / 100;
     }
@@ -120,7 +120,7 @@ class Product extends Model implements HasMedia
      */
     public function getFormattedPriceAttribute(): string
     {
-        return 'KShs ' . number_format($this->price_in_taka, 2);
+        return 'KShs ' . number_format($this->price_in_kshs, 2);
     }
 
     /**
@@ -128,7 +128,7 @@ class Product extends Model implements HasMedia
      */
     public function getFormattedDiscountedPriceAttribute(): string
     {
-        return 'KShs ' . number_format($this->discounted_price_in_taka, 2);
+        return 'KShs ' . number_format($this->discounted_price_in_kshs, 2);
     }
 
     /**
@@ -139,7 +139,7 @@ class Product extends Model implements HasMedia
         if (!$this->hasDiscount()) {
             return null;
         }
-        return 'KShs ' . number_format($this->discount_amount_in_taka, 2);
+        return 'KShs ' . number_format($this->discount_amount_in_kshs, 2);
     }
 
     /**
@@ -494,9 +494,9 @@ class Product extends Model implements HasMedia
     }
 
     /**
-     * Get discount value in taka (for flat discounts)
+     * Get discount value in KShs (for flat discounts)
      */
-    public function getDiscountValueInTakaAttribute(): ?float
+    public function getDiscountValueInKshsAttribute(): ?float
     {
         if ($this->discount_type !== 'flat' || !$this->discount_value) {
             return null;

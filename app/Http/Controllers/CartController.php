@@ -291,7 +291,7 @@ class CartController extends Controller
 
         $requestedQty = (int)$validated['quantity'];
 
-        // Determine early bird allocation
+        // Determine early bird allocation with atomic locking to prevent overselling
         $earlyBirdQty = 0;
         $regularQty = $requestedQty;
 
@@ -301,10 +301,16 @@ class CartController extends Controller
                 $earlyBirdQty = $requestedQty;
                 $regularQty = 0;
             } elseif ($event->early_bird_type === 'quota') {
-                // First N tickets (across carts) are early bird: we approximate using bookings_count.
-                // NOTE: bookings_count increments only on booking checkout, not cart. This is acceptable for a simple version.
+                // Lock event row to prevent concurrent modifications
+                $event = Event::where('id', $event->id)->lockForUpdate()->first();
+                
+                // Calculate total early bird tickets already in carts (not just completed bookings)
+                $earlyBirdInCarts = \App\Models\CartItem::where('event_id', $event->id)
+                    ->where('pricing_tier', 'early_bird')
+                    ->sum('quantity');
+                
                 $limit = (int)($event->early_bird_ticket_limit ?? 0);
-                $remainingEarlyBird = max(0, $limit - (int)($event->bookings_count ?? 0));
+                $remainingEarlyBird = max(0, $limit - $earlyBirdInCarts);
                 $earlyBirdQty = min($requestedQty, $remainingEarlyBird);
                 $regularQty = $requestedQty - $earlyBirdQty;
             }
@@ -390,12 +396,12 @@ class CartController extends Controller
                 'message' => 'Cart updated.',
                 'item' => [
                     'quantity' => $cartItem->quantity,
-                    'total_in_taka' => $cartItem->total_in_taka,
+                    'total_in_kshs' => $cartItem->total_in_kshs,
                     'formatted_total' => $cartItem->formatted_total,
                 ],
                 'cart' => [
                     'total_items' => $cart->fresh()->total_items,
-                    'subtotal_in_taka' => $cart->fresh()->subtotal_in_taka,
+                    'subtotal_in_kshs' => $cart->fresh()->subtotal_in_kshs,
                     'formatted_subtotal' => $cart->fresh()->formatted_subtotal,
                 ],
             ]);

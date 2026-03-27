@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Helpers\PaginationHelper;
 use App\Enums\Role as RoleEnum;
 use App\Http\Requests\Order\CheckoutRequest;
 use App\Http\Requests\Order\UpdateOrderStatusRequest;
@@ -58,7 +59,7 @@ class OrderController extends Controller
                 $query->where('status', $request->get('status'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         // Transform with computed attributes
@@ -113,7 +114,7 @@ class OrderController extends Controller
                 $query->where('payment_status', $request->get('payment'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 25))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 25))
             ->withQueryString();
 
         // Transform with computed attributes
@@ -128,16 +129,25 @@ class OrderController extends Controller
             return $order;
         });
 
-        // Get counts for tabs
+        // Get counts for tabs using single query to avoid N+1
         $isAdmin = $user->hasRole(['ADMIN', 'SUPER']);
+        $baseQuery = $isAdmin ? Order::query() : Order::where('seller_id', $user->id);
+        
+        // Single query with groupBy to get all status counts at once
+        $statusCounts = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status')
+            ->toArray();
+        
         $counts = [
-            'all' => $isAdmin ? Order::count() : Order::where('seller_id', $user->id)->count(),
-            'pending' => $isAdmin ? Order::pending()->count() : Order::where('seller_id', $user->id)->pending()->count(),
-            'confirmed' => $isAdmin ? Order::confirmed()->count() : Order::where('seller_id', $user->id)->confirmed()->count(),
-            'processing' => $isAdmin ? Order::processing()->count() : Order::where('seller_id', $user->id)->processing()->count(),
-            'shipped' => $isAdmin ? Order::shipped()->count() : Order::where('seller_id', $user->id)->shipped()->count(),
-            'delivered' => $isAdmin ? Order::delivered()->count() : Order::where('seller_id', $user->id)->delivered()->count(),
-            'cancelled' => $isAdmin ? Order::cancelled()->count() : Order::where('seller_id', $user->id)->cancelled()->count(),
+            'all' => $baseQuery->count(),
+            'pending' => $statusCounts[OrderStatus::PENDING->value] ?? 0,
+            'confirmed' => $statusCounts[OrderStatus::CONFIRMED->value] ?? 0,
+            'processing' => $statusCounts[OrderStatus::PROCESSING->value] ?? 0,
+            'shipped' => $statusCounts[OrderStatus::SHIPPED->value] ?? 0,
+            'delivered' => $statusCounts[OrderStatus::DELIVERED->value] ?? 0,
+            'cancelled' => $statusCounts[OrderStatus::CANCELLED->value] ?? 0,
         ];
 
         return Inertia::render('dashboard/orders/index', [
@@ -260,10 +270,17 @@ class OrderController extends Controller
             'subtotal' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $subtotalInCents = (int)($validated['subtotal'] * 100);
+        $subtotalInKsh = $validated['subtotal'];
 
-        // Fixed shipping charge (300 KShs = 30000 cents)
+        // Default shipping charge (300 KShs = 30000 cents)
         $charge = 30000;
+        
+        // Check for free delivery threshold
+        $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
+        if ($freeDeliveryThreshold && $subtotalInKsh >= $freeDeliveryThreshold) {
+            $charge = 0;
+        }
+
         $chargeInKsh = $charge / 100;
         $isFree = $charge === 0;
 
@@ -381,64 +398,45 @@ class OrderController extends Controller
         $combinedTotalItems = $cartTotalItems + $giftCardTotalItems;
         $subtotalInKsh = $combinedSubtotal / 100;
 
-        // Calculate shipping - check for free delivery threshold from HomepageOffer
-        $defaultShipping = 30000; // 300 KShs in cents
+        // Calculate shipping options (matching checkout() logic)
+        // Default to flat_rate (300 KShs) for preview, but show all options
+        $shippingOptions = [
+            'store_pickup' => [
+                'charge' => 0,
+                'label' => 'Store Pickup - Free',
+                'description' => 'Pick up from our store',
+            ],
+            'flat_rate' => [
+                'charge' => 30000, // 300 KShs
+                'label' => 'Flat Rate Delivery',
+                'description' => 'Nairobi and select areas (Free for orders above KShs 6,000)',
+            ],
+            'countrywide' => [
+                'charge' => 99900, // 999 KShs
+                'label' => 'Countrywide Delivery',
+                'description' => 'Delivery anywhere in Kenya',
+            ],
+        ];
+
+        // Check for free delivery threshold
         $freeDeliveryThreshold = HomepageOffer::getFreeDeliveryThreshold();
-
         if ($freeDeliveryThreshold && $subtotalInKsh >= $freeDeliveryThreshold) {
-            $shippingCharge = 0;
-            $shippingLabel = 'Free Delivery';
-        } else {
-            $shippingCharge = $defaultShipping;
-            $shippingLabel = 'KShs ' . number_format($shippingCharge / 100, 2);
-        }
-
-        // Calculate order-based discount
-        $discountData = null;
-        $discountAmount = 0;
-        $discountAmountInKsh = 0;
-
-        if ($user && $cartSubtotal > 0) {
-            // Get user's completed order count
-            $completedOrderCount = Order::where('user_id', $user->id)
-                ->whereNotIn('status', [OrderStatus::CANCELLED])
-                ->count();
-
-            // Next order number is current count + 1
-            $nextOrderNumber = $completedOrderCount + 1;
-
-            // Check if there's a discount from HomepageOffer
-            $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
-
-            if ($homepageDiscount) {
-                $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
-                $discountAmountInKsh = $discountAmount / 100;
-                $discountData = [
-                    'order_number' => $nextOrderNumber,
-                    'percentage' => $homepageDiscount->discount_percent,
-                    'title' => $homepageDiscount->main_text,
-                    'amount' => $discountAmount,
-                    'amount_in_ksh' => $discountAmountInKsh,
-                    'formatted_amount' => 'KShs ' . number_format($discountAmountInKsh, 2),
-                ];
-            } else {
-                // Fallback to OrderDiscount if no HomepageOffer discount
-                $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
-
-                if ($discount) {
-                    $discountAmount = $discount->calculateDiscount($cartSubtotal);
-                    $discountAmountInKsh = $discountAmount / 100;
-                    $discountData = [
-                        'order_number' => $nextOrderNumber,
-                        'percentage' => $discount->discount_percentage,
-                        'title' => $discount->title,
-                        'amount' => $discountAmount,
-                        'amount_in_ksh' => $discountAmountInKsh,
-                        'formatted_amount' => 'KShs ' . number_format($discountAmountInKsh, 2),
-                    ];
-                }
+            // Override all shipping to free
+            foreach ($shippingOptions as $key => $option) {
+                $shippingOptions[$key]['charge'] = 0;
+                $shippingOptions[$key]['label'] = $option['label'] . ' - Free';
             }
         }
+
+        // Default preview uses flat_rate
+        $shippingCharge = $shippingOptions['flat_rate']['charge'];
+        $shippingLabel = $shippingOptions['flat_rate']['label'];
+
+        // Calculate order-based discount using centralized method
+        $discountResult = $user ? $this->calculateOrderDiscount($user, $cartSubtotal, true) : ['data' => null, 'amount' => 0];
+        $discountData = $discountResult['data'];
+        $discountAmount = $discountResult['amount'];
+        $discountAmountInKsh = $discountAmount / 100;
 
         $totalInKsh = $subtotalInKsh + ($shippingCharge / 100) - $discountAmountInKsh;
 
@@ -465,13 +463,14 @@ class OrderController extends Controller
                 'subtotal' => $combinedSubtotal,
                 'subtotal_in_ksh' => $subtotalInKsh,
                 'formatted_subtotal' => 'KShs ' . number_format($subtotalInKsh, 2),
-                'shipping_charge' => $shippingCharge, // In cents
+                'shipping_charge' => $shippingCharge, // In cents (default preview)
                 'shipping_label' => $shippingLabel,
                 'discount' => $discountData,
                 'total' => $totalInKsh * 100, // In cents
                 'total_in_ksh' => $totalInKsh,
                 'formatted_total' => 'KShs ' . number_format($totalInKsh, 2),
             ],
+            'shippingOptions' => $shippingOptions,
             'paymentMethods' => $paymentMethods,
             'selectedGiftCard' => $selectedGiftCard,
             'user' => $user ? [
@@ -637,25 +636,8 @@ class OrderController extends Controller
                     $shippingCost = 0;
                 }
 
-                $discountAmount = 0;
-                // Only apply discount to cart items (products), not gift cards
-                if ($cartSubtotal > 0) {
-                    $completedOrderCount = Order::where('user_id', $user->id)
-                        ->whereNotIn('status', [OrderStatus::CANCELLED])
-                        ->count();
-                    $nextOrderNumber = $completedOrderCount + 1;
-
-                    $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
-                    if ($homepageDiscount) {
-                        $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
-                    } else {
-                        // Fallback to OrderDiscount
-                        $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
-                        if ($discount) {
-                            $discountAmount = $discount->calculateDiscount($cartSubtotal);
-                        }
-                    }
-                }
+                // Calculate discount using centralized method (only for cart items, not gift cards)
+                $discountAmount = $this->calculateOrderDiscount($user, $cartSubtotal, false);
 
                 $total = $subtotal + $shippingCost - $discountAmount;
                 $totalInKsh = $total / 100; // Convert to KShs
@@ -1019,7 +1001,7 @@ class OrderController extends Controller
         };
 
         if (!$validTransition) {
-            return back()->with('error', 'এই স্ট্যাটাস পরিবর্তন অনুমোদিত নয়।');
+            return back()->with('error', 'This status change is not allowed.');
         }
 
         // Store previous status for notification
@@ -1070,7 +1052,7 @@ class OrderController extends Controller
 
         $order->markAsPaid(null, $request->payment_note);
 
-        return back()->with('success', 'পেমেন্ট স্ট্যাটাস আপডেট হয়েছে।');
+        return back()->with('success', 'Payment status updated successfully.');
     }
 
     /**
@@ -1140,6 +1122,79 @@ class OrderController extends Controller
                 'gateway_transaction_id' => $latestTransaction->gateway_transaction_id,
             ] : null,
         ]);
+    }
+
+    /**
+     * Calculate order-based discount for a user
+     * Centralized logic to prevent duplication between showCheckout() and checkout()
+     *
+     * @param User $user
+     * @param int $cartSubtotal Amount in cents
+     * @param bool $returnFullData Whether to return full discount data array or just amount
+     * @return array|int Returns discount data array or just discount amount in cents
+     */
+    private function calculateOrderDiscount(User $user, int $cartSubtotal, bool $returnFullData = false): array|int
+    {
+        if ($cartSubtotal <= 0) {
+            return $returnFullData ? ['data' => null, 'amount' => 0] : 0;
+        }
+
+        // Get user's completed order count
+        // Note: lockForUpdate() is not used here as it's incompatible with count() in PostgreSQL
+        // The actual order creation uses proper locking to prevent race conditions
+        $completedOrderCount = Order::where('user_id', $user->id)
+            ->whereNotIn('status', [OrderStatus::CANCELLED])
+            ->count();
+
+        $nextOrderNumber = $completedOrderCount + 1;
+
+        // Check HomepageOffer first
+        $homepageDiscount = HomepageOffer::getDiscountForOrder($nextOrderNumber);
+        
+        if ($homepageDiscount) {
+            $discountAmount = ($cartSubtotal * $homepageDiscount->discount_percent) / 100;
+            
+            if ($returnFullData) {
+                return [
+                    'data' => [
+                        'order_number' => $nextOrderNumber,
+                        'percentage' => $homepageDiscount->discount_percent,
+                        'title' => $homepageDiscount->main_text,
+                        'amount' => $discountAmount,
+                        'amount_in_ksh' => $discountAmount / 100,
+                        'formatted_amount' => 'KShs ' . number_format($discountAmount / 100, 2),
+                    ],
+                    'amount' => $discountAmount,
+                ];
+            }
+            
+            return $discountAmount;
+        }
+
+        // Fallback to OrderDiscount
+        $discount = OrderDiscount::getDiscountForOrderNumber($nextOrderNumber);
+        
+        if ($discount) {
+            $discountAmount = $discount->calculateDiscount($cartSubtotal);
+            
+            if ($returnFullData) {
+                return [
+                    'data' => [
+                        'order_number' => $nextOrderNumber,
+                        'percentage' => $discount->discount_percentage,
+                        'title' => $discount->title,
+                        'amount' => $discountAmount,
+                        'amount_in_ksh' => $discountAmount / 100,
+                        'formatted_amount' => 'KShs ' . number_format($discountAmount / 100, 2),
+                    ],
+                    'amount' => $discountAmount,
+                ];
+            }
+            
+            return $discountAmount;
+        }
+
+        return $returnFullData ? ['data' => null, 'amount' => 0] : 0;
     }
 }
 

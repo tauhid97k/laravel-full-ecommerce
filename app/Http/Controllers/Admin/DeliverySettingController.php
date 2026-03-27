@@ -59,11 +59,9 @@ class DeliverySettingController extends Controller
 
         // Update each setting
         foreach ($validated as $key => $value) {
-            $type = is_bool($value) ? 'boolean' : 'integer';
-            DeliverySetting::set($key, $value ? '1' : '0', $type);
-            
-            // For non-boolean values, set as integer
-            if (!is_bool($value)) {
+            if (is_bool($value)) {
+                DeliverySetting::set($key, $value ? '1' : '0', 'boolean');
+            } else {
                 DeliverySetting::set($key, (string) $value, 'integer');
             }
         }

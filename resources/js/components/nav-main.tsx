@@ -1,4 +1,9 @@
 import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import {
     SidebarGroup,
     SidebarMenu,
     SidebarMenuButton,
@@ -11,11 +16,6 @@ import { resolveUrl } from '@/lib/utils';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
-import {
-    Collapsible,
-    CollapsibleContent,
-    CollapsibleTrigger,
-} from '@/components/ui/collapsible';
 
 export function NavMain({ items = [] }: { items: NavItem[] }) {
     const page = usePage();
@@ -24,9 +24,12 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
         const url = resolveUrl(href);
         const currentPath = page.url.split('?')[0]; // Remove query string
 
-        // Exact match for root dashboard
+        // Exact match for root dashboard (handles both /dashboard and /management/dashboard)
         if (url === '/dashboard') {
-            return currentPath === '/dashboard';
+            return (
+                currentPath === '/dashboard' ||
+                currentPath === '/management/dashboard'
+            );
         }
 
         // Prefix match for other routes
@@ -36,7 +39,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
     const isParentActive = (item: NavItem) => {
         if (isActive(item.href)) return true;
         if (item.items) {
-            return item.items.some(subItem => isActive(subItem.href));
+            return item.items.some((subItem) => isActive(subItem.href));
         }
         return false;
     };
@@ -64,21 +67,34 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                             isActive={parentActive}
                                         >
                                             {item.icon && <item.icon />}
-                                            <span className="flex-1">{item.title}</span>
+                                            <span className="flex-1">
+                                                {item.title}
+                                            </span>
                                             <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                                         </SidebarMenuButton>
                                     </CollapsibleTrigger>
                                     <CollapsibleContent>
                                         <SidebarMenuSub>
                                             {item.items!.map((subItem) => (
-                                                <SidebarMenuSubItem key={subItem.title}>
+                                                <SidebarMenuSubItem
+                                                    key={subItem.title}
+                                                >
                                                     <SidebarMenuSubButton
                                                         asChild
-                                                        isActive={isActive(subItem.href)}
+                                                        isActive={isActive(
+                                                            subItem.href,
+                                                        )}
                                                     >
-                                                        <Link href={subItem.href} prefetch>
-                                                            {subItem.icon && <subItem.icon />}
-                                                            <span>{subItem.title}</span>
+                                                        <Link
+                                                            href={subItem.href}
+                                                            prefetch
+                                                        >
+                                                            {subItem.icon && (
+                                                                <subItem.icon />
+                                                            )}
+                                                            <span>
+                                                                {subItem.title}
+                                                            </span>
                                                         </Link>
                                                     </SidebarMenuSubButton>
                                                 </SidebarMenuSubItem>

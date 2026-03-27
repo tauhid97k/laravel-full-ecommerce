@@ -1,16 +1,26 @@
-import { router, usePage } from '@inertiajs/react';
-import PublicLayout from '@/layouts/public-layout';
 import { ProductCard } from '@/components/frontend/common/product-card';
+import { SEOHead } from '@/components/seo-head';
 import { Button } from '@/components/ui/button';
+import Pagination from '@/components/ui/pagination';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { type Product, type ProductReview } from '@/types/models';
+import PublicLayout from '@/layouts/public-layout';
 import { type SharedData } from '@/types';
-import { useState, useRef } from 'react';
-import { Minus, Plus, ShoppingCart, Heart, ChevronLeft, ChevronRight, Star, X, Loader2 } from 'lucide-react';
+import { type Product, type ProductReview } from '@/types/models';
+import { router, usePage } from '@inertiajs/react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Heart,
+    Loader2,
+    Minus,
+    Plus,
+    ShoppingCart,
+    Star,
+    X,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import Pagination from '@/components/ui/pagination';
-import { SEOHead } from '@/components/seo-head';
 
 interface SEOData {
     title: string;
@@ -41,21 +51,34 @@ interface Props {
     seo?: SEOData;
 }
 
-function StarRating({ rating, size = 'md' }: { rating: number; size?: 'sm' | 'md' | 'lg' }) {
+function StarRating({
+    rating,
+    size = 'md',
+}: {
+    rating: number;
+    size?: 'sm' | 'md' | 'lg';
+}) {
     const fullStars = Math.floor(rating);
     const hasHalfStar = rating % 1 >= 0.5;
     const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-    const starSize = size === 'sm' ? 'h-3 w-3' : size === 'lg' ? 'h-6 w-6' : 'h-4 w-4';
+    const starSize =
+        size === 'sm' ? 'h-3 w-3' : size === 'lg' ? 'h-6 w-6' : 'h-4 w-4';
 
     return (
         <div className="flex items-center gap-0.5">
             {[...Array(fullStars)].map((_, i) => (
-                <Star key={i} className={`${starSize} fill-yellow-400 text-yellow-400`} />
+                <Star
+                    key={i}
+                    className={`${starSize} fill-yellow-400 text-yellow-400`}
+                />
             ))}
             {hasHalfStar && (
                 <div className="relative">
                     <Star className={`${starSize} text-gray-300`} />
-                    <Star className={`${starSize} fill-yellow-400 text-yellow-400 absolute top-0 left-0 overflow-hidden`} style={{ width: '50%' }} />
+                    <Star
+                        className={`${starSize} absolute top-0 left-0 overflow-hidden fill-yellow-400 text-yellow-400`}
+                        style={{ width: '50%' }}
+                    />
                 </div>
             )}
             {[...Array(emptyStars)].map((_, i) => (
@@ -65,7 +88,12 @@ function StarRating({ rating, size = 'md' }: { rating: number; size?: 'sm' | 'md
     );
 }
 
-export default function ProductShow({ product, relatedProducts, reviews, seo }: Props) {
+export default function ProductShow({
+    product,
+    relatedProducts,
+    reviews,
+    seo,
+}: Props) {
     const { auth } = usePage<SharedData>().props;
     const [quantity, setQuantity] = useState(1);
     const [isAdding, setIsAdding] = useState(false);
@@ -75,7 +103,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
     // Image gallery state
     const allImages = [
         product.featured_image_url,
-        ...(product.image_urls || [])
+        ...(product.image_urls || []),
     ].filter(Boolean) as string[];
     const [selectedImageIndex, setSelectedImageIndex] = useState(0);
     const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
@@ -114,7 +142,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                     'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                     'X-CSRF-TOKEN': csrfToken || '',
-                    'Accept': 'application/json',
+                    Accept: 'application/json',
                 },
                 body: JSON.stringify({
                     product_id: product.id,
@@ -129,9 +157,13 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
                 // Refresh cart count
                 fetch('/cart/count')
-                    .then(res => res.json())
-                    .then(data => {
-                        window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: data.count } }));
+                    .then((res) => res.json())
+                    .then((data) => {
+                        window.dispatchEvent(
+                            new CustomEvent('cart-updated', {
+                                detail: { count: data.count },
+                            }),
+                        );
                     })
                     .catch(() => {});
 
@@ -150,8 +182,14 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
         if (!relatedProductsRef.current) return;
         const scrollAmount = 400;
         const currentScroll = relatedProductsRef.current.scrollLeft;
-        const newScroll = direction === 'left' ? currentScroll - scrollAmount : currentScroll + scrollAmount;
-        relatedProductsRef.current.scrollTo({ left: newScroll, behavior: 'smooth' });
+        const newScroll =
+            direction === 'left'
+                ? currentScroll - scrollAmount
+                : currentScroll + scrollAmount;
+        relatedProductsRef.current.scrollTo({
+            left: newScroll,
+            behavior: 'smooth',
+        });
     };
 
     const handleWriteReviewClick = () => {
@@ -176,19 +214,22 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                 .querySelector('meta[name="csrf-token"]')
                 ?.getAttribute('content');
 
-            const response = await fetch(`/api/products/${product.id}/reviews`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken || '',
-                    'Accept': 'application/json',
+            const response = await fetch(
+                `/api/products/${product.id}/reviews`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken || '',
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({
+                        rating: reviewRating,
+                        review: reviewText || null,
+                    }),
                 },
-                body: JSON.stringify({
-                    rating: reviewRating,
-                    review: reviewText || null,
-                }),
-            });
+            );
 
             const data = await response.json();
 
@@ -209,11 +250,17 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
         }
     };
 
-    const origin = product.categories?.[0]?.name || 'California';
-    const wineType = product.categories?.find(cat => {
-        const name = cat.name.toLowerCase();
-        return name.includes('red') || name.includes('white') || name.includes('rosé') || name.includes('rose');
-    })?.name || 'Red Wine';
+    // const origin = product.categories?.[0]?.name || 'California';
+    // const wineType =
+    //     product.categories?.find((cat) => {
+    //         const name = cat.name.toLowerCase();
+    //         return (
+    //             name.includes('red') ||
+    //             name.includes('white') ||
+    //             name.includes('rosé') ||
+    //             name.includes('rose')
+    //         );
+    //     })?.name || 'Red Wine';
 
     // Get rating distribution
     const ratingDistribution = product.rating_distribution || {};
@@ -224,7 +271,8 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
     const ratingPercentages: Record<number, number> = {};
     for (let i = 5; i >= 1; i--) {
         const count = ratingDistribution[i] || 0;
-        ratingPercentages[i] = totalReviews > 0 ? (count / totalReviews) * 100 : 0;
+        ratingPercentages[i] =
+            totalReviews > 0 ? (count / totalReviews) * 100 : 0;
     }
 
     return (
@@ -234,42 +282,55 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                 description={seo?.description}
                 keywords={seo?.keywords}
                 canonical={seo?.canonical}
-                ogImage={seo?.ogImage || product.featured_image_url || undefined}
+                ogImage={
+                    seo?.ogImage || product.featured_image_url || undefined
+                }
                 ogType="product"
             />
 
             <div className="container mx-auto px-4 py-8">
                 {/* Product Header Section */}
-                <div className="grid grid-cols-1 lg:grid-cols-7 gap-8 mb-12">
+                <div className="mb-12 grid grid-cols-1 gap-8 lg:grid-cols-7">
                     {/* Product Image Gallery */}
-                    <div className="flex flex-col gap-4 col-span-3">
+                    <div className="col-span-3 flex flex-col gap-4">
                         {/* Main Image with Zoom */}
-                        <div className="flex justify-center items-center p-4">
+                        <div className="flex items-center justify-center p-4">
                             {allImages.length > 0 ? (
                                 <div
-                                    className="relative overflow-hidden cursor-crosshair max-w-md w-full"
+                                    className="relative w-full max-w-md cursor-crosshair overflow-hidden rounded-2xl"
                                     onMouseEnter={() => setIsHovering(true)}
                                     onMouseLeave={() => setIsHovering(false)}
                                     onMouseMove={(e) => {
-                                        const rect = e.currentTarget.getBoundingClientRect();
-                                        const x = ((e.clientX - rect.left) / rect.width) * 100;
-                                        const y = ((e.clientY - rect.top) / rect.height) * 100;
+                                        const rect =
+                                            e.currentTarget.getBoundingClientRect();
+                                        const x =
+                                            ((e.clientX - rect.left) /
+                                                rect.width) *
+                                            100;
+                                        const y =
+                                            ((e.clientY - rect.top) /
+                                                rect.height) *
+                                            100;
                                         setZoomPosition({ x, y });
                                     }}
                                 >
                                     <img
                                         src={allImages[selectedImageIndex]}
                                         alt={product.name}
-                                        className="w-full h-auto max-h-[400px] object-contain transition-transform duration-200"
+                                        className="h-auto max-h-[400px] w-full rounded-2xl object-contain transition-transform duration-200"
                                         style={{
-                                            transform: isHovering ? 'scale(2)' : 'scale(1)',
+                                            transform: isHovering
+                                                ? 'scale(2)'
+                                                : 'scale(1)',
                                             transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
                                         }}
                                     />
                                 </div>
                             ) : (
-                                <div className="w-full h-96 bg-gray-100 flex items-center justify-center rounded-lg">
-                                    <span className="text-gray-400">No Image</span>
+                                <div className="flex h-96 w-full items-center justify-center rounded-lg bg-gray-100">
+                                    <span className="text-gray-400">
+                                        No Image
+                                    </span>
                                 </div>
                             )}
                         </div>
@@ -278,17 +339,25 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                         {allImages.length > 1 && (
                             <div className="flex items-center gap-2">
                                 <button
-                                    onClick={() => setSelectedImageIndex(prev => prev > 0 ? prev - 1 : allImages.length - 1)}
-                                    className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors flex-shrink-0"
+                                    onClick={() =>
+                                        setSelectedImageIndex((prev) =>
+                                            prev > 0
+                                                ? prev - 1
+                                                : allImages.length - 1,
+                                        )
+                                    }
+                                    className="flex-shrink-0 rounded-full bg-gray-100 p-2 transition-colors hover:bg-gray-200"
                                 >
                                     <ChevronLeft className="h-5 w-5 text-gray-600" />
                                 </button>
-                                <div className="flex gap-2 overflow-x-auto scrollbar-hide py-2 flex-1 justify-center">
+                                <div className="scrollbar-hide flex flex-1 justify-center gap-2 overflow-x-auto py-2">
                                     {allImages.map((image, index) => (
                                         <button
                                             key={index}
-                                            onClick={() => setSelectedImageIndex(index)}
-                                            className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
+                                            onClick={() =>
+                                                setSelectedImageIndex(index)
+                                            }
+                                            className={`h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
                                                 selectedImageIndex === index
                                                     ? 'border-[#6D182F] ring-2 ring-[#6D182F]/20'
                                                     : 'border-gray-200 hover:border-gray-300'
@@ -297,14 +366,20 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                             <img
                                                 src={image}
                                                 alt={`${product.name} ${index + 1}`}
-                                                className="w-full h-full object-cover"
+                                                className="h-full w-full object-cover"
                                             />
                                         </button>
                                     ))}
                                 </div>
                                 <button
-                                    onClick={() => setSelectedImageIndex(prev => prev < allImages.length - 1 ? prev + 1 : 0)}
-                                    className="p-2 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors flex-shrink-0"
+                                    onClick={() =>
+                                        setSelectedImageIndex((prev) =>
+                                            prev < allImages.length - 1
+                                                ? prev + 1
+                                                : 0,
+                                        )
+                                    }
+                                    className="flex-shrink-0 rounded-full bg-gray-100 p-2 transition-colors hover:bg-gray-200"
                                 >
                                     <ChevronRight className="h-5 w-5 text-gray-600" />
                                 </button>
@@ -313,30 +388,34 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                     </div>
 
                     {/* Product Info */}
-                    <div className="space-y-6 col-span-4">
+                    <div className="col-span-4 space-y-6">
                         <div>
-                            <h1 className="text-2xl md:text-3xl font-semibold text-[#262329] mb-3">
+                            <h1 className="mb-3 text-2xl font-semibold text-[#262329] md:text-3xl">
                                 {product.name}
                             </h1>
 
                             {/* Rating */}
-                            <div className="flex items-center gap-2 mb-4">
+                            <div className="mb-4 flex items-center gap-2">
                                 <StarRating rating={averageRating} size="md" />
                                 <span className="text-sm text-gray-600">
-                                    ({totalReviews} {totalReviews === 1 ? 'review' : 'reviews'})
+                                    ({totalReviews}{' '}
+                                    {totalReviews === 1 ? 'review' : 'reviews'})
                                 </span>
                             </div>
 
                             {/* Price */}
                             <div className="mb-4">
                                 <span className="text-3xl font-bold text-[#A42062]">
-                                    {product.formatted_discounted_price || product.formatted_price || 'KShs 0.00'}
+                                    {product.formatted_discounted_price ||
+                                        product.formatted_price ||
+                                        'KShs 0.00'}
                                 </span>
-                                {product.formatted_discounted_price && product.formatted_price && (
-                                    <span className="ml-2 text-lg text-gray-500 line-through">
-                                        {product.formatted_price}
-                                    </span>
-                                )}
+                                {product.formatted_discounted_price &&
+                                    product.formatted_price && (
+                                        <span className="ml-2 text-lg text-gray-500 line-through">
+                                            {product.formatted_price}
+                                        </span>
+                                    )}
                                 {product.discount_percentage && (
                                     <span className="ml-2 text-sm font-semibold text-[#6D182F]">
                                         {product.discount_percentage}% Off
@@ -345,27 +424,31 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                             </div>
 
                             {/* Short Description */}
-                            <p className="text-gray-600 leading-relaxed mb-6">
+                            <p className="mb-6 leading-relaxed text-gray-600">
                                 {product.description
-                                    ? product.description.replace(/<[^>]*>/g, '').substring(0, 200) + '...'
+                                    ? product.description
+                                          .replace(/<[^>]*>/g, '')
+                                          .substring(0, 200) + '...'
                                     : 'A premium wine selection from our collection.'}
                             </p>
                         </div>
 
                         {/* Quantity and Add to Cart */}
                         <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-full">
+                            <div className="flex items-center gap-2 rounded-full border border-gray-300 bg-white">
                                 <button
                                     onClick={handleDecrease}
                                     disabled={quantity <= 1}
-                                    className="px-2 py-3.5 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="px-2 py-3.5 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <Minus className="h-4 w-4" />
                                 </button>
-                                <span className="w-12 text-center font-medium">{quantity}</span>
+                                <span className="w-12 text-center font-medium">
+                                    {quantity}
+                                </span>
                                 <button
                                     onClick={handleIncrease}
-                                    className="px-2 py-3.5 hover:bg-gray-100 transition-colors"
+                                    className="px-2 py-3.5 transition-colors hover:bg-gray-100"
                                 >
                                     <Plus className="h-4 w-4" />
                                 </button>
@@ -373,10 +456,14 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
                             <Button
                                 onClick={handleAddToCart}
-                                disabled={isAdding || !product.stock_count || product.stock_count === 0}
-                                className="flex-1 max-w-[220px] rounded-full bg-[#6D182F] hover:bg-[#5a1426] text-white font-semibold py-6 text-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={
+                                    isAdding ||
+                                    !product.stock_count ||
+                                    product.stock_count === 0
+                                }
+                                className="max-w-[220px] flex-1 rounded-full bg-[#6D182F] py-6 text-lg font-semibold text-white hover:bg-[#5a1426] disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <ShoppingCart className="h-5 w-5 mr-2" />
+                                <ShoppingCart className="mr-2 h-5 w-5" />
                                 {isAdding ? 'Adding...' : 'Add to Cart'}
                             </Button>
 
@@ -386,7 +473,9 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                 onClick={() => setIsWishlisted(!isWishlisted)}
                                 className={`h-12 w-12 rounded-full ${isWishlisted ? 'text-red-500' : ''}`}
                             >
-                                <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`} />
+                                <Heart
+                                    className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`}
+                                />
                             </Button>
                         </div>
 
@@ -432,14 +521,20 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
                         {/* Description */}
                         <div className="border-t pt-6">
-                            <h3 className="font-semibold text-gray-900 mb-4">Description</h3>
+                            <h3 className="mb-4 font-semibold text-gray-900">
+                                Description
+                            </h3>
                             {product.description ? (
                                 <div
-                                    className="prose max-w-none text-gray-600 leading-relaxed text-sm"
-                                    dangerouslySetInnerHTML={{ __html: product.description }}
+                                    className="prose max-w-none text-sm leading-relaxed text-gray-600"
+                                    dangerouslySetInnerHTML={{
+                                        __html: product.description,
+                                    }}
                                 />
                             ) : (
-                                <p className="text-gray-500 text-sm">No description available.</p>
+                                <p className="text-sm text-gray-500">
+                                    No description available.
+                                </p>
                             )}
                         </div>
                     </div>
@@ -447,24 +542,33 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
                 {/* More Information Tabs */}
                 {product.attributes && product.attributes.length > 0 && (
-                    <div className="mb-12 !bg-white/80 border shadow rounded-xl">
-                        <Tabs defaultValue={`attr-${product.attributes[0]?.id}`} className="w-full p-3">
-                            <TabsList className="w-full justify-start rounded-none h-auto border-b-2 border-primary p-0 bg-white">
+                    <div className="mb-12 rounded-xl border !bg-white/80 shadow">
+                        <Tabs
+                            defaultValue={`attr-${product.attributes[0]?.id}`}
+                            className="w-full p-3"
+                        >
+                            <TabsList className="h-auto w-full justify-start rounded-none border-b-2 border-primary bg-white p-0">
                                 {product.attributes.map((attr) => (
                                     <TabsTrigger
                                         key={attr.id}
                                         value={`attr-${attr.id}`}
-                                        className="rounded-none max-w-[200px] border-b-2 border-transparent data-[state=active]:bg-primary data-[state=active]:text-white px-6 py-3"
+                                        className="max-w-[200px] rounded-none border-b-2 border-transparent px-6 py-3 data-[state=active]:bg-primary data-[state=active]:text-white"
                                     >
                                         {attr.title}
                                     </TabsTrigger>
                                 ))}
                             </TabsList>
                             {product.attributes.map((attr) => (
-                                <TabsContent key={attr.id} value={`attr-${attr.id}`} className="pt-2 pb-5">
+                                <TabsContent
+                                    key={attr.id}
+                                    value={`attr-${attr.id}`}
+                                    className="pt-2 pb-5"
+                                >
                                     <div
-                                        className="prose max-w-none text-gray-600 leading-relaxed"
-                                        dangerouslySetInnerHTML={{ __html: attr.content }}
+                                        className="prose max-w-none leading-relaxed text-gray-600"
+                                        dangerouslySetInnerHTML={{
+                                            __html: attr.content,
+                                        }}
                                     />
                                 </TabsContent>
                             ))}
@@ -475,20 +579,22 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                 {/* Related Products Section */}
                 {relatedProducts.length > 0 && (
                     <div className="mb-12">
-                        <h2 className="text-2xl md:text-[50px] font-bold text-gray-900 mb-6 md:mb-10 text-center">Related Products</h2>
+                        <h2 className="mb-6 text-center text-2xl font-bold text-gray-900 md:mb-10 md:text-[50px]">
+                            Related Products
+                        </h2>
                         <div className="relative">
                             <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => scrollRelatedProducts('left')}
-                                className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 -translate-x-6 hidden lg:flex"
+                                className="absolute top-1/2 left-0 z-10 hidden h-12 w-12 -translate-x-6 -translate-y-1/2 rounded-full border border-gray-200 bg-white/80 shadow-lg hover:bg-white lg:flex"
                             >
                                 <ChevronLeft className="h-6 w-6 text-gray-400" />
                             </Button>
 
                             <div
                                 ref={relatedProductsRef}
-                                className="flex gap-6 overflow-x-auto scrollbar-hide scroll-smooth pb-4"
+                                className="scrollbar-hide flex gap-6 overflow-x-auto scroll-smooth pb-4"
                                 style={{
                                     scrollbarWidth: 'none',
                                     msOverflowStyle: 'none',
@@ -497,7 +603,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                 {relatedProducts.map((relatedProduct) => (
                                     <div
                                         key={relatedProduct.id}
-                                        className="flex-shrink-0 w-[280px] md:w-[320px]"
+                                        className="w-[280px] flex-shrink-0 md:w-[320px]"
                                     >
                                         <ProductCard product={relatedProduct} />
                                     </div>
@@ -508,7 +614,7 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => scrollRelatedProducts('right')}
-                                className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 hover:bg-white shadow-lg border border-gray-200 rounded-full h-12 w-12 translate-x-6 hidden lg:flex"
+                                className="absolute top-1/2 right-0 z-10 hidden h-12 w-12 translate-x-6 -translate-y-1/2 rounded-full border border-gray-200 bg-white/80 shadow-lg hover:bg-white lg:flex"
                             >
                                 <ChevronRight className="h-6 w-6 text-[#6D182F]" />
                             </Button>
@@ -517,38 +623,51 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                 )}
 
                 {/* Customer Reviews Section */}
-                <div className="mb-12 p-8 bg-white rounded-2xl">
-                    <h2 className="text-2xl md:text-[50px] font-bold text-gray-900 mb-6">Customer Reviews</h2>
+                <div className="mb-12 rounded-2xl bg-white p-8">
+                    <h2 className="mb-6 text-2xl font-bold text-gray-900 md:text-[50px]">
+                        Customer Reviews
+                    </h2>
 
                     {/* Overall Rating Summary */}
-                    <div className="bg-gray-50 rounded-lg p-6 mb-8">
-                        <div className="flex flex-col md:flex-row items-center md:items-start gap-8">
+                    <div className="mb-8 rounded-lg bg-gray-50 p-6">
+                        <div className="flex flex-col items-center gap-8 md:flex-row md:items-start">
                             <div className="text-center">
-                                <div className="text-5xl font-bold text-gray-900 mb-2">
+                                <div className="mb-2 text-5xl font-bold text-gray-900">
                                     {averageRating.toFixed(1)}
                                 </div>
                                 <StarRating rating={averageRating} size="lg" />
-                                <p className="text-sm text-gray-600 mt-2">
-                                    based on {totalReviews} {totalReviews === 1 ? 'rating' : 'ratings'}
+                                <p className="mt-2 text-sm text-gray-600">
+                                    based on {totalReviews}{' '}
+                                    {totalReviews === 1 ? 'rating' : 'ratings'}
                                 </p>
                             </div>
 
                             {/* Rating Distribution */}
                             <div className="flex-1 space-y-2">
                                 {[5, 4, 3, 2, 1].map((rating) => (
-                                    <div key={rating} className="flex items-center gap-3">
-                                        <div className="flex items-center gap-1 w-20">
-                                            <span className="text-sm font-medium">{rating}</span>
+                                    <div
+                                        key={rating}
+                                        className="flex items-center gap-3"
+                                    >
+                                        <div className="flex w-20 items-center gap-1">
+                                            <span className="text-sm font-medium">
+                                                {rating}
+                                            </span>
                                             <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                                         </div>
-                                        <div className="flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
+                                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200">
                                             <div
-                                                className="bg-yellow-400 h-full transition-all"
-                                                style={{ width: `${ratingPercentages[rating]}%` }}
+                                                className="h-full bg-yellow-400 transition-all"
+                                                style={{
+                                                    width: `${ratingPercentages[rating]}%`,
+                                                }}
                                             />
                                         </div>
-                                        <span className="text-sm text-gray-600 w-12 text-right">
-                                            {Math.round(ratingPercentages[rating])}%
+                                        <span className="w-12 text-right text-sm text-gray-600">
+                                            {Math.round(
+                                                ratingPercentages[rating],
+                                            )}
+                                            %
                                         </span>
                                     </div>
                                 ))}
@@ -560,7 +679,9 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                     <div className="mb-6">
                         {!showReviewForm ? (
                             <div>
-                                <p className="text-gray-700 mb-3">Please review this product</p>
+                                <p className="mb-3 text-gray-700">
+                                    Please review this product
+                                </p>
                                 <Button
                                     variant="outline"
                                     className="border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white"
@@ -570,9 +691,11 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                 </Button>
                             </div>
                         ) : (
-                            <div className="bg-gray-50 rounded-lg p-6 border">
-                                <div className="flex items-center justify-between mb-4">
-                                    <h3 className="text-lg font-semibold text-gray-900">Write Your Review</h3>
+                            <div className="rounded-lg border bg-gray-50 p-6">
+                                <div className="mb-4 flex items-center justify-between">
+                                    <h3 className="text-lg font-semibold text-gray-900">
+                                        Write Your Review
+                                    </h3>
                                     <button
                                         onClick={() => {
                                             setShowReviewForm(false);
@@ -587,22 +710,31 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
                                 {/* Star Rating Selector */}
                                 <div className="mb-4">
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                                        Your Rating <span className="text-red-500">*</span>
+                                    <label className="mb-2 block text-sm font-medium text-gray-700">
+                                        Your Rating{' '}
+                                        <span className="text-red-500">*</span>
                                     </label>
                                     <div className="flex items-center gap-1">
                                         {[1, 2, 3, 4, 5].map((star) => (
                                             <button
                                                 key={star}
                                                 type="button"
-                                                onClick={() => setReviewRating(star)}
-                                                onMouseEnter={() => setHoverRating(star)}
-                                                onMouseLeave={() => setHoverRating(0)}
+                                                onClick={() =>
+                                                    setReviewRating(star)
+                                                }
+                                                onMouseEnter={() =>
+                                                    setHoverRating(star)
+                                                }
+                                                onMouseLeave={() =>
+                                                    setHoverRating(0)
+                                                }
                                                 className="p-1 transition-transform hover:scale-110"
                                             >
                                                 <Star
                                                     className={`h-8 w-8 ${
-                                                        star <= (hoverRating || reviewRating)
+                                                        star <=
+                                                        (hoverRating ||
+                                                            reviewRating)
                                                             ? 'fill-yellow-400 text-yellow-400'
                                                             : 'text-gray-300'
                                                     }`}
@@ -614,8 +746,10 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                                 {reviewRating === 1 && 'Poor'}
                                                 {reviewRating === 2 && 'Fair'}
                                                 {reviewRating === 3 && 'Good'}
-                                                {reviewRating === 4 && 'Very Good'}
-                                                {reviewRating === 5 && 'Excellent'}
+                                                {reviewRating === 4 &&
+                                                    'Very Good'}
+                                                {reviewRating === 5 &&
+                                                    'Excellent'}
                                             </span>
                                         )}
                                     </div>
@@ -623,12 +757,14 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
                                 {/* Review Text */}
                                 <div className="mb-4">
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                    <label className="mb-2 block text-sm font-medium text-gray-700">
                                         Your Review (Optional)
                                     </label>
                                     <Textarea
                                         value={reviewText}
-                                        onChange={(e) => setReviewText(e.target.value)}
+                                        onChange={(e) =>
+                                            setReviewText(e.target.value)
+                                        }
                                         placeholder="Share your experience with this product..."
                                         rows={4}
                                         className="w-full"
@@ -639,8 +775,11 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                                 <div className="flex items-center gap-3">
                                     <Button
                                         onClick={handleSubmitReview}
-                                        disabled={isSubmittingReview || reviewRating === 0}
-                                        className="bg-[#6D182F] hover:bg-[#6D182F]/90 text-white"
+                                        disabled={
+                                            isSubmittingReview ||
+                                            reviewRating === 0
+                                        }
+                                        className="bg-[#6D182F] text-white hover:bg-[#6D182F]/90"
                                     >
                                         {isSubmittingReview ? (
                                             <>
@@ -669,19 +808,24 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                     {/* Reviews List */}
                     {reviews.data.length > 0 ? (
                         <>
-                            <div className="flex items-center justify-between mb-4">
+                            <div className="mb-4 flex items-center justify-between">
                                 <p className="text-sm text-gray-600">
-                                    {reviews.from}-{reviews.to} of {reviews.total} reviews
+                                    {reviews.from}-{reviews.to} of{' '}
+                                    {reviews.total} reviews
                                 </p>
                                 <select
                                     defaultValue="latest"
                                     onChange={(e) => {
-                                        router.get(`/products/${product.slug}`, { review_sort: e.target.value }, {
-                                            preserveState: false,
-                                            preserveScroll: true,
-                                        });
+                                        router.get(
+                                            `/products/${product.slug}`,
+                                            { review_sort: e.target.value },
+                                            {
+                                                preserveState: false,
+                                                preserveScroll: true,
+                                            },
+                                        );
                                     }}
-                                    className="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#6D182F]"
+                                    className="rounded-md border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-[#6D182F] focus:outline-none"
                                 >
                                     <option value="latest">Latest</option>
                                     <option value="top">Top reviews</option>
@@ -690,20 +834,31 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
 
                             <div className="space-y-6">
                                 {reviews.data.map((review) => (
-                                    <div key={review.id} className="border-b pb-6 last:border-b-0">
+                                    <div
+                                        key={review.id}
+                                        className="border-b pb-6 last:border-b-0"
+                                    >
                                         <div className="flex items-start gap-4">
-                                            <div className="w-10 h-10 rounded-full bg-[#6D182F] flex items-center justify-center text-white font-semibold">
-                                                {review.user?.name?.charAt(0).toUpperCase() || 'U'}
+                                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#6D182F] font-semibold text-white">
+                                                {review.user?.name
+                                                    ?.charAt(0)
+                                                    .toUpperCase() || 'U'}
                                             </div>
                                             <div className="flex-1">
-                                                <div className="flex items-center gap-2 mb-2">
+                                                <div className="mb-2 flex items-center gap-2">
                                                     <span className="font-semibold text-gray-900">
-                                                        {review.user?.name || 'Anonymous'}
+                                                        {review.user?.name ||
+                                                            'Anonymous'}
                                                     </span>
-                                                    <StarRating rating={review.rating} size="sm" />
+                                                    <StarRating
+                                                        rating={review.rating}
+                                                        size="sm"
+                                                    />
                                                 </div>
                                                 {review.review && (
-                                                    <p className="text-gray-600 leading-relaxed">{review.review}</p>
+                                                    <p className="leading-relaxed text-gray-600">
+                                                        {review.review}
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>
@@ -726,8 +881,11 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                             )}
                         </>
                     ) : (
-                        <div className="text-center py-12">
-                            <p className="text-gray-600 mb-4">No reviews yet. Be the first to review this product!</p>
+                        <div className="py-12 text-center">
+                            <p className="mb-4 text-gray-600">
+                                No reviews yet. Be the first to review this
+                                product!
+                            </p>
                             <Button
                                 variant="outline"
                                 className="border-[#6D182F] text-[#6D182F] hover:bg-[#6D182F] hover:text-white"
@@ -739,8 +897,6 @@ export default function ProductShow({ product, relatedProducts, reviews, seo }: 
                     )}
                 </div>
             </div>
-
         </PublicLayout>
     );
 }
-

@@ -100,9 +100,9 @@ class Cart extends Model
     }
 
     /**
-     * Get subtotal in taka
+     * Get subtotal in KShs
      */
-    public function getSubtotalInTakaAttribute(): float
+    public function getSubtotalInKshsAttribute(): float
     {
         return $this->subtotal / 100;
     }
@@ -112,26 +112,7 @@ class Cart extends Model
      */
     public function getFormattedSubtotalAttribute(): string
     {
-        return 'KShs ' . number_format($this->subtotal_in_taka, 2);
-    }
-
-    /**
-     * Get items grouped by seller
-     */
-    public function getItemsBySellerAttribute(): array
-    {
-        return $this->items
-            ->load(['product.user', 'event'])
-            ->groupBy(function ($item) {
-                if ($item->isProduct() && $item->product) {
-                    return $item->product->user_id ?? 'unknown';
-                } elseif ($item->isEvent() && $item->event) {
-                    // Events don't have a seller, group by event or use a default
-                    return 'events';
-                }
-                return 'unknown';
-            })
-            ->toArray();
+        return 'KShs ' . number_format($this->subtotal_in_kshs, 2);
     }
 
     /**

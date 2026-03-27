@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Helpers\PaginationHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,7 +24,7 @@ class RoleController extends Controller
                 $query->where('name', 'like', "%{$request->get('search')}%");
             })
             ->orderBy('name')
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         return Inertia::render('dashboard/roles/index', [
@@ -140,6 +141,11 @@ class RoleController extends Controller
         $systemRoles = [Role::SUPER->value, Role::ADMIN->value, Role::USER->value];
         if (in_array($role->name, $systemRoles)) {
             return back()->with('error', 'Cannot delete system role.');
+        }
+
+        // Check if any users are assigned to this role
+        if ($role->users()->count() > 0) {
+            return back()->with('error', 'Cannot delete role: there are users associated with this role. Please reassign or remove users first.');
         }
 
         $role->delete();

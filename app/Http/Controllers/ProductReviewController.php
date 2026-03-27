@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\PaginationHelper;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Notifications\NewReviewReceived;
@@ -93,7 +94,7 @@ class ProductReviewController extends Controller
                 $query->where('rating', $request->get('rating'));
             })
             ->latest()
-            ->paginate($request->get('per_page', 10))
+            ->paginate(PaginationHelper::getPerPage($request->get('per_page'), 10))
             ->withQueryString();
 
         return Inertia::render('dashboard/product-reviews/index', [

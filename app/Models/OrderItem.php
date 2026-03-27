@@ -32,17 +32,17 @@ class OrderItem extends Model
     // ==================== PRICE ACCESSORS ====================
 
     /**
-     * Get unit price in taka
+     * Get unit price in KShs
      */
-    public function getUnitPriceInTakaAttribute(): float
+    public function getUnitPriceInKshsAttribute(): float
     {
         return $this->unit_price / 100;
     }
 
     /**
-     * Get total in taka
+     * Get total in KShs
      */
-    public function getTotalInTakaAttribute(): float
+    public function getTotalInKshsAttribute(): float
     {
         return $this->total / 100;
     }
@@ -52,7 +52,7 @@ class OrderItem extends Model
      */
     public function getFormattedUnitPriceAttribute(): string
     {
-        return 'KShs ' . number_format($this->unit_price_in_taka, 2);
+        return 'KShs ' . number_format($this->unit_price_in_kshs, 2);
     }
 
     /**
@@ -60,7 +60,7 @@ class OrderItem extends Model
      */
     public function getFormattedTotalAttribute(): string
     {
-        return 'KShs ' . number_format($this->total_in_taka, 2);
+        return 'KShs ' . number_format($this->total_in_kshs, 2);
     }
 
     // ==================== RELATIONSHIPS ====================

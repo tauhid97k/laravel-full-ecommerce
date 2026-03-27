@@ -167,7 +167,7 @@ class GiftCardController extends Controller
                 'name' => $giftCardProduct->name,
                 'slug' => $giftCardProduct->slug,
                 'description' => $giftCardProduct->description,
-                'amount' => $giftCardProduct->amount_in_taka,
+                'amount' => $giftCardProduct->amount_in_kshs,
                 'status' => $giftCardProduct->status,
                 'sort_order' => $giftCardProduct->sort_order,
                 'featured_image_url' => $giftCardProduct->featured_image_url,

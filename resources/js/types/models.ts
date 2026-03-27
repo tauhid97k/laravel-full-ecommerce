@@ -31,65 +31,6 @@ export interface CategoryParent {
     slug: string;
 }
 
-export interface Post {
-    id: number;
-    user_id: number;
-    author_id: number | null;
-    title_bn: string;
-    title_en: string;
-    slug: string;
-    excerpt: string;
-    content: string;
-    meta_description: string | null;
-    status: 'draft' | 'published' | 'archived';
-    published_at: string | null;
-    moderation_status: 'auto' | 'pending' | 'approved' | 'rejected';
-    moderated_at: string | null;
-    moderated_by: number | null;
-    created_at: string;
-    updated_at: string;
-    // Relations
-    categories?: Category[];
-    author?: Author | null;
-    user?: User;
-    pages?: PostPage[];
-    // Counts
-    likes_count?: number;
-    comments_count?: number;
-    bookmarks_count?: number;
-    pages_count?: number;
-    visit_count_total?: number;
-    // Computed
-    featured_image_url?: string | null;
-}
-
-export interface PostPage {
-    id: number;
-    post_id: number;
-    content: string;
-    order: number;
-    created_at: string;
-    updated_at: string;
-}
-
-export interface Author {
-    id: number;
-    name_bn: string;
-    name_en: string | null;
-    slug: string;
-    bio: string | null;
-    birth_date: string | null;
-    death_date: string | null;
-    nationality: string | null;
-    is_active: boolean;
-    created_at: string;
-    updated_at: string;
-    // Counts
-    posts_count?: number;
-    // Computed
-    avatar_url?: string | null;
-}
-
 export interface User {
     id: number;
     name: string;
@@ -200,13 +141,13 @@ export interface Order {
     shipping_cost: number; // In cents/paisa
     total: number; // In cents/paisa
     status:
-    | 'pending'
-    | 'confirmed'
-    | 'processing'
-    | 'shipped'
-    | 'delivered'
-    | 'cancelled'
-    | 'refunded';
+        | 'pending'
+        | 'confirmed'
+        | 'processing'
+        | 'shipped'
+        | 'delivered'
+        | 'cancelled'
+        | 'refunded';
     payment_status: 'unpaid' | 'paid' | 'refunded';
     payment_method: string | null;
     payment_note: string | null;
@@ -314,7 +255,14 @@ export interface GiftCard {
     original_amount: number; // In cents/paisa
     balance: number; // In cents/paisa
     currency: string;
-    status: 'pending' | 'active' | 'claimed' | 'partially_used' | 'fully_used' | 'expired' | 'cancelled';
+    status:
+        | 'pending'
+        | 'active'
+        | 'claimed'
+        | 'partially_used'
+        | 'fully_used'
+        | 'expired'
+        | 'cancelled';
     purchaser_user_id: number;
     recipient_email: string | null;
     recipient_user_id: number | null;

@@ -33,14 +33,13 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { ColumnDef } from '@tanstack/react-table';
 import {
+    ArrowLeft,
     Eye,
     MoreVertical,
     Pencil,
     Plus,
     Search,
     Trash,
-    Calendar,
-    User,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -99,7 +98,12 @@ const statusColors: Record<string, string> = {
     archived: 'outline',
 };
 
-export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }: Props) {
+export default function BlogsIndex({
+    blogs,
+    authors,
+    isAdmin = false,
+    filters,
+}: Props) {
     const [search, setSearch] = useState(filters.search);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedBlog, setSelectedBlog] = useState<Blog | null>(null);
@@ -147,7 +151,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                 const blog = row.original;
                 const imageUrl = blog.featured_image_url || blog.featured_image;
                 return (
-                    <div className="h-16 w-16 rounded overflow-hidden bg-gray-100">
+                    <div className="h-16 w-16 overflow-hidden rounded bg-gray-100">
                         {imageUrl ? (
                             <img
                                 src={imageUrl}
@@ -216,13 +220,17 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                 return row.original.published_date || '-';
             },
         },
-        ...(isAdmin ? [{
-            accessorKey: 'author_name',
-            header: 'Author',
-            cell: ({ row }) => {
-                return row.original.author_name || 'Unknown';
-            },
-        }] : []),
+        ...(isAdmin
+            ? [
+                  {
+                      accessorKey: 'author_name',
+                      header: 'Author',
+                      cell: ({ row }) => {
+                          return row.original.author_name || 'Unknown';
+                      },
+                  },
+              ]
+            : []),
         {
             id: 'actions',
             header: 'Actions',
@@ -237,14 +245,19 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             <DropdownMenuItem asChild>
-                                <Link href={`/blogs/${blog.slug}`} target="_blank">
-                                    <Eye className="h-4 w-4 mr-2" />
+                                <Link
+                                    href={`/blogs/${blog.slug}`}
+                                    target="_blank"
+                                >
+                                    <Eye className="mr-2 h-4 w-4" />
                                     View
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                                <Link href={`/management/blogs/${blog.id}/edit`}>
-                                    <Pencil className="h-4 w-4 mr-2" />
+                                <Link
+                                    href={`/management/blogs/${blog.id}/edit`}
+                                >
+                                    <Pencil className="mr-2 h-4 w-4" />
                                     Edit
                                 </Link>
                             </DropdownMenuItem>
@@ -255,7 +268,7 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                 }}
                                 className="text-destructive"
                             >
-                                <Trash className="h-4 w-4 mr-2" />
+                                <Trash className="mr-2 h-4 w-4" />
                                 Delete
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -271,8 +284,13 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
 
             <div className="flex flex-col gap-6">
                 {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
+                <div className="flex items-center gap-4">
+                    <Button variant="outline" size="icon" asChild>
+                        <Link href="/dashboard">
+                            <ArrowLeft />
+                        </Link>
+                    </Button>
+                    <div className="flex-1">
                         <h1 className="text-2xl font-semibold">Blogs</h1>
                         <p className="text-muted-foreground">
                             {isAdmin
@@ -280,14 +298,15 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                 : 'Manage your blog posts'}
                         </p>
                         {isAdmin && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                                Note: Frontend shows only published blogs from all authors
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Note: Frontend shows only published blogs from
+                                all authors
                             </p>
                         )}
                     </div>
                     <Button asChild>
                         <Link href="/management/blogs/create">
-                            <Plus className="h-4 w-4 mr-2" />
+                            <Plus className="mr-2 h-4 w-4" />
                             Create Blog
                         </Link>
                     </Button>
@@ -296,9 +315,9 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                 {/* Filters */}
                 <Card>
                     <CardContent className="pt-6">
-                        <div className="flex flex-col sm:flex-row gap-4">
-                            <div className="flex-1 relative">
-                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                        <div className="flex flex-col gap-4 sm:flex-row">
+                            <div className="relative flex-1">
+                                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform text-gray-400" />
                                 <Input
                                     placeholder="Search blogs..."
                                     value={search}
@@ -316,11 +335,17 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                         '/management/blogs',
                                         {
                                             search: filters.search || undefined,
-                                            status: value === 'all' ? undefined : value,
+                                            status:
+                                                value === 'all'
+                                                    ? undefined
+                                                    : value,
                                             author: filters.author || undefined,
                                             page: 1,
                                         },
-                                        { preserveState: true, preserveScroll: true },
+                                        {
+                                            preserveState: true,
+                                            preserveScroll: true,
+                                        },
                                     );
                                 }}
                             >
@@ -328,10 +353,16 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                     <SelectValue placeholder="Status" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">All Status</SelectItem>
+                                    <SelectItem value="all">
+                                        All Status
+                                    </SelectItem>
                                     <SelectItem value="draft">Draft</SelectItem>
-                                    <SelectItem value="published">Published</SelectItem>
-                                    <SelectItem value="archived">Archived</SelectItem>
+                                    <SelectItem value="published">
+                                        Published
+                                    </SelectItem>
+                                    <SelectItem value="archived">
+                                        Archived
+                                    </SelectItem>
                                 </SelectContent>
                             </Select>
                             {isAdmin && authors && (
@@ -341,12 +372,20 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                         router.get(
                                             '/management/blogs',
                                             {
-                                                search: filters.search || undefined,
-                                                status: filters.status || undefined,
-                                                author: value === 'all' ? undefined : value,
+                                                search:
+                                                    filters.search || undefined,
+                                                status:
+                                                    filters.status || undefined,
+                                                author:
+                                                    value === 'all'
+                                                        ? undefined
+                                                        : value,
                                                 page: 1,
                                             },
-                                            { preserveState: true, preserveScroll: true },
+                                            {
+                                                preserveState: true,
+                                                preserveScroll: true,
+                                            },
                                         );
                                     }}
                                 >
@@ -354,9 +393,14 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
                                         <SelectValue placeholder="Author" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="all">All Authors</SelectItem>
+                                        <SelectItem value="all">
+                                            All Authors
+                                        </SelectItem>
                                         {authors.map((author) => (
-                                            <SelectItem key={author.id} value={author.id.toString()}>
+                                            <SelectItem
+                                                key={author.id}
+                                                value={author.id.toString()}
+                                            >
                                                 {author.name}
                                             </SelectItem>
                                         ))}
@@ -388,17 +432,23 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
             </div>
 
             {/* Delete Dialog */}
-            <AlertDialog open={openDeleteDialog} onOpenChange={setOpenDeleteDialog}>
+            <AlertDialog
+                open={openDeleteDialog}
+                onOpenChange={setOpenDeleteDialog}
+            >
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete Blog</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete "{selectedBlog?.title}"? This
-                            action cannot be undone.
+                            Are you sure you want to delete "
+                            {selectedBlog?.title}"? This action cannot be
+                            undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel disabled={isDeleting}>
+                            Cancel
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleDelete}
                             disabled={isDeleting}
@@ -412,4 +462,3 @@ export default function BlogsIndex({ blogs, authors, isAdmin = false, filters }:
         </AppLayout>
     );
 }
-

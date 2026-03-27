@@ -64,8 +64,19 @@ class UserProfileController extends Controller
         $user->save();
         $user->load('media');
 
-        // Return updated user data
-        return redirect()->route('user.profile')->with('success', 'Profile updated successfully.');
+        // Return updated user data with fresh avatar URL
+        return back()->with([
+            'success' => 'Profile updated successfully.',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'username' => $user->username,
+                'bio' => $user->bio,
+                'avatar' => $user->getFirstMediaUrl('avatar'),
+                'created_at' => $user->created_at,
+            ],
+        ]);
     }
 
     public function deleteAvatar(Request $request)

@@ -182,7 +182,7 @@ class EventController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug'],
-            'description' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'event_date' => ['required', 'date'],
             'start_time' => ['required', 'string'],
@@ -204,6 +204,29 @@ class EventController extends Controller
             'images' => ['nullable', 'array', 'max:10'],
             'images.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
         ]);
+
+        // Validate early bird conditional fields
+        if (!empty($validated['early_bird_type']) && $validated['early_bird_type'] !== 'none') {
+            if ($validated['early_bird_type'] === 'date') {
+                if (empty($validated['early_bird_ends_at'])) {
+                    return back()->withErrors(['early_bird_ends_at' => 'End date is required when early bird type is date-based.'])->withInput();
+                }
+                if (!empty($validated['early_bird_ticket_limit'])) {
+                    return back()->withErrors(['early_bird_ticket_limit' => 'Ticket limit should not be set when using date-based early bird.'])->withInput();
+                }
+            }
+            if ($validated['early_bird_type'] === 'quota') {
+                if (empty($validated['early_bird_ticket_limit'])) {
+                    return back()->withErrors(['early_bird_ticket_limit' => 'Ticket limit is required when early bird type is quota-based.'])->withInput();
+                }
+                if (!empty($validated['early_bird_ends_at'])) {
+                    return back()->withErrors(['early_bird_ends_at' => 'End date should not be set when using quota-based early bird.'])->withInput();
+                }
+            }
+            if (empty($validated['early_bird_price'])) {
+                return back()->withErrors(['early_bird_price' => 'Early bird price is required when early bird is enabled.'])->withInput();
+            }
+        }
 
         // Convert price to cents if provided in KShs
         if ($validated['price_per_ticket'] < 10000) {
@@ -292,7 +315,7 @@ class EventController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:events,slug,' . $event->id],
-            'description' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
             'short_description' => ['nullable', 'string', 'max:500'],
             'event_date' => ['required', 'date'],
             'start_time' => ['required', 'string'],
@@ -314,6 +337,29 @@ class EventController extends Controller
             'images' => ['nullable', 'array', 'max:10'],
             'images.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
         ]);
+
+        // Validate early bird conditional fields
+        if (!empty($validated['early_bird_type']) && $validated['early_bird_type'] !== 'none') {
+            if ($validated['early_bird_type'] === 'date') {
+                if (empty($validated['early_bird_ends_at'])) {
+                    return back()->withErrors(['early_bird_ends_at' => 'End date is required when early bird type is date-based.'])->withInput();
+                }
+                if (!empty($validated['early_bird_ticket_limit'])) {
+                    return back()->withErrors(['early_bird_ticket_limit' => 'Ticket limit should not be set when using date-based early bird.'])->withInput();
+                }
+            }
+            if ($validated['early_bird_type'] === 'quota') {
+                if (empty($validated['early_bird_ticket_limit'])) {
+                    return back()->withErrors(['early_bird_ticket_limit' => 'Ticket limit is required when early bird type is quota-based.'])->withInput();
+                }
+                if (!empty($validated['early_bird_ends_at'])) {
+                    return back()->withErrors(['early_bird_ends_at' => 'End date should not be set when using quota-based early bird.'])->withInput();
+                }
+            }
+            if (empty($validated['early_bird_price'])) {
+                return back()->withErrors(['early_bird_price' => 'Early bird price is required when early bird is enabled.'])->withInput();
+            }
+        }
 
         // Convert price to cents if provided in KShs
         if ($validated['price_per_ticket'] < 10000) {

@@ -1,8 +1,12 @@
-import { Head, Link } from '@inertiajs/react';
-import AppLayout from '@/layouts/app-layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import {
     Table,
     TableBody,
@@ -11,8 +15,10 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Edit, Eye, FileText } from 'lucide-react';
+import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft, Edit, Eye, FileText } from 'lucide-react';
 
 interface LegalPage {
     id: number | null;
@@ -50,8 +56,13 @@ export default function LegalPagesIndex({ pages }: Props) {
             <Head title="Legal Pages" />
 
             <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                    <div>
+                <div className="flex items-center gap-4">
+                    <Button variant="outline" size="icon" asChild>
+                        <Link href="/management/cms">
+                            <ArrowLeft />
+                        </Link>
+                    </Button>
+                    <div className="flex-1">
                         <h1 className="text-2xl font-semibold">Legal Pages</h1>
                         <p className="text-muted-foreground">
                             Manage your website's legal and informational pages
@@ -66,7 +77,8 @@ export default function LegalPagesIndex({ pages }: Props) {
                             Legal & Policy Pages
                         </CardTitle>
                         <CardDescription>
-                            Edit the content of your terms, privacy policy, refund policy, and delivery information pages.
+                            Edit the content of your terms, privacy policy,
+                            refund policy, and delivery information pages.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -76,7 +88,9 @@ export default function LegalPagesIndex({ pages }: Props) {
                                     <TableHead>Page</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Last Updated</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead className="text-right">
+                                        Actions
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -84,15 +98,25 @@ export default function LegalPagesIndex({ pages }: Props) {
                                     <TableRow key={page.slug}>
                                         <TableCell>
                                             <div>
-                                                <p className="font-medium">{page.title}</p>
+                                                <p className="font-medium">
+                                                    {page.title}
+                                                </p>
                                                 <p className="text-sm text-muted-foreground">
                                                     /{page.slug}
                                                 </p>
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant={page.is_active ? 'default' : 'secondary'}>
-                                                {page.is_active ? 'Active' : 'Draft'}
+                                            <Badge
+                                                variant={
+                                                    page.is_active
+                                                        ? 'default'
+                                                        : 'secondary'
+                                                }
+                                            >
+                                                {page.is_active
+                                                    ? 'Active'
+                                                    : 'Draft'}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -106,7 +130,9 @@ export default function LegalPagesIndex({ pages }: Props) {
                                                     asChild
                                                 >
                                                     <a
-                                                        href={getSlugUrl(page.slug)}
+                                                        href={getSlugUrl(
+                                                            page.slug,
+                                                        )}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                     >
@@ -118,7 +144,9 @@ export default function LegalPagesIndex({ pages }: Props) {
                                                     size="sm"
                                                     asChild
                                                 >
-                                                    <Link href={`/management/cms/legal-pages/${page.slug}/edit`}>
+                                                    <Link
+                                                        href={`/management/cms/legal-pages/${page.slug}/edit`}
+                                                    >
                                                         <Edit className="h-4 w-4" />
                                                     </Link>
                                                 </Button>

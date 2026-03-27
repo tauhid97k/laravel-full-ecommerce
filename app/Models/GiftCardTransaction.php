@@ -34,12 +34,12 @@ class GiftCardTransaction extends Model
 
     // ==================== ACCESSORS ====================
 
-    public function getAmountInTakaAttribute(): float
+    public function getAmountInKshsAttribute(): float
     {
         return $this->amount / 100;
     }
 
-    public function getBalanceAfterInTakaAttribute(): float
+    public function getBalanceAfterInKshsAttribute(): float
     {
         return $this->balance_after / 100;
     }

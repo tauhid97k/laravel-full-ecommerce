@@ -12,7 +12,15 @@ echo "Using PORT: $PORT"
 # Update nginx config with runtime port
 sed -i "s/__PORT__/$PORT/g" /etc/nginx/nginx.conf
 
-# Migrations (disabled by default; uncomment to run)
+# Ensure storage directories exist (Railway volume starts empty)
+echo "Ensuring storage directories..."
+mkdir -p storage/framework/{sessions,views,cache}
+mkdir -p storage/logs
+mkdir -p storage/app/public
+chown -R www-data:www-data storage
+chmod -R 775 storage
+
+# Migrations
 # php artisan migrate --force
 
 # Cache config for performance
