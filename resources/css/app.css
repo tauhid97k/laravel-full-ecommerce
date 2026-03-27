@@ -79,7 +79,6 @@
 
 @theme inline {
     --font-family: 'QuickSand', sans-serif;
-    --font-heading: 'Laila', sans-serif;
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
@@ -139,10 +138,6 @@
     }
     body {
         @apply bg-background text-foreground;
-    }
-
-    h1, h2, h3, h4, h5, h6 {
-        font-family: 'Laila', sans-serif;
     }
 
     a, button {
