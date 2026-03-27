@@ -1,70 +1,99 @@
 import PublicLayout from '@/layouts/public-layout';
 import { SEOHead } from '@/components/seo-head';
 
-export default function About() {
+interface CmsSection {
+    id: number;
+    key: string;
+    title: string | null;
+    description: string | null;
+    image: string | null;
+}
+
+interface AboutProps {
+    sections: Record<string, CmsSection>;
+}
+
+export default function About({ sections }: AboutProps) {
+    const heroSection = sections?.about_hero;
+    const founderSection = sections?.meet_founder;
+    const whyCaliforniaSection = sections?.why_california;
+
     return (
         <PublicLayout>
             <SEOHead
-                title="About Us - KenyaCaliforniaWines"
-                description="Discover Kenya's premier destination for premium wines. California Wines by Rose offers curated wine selections, expert guidance, and unforgettable wine experiences since 2010."
+                title="About Us - California Wines By Rose"
+                description="Like all good Ideas, California wines by Rose was conceptualized out of great love; a great love and desire of sharing a passion and taste of North America's wines with Kenya."
                 canonical="https://wineshop.test/about"
-                keywords="about us, Kenya wines, premium wines, wine shop Kenya, California wines"
+                keywords="about us, Kenya wines, premium wines, wine shop Kenya, California wines, Rose Musyoka"
             />
-            <div className="container mx-auto px-4 py-12">
-                <div className="max-w-4xl mx-auto">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-6">About Us</h1>
 
-                    <div className="prose prose-lg max-w-none">
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-semibold text-gray-800 mb-4">Our Story</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                California Wines by Rose is Kenya's premier destination for premium wines and unforgettable wine experiences.
-                                Since 2010, we have been curating the world's finest wine selections, bringing exceptional quality and
-                                unparalleled service to wine enthusiasts across Kenya.
-                            </p>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                Our passion for wine began with a simple mission: to make premium wines accessible to everyone,
-                                whether you're a seasoned connoisseur or just beginning your wine journey. We believe that every
-                                bottle tells a story, and we're here to help you discover yours.
-                            </p>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-semibold text-gray-800 mb-4">Our Mission</h2>
-                            <p className="text-gray-700 leading-relaxed mb-4">
-                                To provide exceptional wines, expert guidance, and memorable experiences that celebrate the art of wine.
-                                We are committed to sourcing only the finest selections from renowned vineyards around the world,
-                                ensuring that every bottle meets our exacting standards of quality.
-                            </p>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-semibold text-gray-800 mb-4">What We Offer</h2>
-                            <ul className="list-disc pl-6 text-gray-700 space-y-2">
-                                <li>Curated selection of premium wines from around the world</li>
-                                <li>Expert wine consultation and recommendations</li>
-                                <li>Exclusive wine tasting events and experiences</li>
-                                <li>Wine lounge for intimate gatherings and celebrations</li>
-                                <li>Wholesale options for businesses and events</li>
-                                <li>Gift services and custom wine packages</li>
-                            </ul>
-                        </section>
-
-                        <section className="mb-8">
-                            <h2 className="text-2xl font-semibold text-gray-800 mb-4">Visit Us</h2>
-                            <p className="text-gray-700 leading-relaxed mb-2">
-                                <strong>Location:</strong> Vino Luxe Lounge, Westlands
-                            </p>
-                            <p className="text-gray-700 leading-relaxed mb-2">
-                                <strong>Phone:</strong> +254 700 004499
-                            </p>
-                            <p className="text-gray-700 leading-relaxed">
-                                <strong>Email:</strong> info@californiawineskenya.com
-                            </p>
-                        </section>
+            {/* Hero Section */}
+            <section className="bg-[#FCF9F4] py-16 md:py-24">
+                <div className="container mx-auto px-4">
+                    <div className="max-w-4xl mx-auto text-center">
+                        <h1 className="text-4xl md:text-5xl font-bold text-[#6D182F] mb-6">
+                            {heroSection?.title || 'About California Wines By Rose'}
+                        </h1>
+                        <div
+                            className="text-lg md:text-xl text-gray-700 leading-relaxed [&>p]:mb-4"
+                            dangerouslySetInnerHTML={{
+                                __html: heroSection?.description || '<p>Like all good Ideas, California wines by Rose was conceptualized out of great love; a great love and desire of sharing a passion and taste of North America\'s wines with Kenya.</p><p>California wines by Rose has partnered with well-known wineries and family-owned winemakers in the State of California, Washington, and Oregon, to exclusively import, distribute, and sell their wines in the East and Central African region, with a focus on Kenya – the native home of Rose Musyoka, the founder of California Wines by Rose.</p>'
+                            }}
+                        />
                     </div>
                 </div>
-            </div>
+            </section>
+
+            {/* Meet Rose Section */}
+            <section className="bg-white py-16 md:py-24">
+                <div className="container mx-auto px-4">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="grid md:grid-cols-2 gap-12 items-center">
+                            <div>
+                                {founderSection?.image ? (
+                                    <img
+                                        src={founderSection.image}
+                                        alt="Rose Musyoka - Founder"
+                                        className="w-full rounded-lg shadow-lg"
+                                    />
+                                ) : (
+                                    <div className="aspect-square bg-gradient-to-br from-[#A42062] to-[#6D182F] rounded-lg flex items-center justify-center">
+                                        <span className="text-white text-6xl font-bold">R</span>
+                                    </div>
+                                )}
+                            </div>
+                            <div>
+                                <h2 className="text-3xl md:text-4xl font-bold text-[#6D182F] mb-6">
+                                    {founderSection?.title || 'Meet Rose – Founder, Director And Owner'}
+                                </h2>
+                                <div
+                                    className="text-gray-700 leading-relaxed [&>p]:mb-4"
+                                    dangerouslySetInnerHTML={{
+                                        __html: founderSection?.description || '<p>I\'m not a wine sommelier. I just know and enjoy a good glass of wine. And I love it even more if it\'s from California or Washington State. Although I\'ve had no involvement or training in the wine industry other than as a consumer, you may call me a wine enthusiast. During the time that I\'ve been enjoying wine, I\'ve learned a thing or two about wine, among them, that wine is about relationships and sharing.</p>'
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Why California Wine Section */}
+            <section className="bg-[#FCF9F4] py-16 md:py-24">
+                <div className="container mx-auto px-4">
+                    <div className="max-w-4xl mx-auto text-center">
+                        <h2 className="text-3xl md:text-4xl font-bold text-[#6D182F] mb-6">
+                            {whyCaliforniaSection?.title || 'Why California Wine'}
+                        </h2>
+                        <div
+                            className="text-lg text-gray-700 leading-relaxed [&>p]:mb-4"
+                            dangerouslySetInnerHTML={{
+                                __html: whyCaliforniaSection?.description || '<p>The United States of America (USA) as a country ranks 4th worldwide in terms of wine production; thanks to the substantial quantities produced in the Golden State of California and other smaller wine-grape growing states.</p>'
+                            }}
+                        />
+                    </div>
+                </div>
+            </section>
         </PublicLayout>
     );
 }

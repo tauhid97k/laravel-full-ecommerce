@@ -568,7 +568,10 @@ Route::middleware(['auth'])->group(function () {
 
 // Static Pages
 Route::get('/about', function () {
-    return Inertia::render('about');
+    $sections = \App\Models\Cms\Section::getByPage('about');
+    return Inertia::render('about', [
+        'sections' => $sections->keyBy('key'),
+    ]);
 })->name('about');
 
 Route::get('/faqs', function () {

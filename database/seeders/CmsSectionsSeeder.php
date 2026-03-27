@@ -147,7 +147,7 @@ class CmsSectionsSeeder extends Seeder
                 'title' => 'Our Story',
                 'subtitle' => 'About California Wines By Rose',
                 'description' => null,
-                'content' => '<p>California Wines by Rose was conceived out of a love for North American wines, focusing on Kenya. We have built strong partnerships with winemakers in California, Washington, and Oregon to bring you the finest selection of wines.</p><p>Founded by Rose Mugoika, our mission is to make premium wines accessible to wine enthusiasts across Kenya. We curate each bottle with care, ensuring that every wine in our collection meets our high standards for quality and taste.</p><p>From our wine lounge to your doorstep, we\'re committed to providing an exceptional wine experience that celebrates the art of winemaking and the joy of sharing great wine with friends and family.</p>',
+                'content' => '<p>California Wines by Rose was conceived out of a love for North American wines, focusing on Kenya. We have built strong partnerships with winemakers in California, Washington, and Oregon to bring you the finest selection of wines.</p><p>Founded by Rose Musyoka, our mission is to make premium wines accessible to wine enthusiasts across Kenya. We curate each bottle with care, ensuring that every wine in our collection meets our high standards for quality and taste.</p><p>From our wine lounge to your doorstep, we\'re committed to providing an exceptional wine experience that celebrates the art of winemaking and the joy of sharing great wine with friends and family.</p>',
                 'image' => null,
                 'background_image' => null,
                 'cta_buttons' => json_encode([
@@ -164,6 +164,59 @@ class CmsSectionsSeeder extends Seeder
                     'images' => [],
                     'background_color' => 'white'
                 ]),
+            ],
+
+            // ===== ABOUT PAGE SECTIONS =====
+
+            // About Hero Section
+            [
+                'key' => 'about_hero',
+                'name' => 'About Hero Section',
+                'page' => 'about',
+                'title' => 'About California Wines By Rose',
+                'subtitle' => null,
+                'description' => '<p>Like all good Ideas, California wines by Rose was conceptualized out of great love; a great love and desire of sharing a passion and taste of North America\'s wines with Kenya.</p><p>California wines by Rose has partnered with well-known wineries and family-owned winemakers in the State of California, Washington, and Oregon, to exclusively import, distribute, and sell their wines in the East and Central African region, with a focus on Kenya – the native home of Rose Musyoka, the founder of California Wines by Rose.</p>',
+                'content' => null,
+                'image' => null,
+                'background_image' => null,
+                'cta_buttons' => null,
+                'is_active' => true,
+                'sort_order' => 1,
+                'settings' => null,
+            ],
+
+            // Meet Rose Section
+            [
+                'key' => 'meet_founder',
+                'name' => 'Meet The Founder Section',
+                'page' => 'about',
+                'title' => 'Meet Rose – Founder, Director And Owner',
+                'subtitle' => null,
+                'description' => '<p>I\'m not a wine sommelier. I just know and enjoy a good glass of wine. And I love it even more if it\'s from California or Washington State. Although I\'ve had no involvement or training in the wine industry other than as a consumer, you may call me a wine enthusiast. During the time that I\'ve been enjoying wine, I\'ve learned a thing or two about wine, among them, that wine is about relationships and sharing.</p>',
+                'content' => null,
+                'image' => null,
+                'background_image' => null,
+                'cta_buttons' => null,
+                'is_active' => true,
+                'sort_order' => 2,
+                'settings' => null,
+            ],
+
+            // Why California Wine Section
+            [
+                'key' => 'why_california',
+                'name' => 'Why California Wine Section',
+                'page' => 'about',
+                'title' => 'Why California Wine',
+                'subtitle' => null,
+                'description' => '<p>The United States of America (USA) as a country ranks 4th worldwide in terms of wine production; thanks to the substantial quantities produced in the Golden State of California and other smaller wine-grape growing states.</p>',
+                'content' => null,
+                'image' => null,
+                'background_image' => null,
+                'cta_buttons' => null,
+                'is_active' => true,
+                'sort_order' => 3,
+                'settings' => null,
             ],
         ];
 
