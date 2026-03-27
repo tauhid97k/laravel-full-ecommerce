@@ -124,14 +124,14 @@ export function PublicFooter() {
                                         Wine Gifts
                                     </Link>
                                 </li>
-                                <li>
+                                {/* <li>
                                     <Link
                                         href="/wholesale"
                                         className="text-sm text-white/90 transition-colors hover:text-white"
                                     >
                                         Wholesale
                                     </Link>
-                                </li>
+                                </li> */}
                             </ul>
                         </div>
 
