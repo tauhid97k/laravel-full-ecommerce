@@ -40,6 +40,9 @@ export default function About({ sections }: AboutProps) {
                                 __html: heroSection?.description || '<p>Like all good Ideas, California wines by Rose was conceptualized out of great love; a great love and desire of sharing a passion and taste of North America\'s wines with Kenya.</p><p>California wines by Rose has partnered with well-known wineries and family-owned winemakers in the State of California, Washington, and Oregon, to exclusively import, distribute, and sell their wines in the East and Central African region, with a focus on Kenya – the native home of Rose Musyoka, the founder of California Wines by Rose.</p>'
                             }}
                         />
+                        <a href="/california-wines-rose" className="inline-block mt-6 px-8 py-3 bg-[#6D182F] text-white font-semibold rounded-lg hover:bg-[#5a1326] transition-colors">
+                            Read More
+                        </a>
                     </div>
                 </div>
             </section>
@@ -72,6 +75,9 @@ export default function About({ sections }: AboutProps) {
                                         __html: founderSection?.description || '<p>I\'m not a wine sommelier. I just know and enjoy a good glass of wine. And I love it even more if it\'s from California or Washington State. Although I\'ve had no involvement or training in the wine industry other than as a consumer, you may call me a wine enthusiast. During the time that I\'ve been enjoying wine, I\'ve learned a thing or two about wine, among them, that wine is about relationships and sharing.</p>'
                                     }}
                                 />
+                                <a href="/meet-rose" className="inline-block mt-6 px-8 py-3 bg-[#6D182F] text-white font-semibold rounded-lg hover:bg-[#5a1326] transition-colors">
+                                    Read More
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -91,6 +97,9 @@ export default function About({ sections }: AboutProps) {
                                 __html: whyCaliforniaSection?.description || '<p>The United States of America (USA) as a country ranks 4th worldwide in terms of wine production; thanks to the substantial quantities produced in the Golden State of California and other smaller wine-grape growing states.</p>'
                             }}
                         />
+                        <a href="/why-california-wine" className="inline-block mt-6 px-8 py-3 bg-[#6D182F] text-white font-semibold rounded-lg hover:bg-[#5a1326] transition-colors">
+                            Read More
+                        </a>
                     </div>
                 </div>
             </section>
