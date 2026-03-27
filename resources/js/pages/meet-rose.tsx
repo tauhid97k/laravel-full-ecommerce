@@ -29,10 +29,10 @@ export default function MeetRose({ sections }: MeetRoseProps) {
             {/* Hero Section */}
             <section className="bg-white py-12 md:py-16">
                 <div className="container mx-auto px-4">
-                    <div className="grid md:grid-cols-2 gap-12 items-start max-w-5xl mx-auto mb-16">
+                    <div className="grid md:grid-cols-2 gap-12 items-center max-w-5xl mx-auto mb-16">
                         {/* Left - Rose Image */}
                         <div>
-                            <img src="/images/meet-rose-1.png" alt="Rose - Founder" className="w-full h-auto rounded-lg shadow-lg" />
+                            <img src="/images/story-3.png" alt="Rose - Founder" className="w-full h-auto rounded-lg shadow-lg" />
                         </div>
                         {/* Right - Intro */}
                         <div>
@@ -76,8 +76,8 @@ export default function MeetRose({ sections }: MeetRoseProps) {
 
                         {/* Two Images */}
                         <div className="grid md:grid-cols-2 gap-6 my-10">
-                            <img src="/images/meet-rose-2.png" alt="Wine Tasting" className="w-full h-64 md:h-80 object-cover rounded-lg shadow-lg" />
-                            <img src="/images/meet-rose-3.png" alt="Wine Collection" className="w-full h-64 md:h-80 object-cover rounded-lg shadow-lg" />
+                            <img src="/images/testing-wine.png" alt="Wine Tasting" className="w-full h-64 md:h-80 object-cover rounded-lg shadow-lg" />
+                            <img src="/images/tasting-room.png" alt="Wine Collection" className="w-full h-64 md:h-80 object-cover rounded-lg shadow-lg" />
                         </div>
 
                         <p className="text-gray-700 leading-relaxed mb-6">
@@ -109,9 +109,9 @@ export default function MeetRose({ sections }: MeetRoseProps) {
                         </p>
 
                         {/* Image */}
-                        <div className="my-10">
+                        {/* <div className="my-10">
                             <img src="/images/meet-rose-4.png" alt="Wine Journey" className="w-full h-auto rounded-lg shadow-lg" />
-                        </div>
+                        </div> */}
 
                         <p className="text-gray-700 leading-relaxed mb-6">
                             From the breath-taking views of Santa Cruz Mountains in California where 'Tradition, Quality, and Craft' is their art of making fine wine, to holidays and wine events in Napa and Sonoma Valley (the two popular grape-growing regions) I've learned so much about wine. Through hosting parties with my Kenyan friends, I also got to learn which American wines appeal to the unique Kenya palate.
