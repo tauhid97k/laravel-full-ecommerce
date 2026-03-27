@@ -52,6 +52,53 @@ type WineLoungeFeature = {
     description: string;
 };
 
+type FeatureOffer = {
+    icon: string;
+    main_text: string;
+    promo_text: string;
+};
+
+function parseFeaturesContent(raw: unknown): FeatureOffer[] {
+    const fallback: FeatureOffer[] = [
+        { icon: 'Gift', main_text: 'Buy 1 Get 2nd', promo_text: '50% Off' },
+        { icon: 'Truck', main_text: 'Free Delivery', promo_text: 'Orders 5000+' },
+        { icon: 'Wine', main_text: 'Unwind With Wine', promo_text: 'Fridays Ksh 550/Glass' },
+        { icon: 'Percent', main_text: 'Get 5% OFF', promo_text: 'Your First Order' },
+    ];
+
+    if (typeof raw !== 'string' || raw.trim() === '') {
+        return fallback;
+    }
+
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+            return fallback;
+        }
+
+        const features = parsed
+            .map((item) => {
+                const obj = item as Record<string, unknown>;
+                const icon = obj.icon;
+                const main_text = obj.main_text;
+                const promo_text = obj.promo_text;
+                if (
+                    typeof icon === 'string' &&
+                    typeof main_text === 'string' &&
+                    typeof promo_text === 'string'
+                ) {
+                    return { icon, main_text, promo_text };
+                }
+                return null;
+            })
+            .filter((x): x is FeatureOffer => x !== null);
+
+        return features.length > 0 ? features : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
 function parseWineLoungeContent(raw: unknown): { heading: string; features: WineLoungeFeature[] } {
     const fallback: { heading: string; features: WineLoungeFeature[] } = {
         heading: 'Experience the Essence of Wine Culture',
@@ -130,9 +177,12 @@ export default function CmsSectionsEdit({ section }: Props) {
     });
 
      const isWineLounge = data.key === 'wine_lounge';
+     const isFeatures = data.key === 'features';
      const parsedWineLounge = React.useMemo(() => parseWineLoungeContent(section.content || ''), [section.content]);
+     const parsedFeatures = React.useMemo(() => parseFeaturesContent(section.content || ''), [section.content]);
      const [wineLoungeHeading, setWineLoungeHeading] = React.useState(parsedWineLounge.heading);
      const [wineLoungeFeatures, setWineLoungeFeatures] = React.useState<WineLoungeFeature[]>(parsedWineLounge.features);
+     const [featuresOffers, setFeaturesOffers] = React.useState<FeatureOffer[]>(parsedFeatures);
 
      React.useEffect(() => {
          if (!isWineLounge) {
@@ -146,6 +196,13 @@ export default function CmsSectionsEdit({ section }: Props) {
              })
          );
      }, [isWineLounge, setData, wineLoungeHeading, wineLoungeFeatures]);
+
+     React.useEffect(() => {
+         if (!isFeatures) {
+             return;
+         }
+         setData('content', JSON.stringify(featuresOffers));
+     }, [isFeatures, setData, featuresOffers]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -257,7 +314,103 @@ export default function CmsSectionsEdit({ section }: Props) {
                                 />
                             </div>
 
-                            {isWineLounge ? (
+                            {isFeatures ? (
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <Label>Features & Offers</Label>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() =>
+                                                    setFeaturesOffers((prev) => [
+                                                        ...prev,
+                                                        { icon: 'Gift', main_text: '', promo_text: '' },
+                                                    ])
+                                                }
+                                            >
+                                                <Plus className="mr-2 h-4 w-4" />
+                                                Add Feature
+                                            </Button>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">
+                                            Add promotional features and offers that appear on the homepage
+                                        </p>
+
+                                        <div className="space-y-3">
+                                            {featuresOffers.map((feature, index) => (
+                                                <div key={index} className="rounded-lg border border-border p-4">
+                                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                                                        <div className="space-y-2 md:col-span-3">
+                                                            <Label>Icon</Label>
+                                                            <IconPickerDialog
+                                                                value={feature.icon}
+                                                                onChange={(iconName) =>
+                                                                    setFeaturesOffers((prev) =>
+                                                                        prev.map((f, i) =>
+                                                                            i === index ? { ...f, icon: iconName } : f
+                                                                        )
+                                                                    )
+                                                                }
+                                                            />
+                                                        </div>
+
+                                                        <div className="space-y-2 md:col-span-4">
+                                                            <Label>Main Text</Label>
+                                                            <Input
+                                                                value={feature.main_text}
+                                                                onChange={(e) =>
+                                                                    setFeaturesOffers((prev) =>
+                                                                        prev.map((f, i) =>
+                                                                            i === index ? { ...f, main_text: e.target.value } : f
+                                                                        )
+                                                                    )
+                                                                }
+                                                                placeholder="e.g., Buy 1 Get 2nd"
+                                                            />
+                                                        </div>
+
+                                                        <div className="space-y-2 md:col-span-4">
+                                                            <Label>Promo Text</Label>
+                                                            <Input
+                                                                value={feature.promo_text}
+                                                                onChange={(e) =>
+                                                                    setFeaturesOffers((prev) =>
+                                                                        prev.map((f, i) =>
+                                                                            i === index
+                                                                                ? { ...f, promo_text: e.target.value }
+                                                                                : f
+                                                                        )
+                                                                    )
+                                                                }
+                                                                placeholder="e.g., 50% Off"
+                                                            />
+                                                        </div>
+
+                                                        <div className="flex items-end justify-end md:col-span-1">
+                                                            <Button
+                                                                type="button"
+                                                                variant="destructive"
+                                                                size="icon"
+                                                                onClick={() =>
+                                                                    setFeaturesOffers((prev) =>
+                                                                        prev.filter((_, i) => i !== index)
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <Textarea className="hidden" value={data.content} readOnly rows={2} />
+                                    </div>
+                                </div>
+                            ) : isWineLounge ? (
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Label htmlFor="wine_lounge_heading">Heading</Label>
