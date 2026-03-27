@@ -1,20 +1,7 @@
 import PublicLayout from '@/layouts/public-layout';
 import { SEOHead } from '@/components/seo-head';
 
-interface CmsSection {
-    id: number;
-    key: string;
-    title: string | null;
-    description: string | null;
-    image: string | null;
-}
-
-interface CaliforniaWinesRoseProps {
-    sections: Record<string, CmsSection>;
-}
-
-export default function CaliforniaWinesRose({ sections }: CaliforniaWinesRoseProps) {
-    const mainSection = sections?.california_wines_rose_content;
+export default function CaliforniaWinesRose() {
 
     return (
         <PublicLayout>

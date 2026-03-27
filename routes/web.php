@@ -20,11 +20,9 @@ use App\Http\Controllers\EventBookingController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\TestimonialController;
 use App\Http\Controllers\Cms\SettingController;
-use App\Http\Controllers\Cms\PageController;
 use App\Http\Controllers\Cms\SectionController;
 use App\Http\Controllers\Cms\FaqController;
 use App\Http\Controllers\Cms\SeoController;
-use App\Http\Controllers\Cms\CmsMediaController;
 use App\Http\Controllers\Cms\LegalPageController;
 use App\Http\Controllers\Admin\OrderDiscountController;
 use App\Http\Controllers\Admin\HomepageOfferController;
@@ -33,7 +31,6 @@ use App\Http\Controllers\PublicController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Laravel\Fortify\Features;
 
 Route::get('/', [PublicController::class, 'home'])->name('home');
 
