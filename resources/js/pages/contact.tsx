@@ -35,13 +35,20 @@ export default function Contact() {
                 canonical="https://wineshop.test/contact"
                 keywords="contact, Kenya wines, wine shop, get in touch, wine inquiries"
             />
+            {/* Hero Section */}
+            <div className="bg-[#FCF9F4] py-12">
+                <div className="container mx-auto px-4">
+                    <div className="max-w-4xl mx-auto text-center">
+                        <h1 className="text-4xl md:text-5xl font-bold text-[#6D182F] mb-6">Contact Us</h1>
+                        <p className="text-gray-700 text-lg leading-relaxed">
+                            California Wines by Rose is a leading wholesaler and retailer of wines for quality-seeking and curious drinkers. We're the top supplier of wines from the Republic of Georgia and American wines in Kenya. Sourced directly from the Republic of Georgia, California, Washington State and Oregon, our wines are high quality, authentic and fruit-forward. Our shop is located at KENRAIL Towers, Westlands, Nairobi. Please use the information below to call or email us. Or visit us at our shop.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <div className="container mx-auto px-4 py-12">
                 <div className="max-w-6xl mx-auto">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-4">Contact Us</h1>
-                    <p className="text-gray-600 mb-8">
-                        Have a question or need assistance? We'd love to hear from you!
-                    </p>
-
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                         {/* Contact Information */}
                         <div className="space-y-6">
@@ -55,7 +62,7 @@ export default function Contact() {
                                         <div>
                                             <h3 className="font-semibold text-gray-900 mb-1">Address</h3>
                                             <p className="text-gray-700">
-                                                Vino Luxe Lounge, Westlands<br />
+                                                KENRAIL Towers, Westlands<br />
                                                 Nairobi, Kenya
                                             </p>
                                         </div>
@@ -196,6 +203,23 @@ export default function Contact() {
                                     {processing ? 'Sending...' : 'Send Message'}
                                 </Button>
                             </form>
+                        </div>
+                    </div>
+
+                    {/* Map Section */}
+                    <div className="mt-12">
+                        <h2 className="text-2xl font-semibold text-gray-900 mb-6">Find Us</h2>
+                        <div className="rounded-lg overflow-hidden shadow-lg">
+                            <iframe
+                                src="https://maps.google.com/maps?cid=16177912270145755521&output=embed"
+                                width="100%"
+                                height="400"
+                                style={{ border: 0 }}
+                                allowFullScreen
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                                title="California Wines by Rose Location - KENRAIL Towers, Westlands, Nairobi"
+                            />
                         </div>
                     </div>
                 </div>
