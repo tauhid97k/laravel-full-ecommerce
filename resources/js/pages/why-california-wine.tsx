@@ -40,7 +40,7 @@ export default function WhyCaliforniaWine({ sections }: WhyCaliforniaWineProps) 
                         </div>
                         {/* Right - Image */}
                         <div>
-                            <img src="/images/why-california-wine.png" alt="California Wine" className="w-full h-auto rounded-lg shadow-lg" />
+                            <img src="/images/napa-valley.png" alt="California Wine" className="w-full h-auto rounded-lg shadow-lg" />
                         </div>
                     </div>
                 </div>
