@@ -577,6 +577,27 @@ Route::get('/about', function () {
     ]);
 })->name('about');
 
+Route::get('/california-wines-rose', function () {
+    $sections = \App\Models\Cms\Section::getByPage('california-wines-rose');
+    return Inertia::render('california-wines-rose', [
+        'sections' => $sections->keyBy('key'),
+    ]);
+})->name('california-wines-rose');
+
+Route::get('/meet-rose', function () {
+    $sections = \App\Models\Cms\Section::getByPage('meet-rose');
+    return Inertia::render('meet-rose', [
+        'sections' => $sections->keyBy('key'),
+    ]);
+})->name('meet-rose');
+
+Route::get('/why-california-wine', function () {
+    $sections = \App\Models\Cms\Section::getByPage('why-california-wine');
+    return Inertia::render('why-california-wine', [
+        'sections' => $sections->keyBy('key'),
+    ]);
+})->name('why-california-wine');
+
 Route::get('/faqs', function () {
     return Inertia::render('faqs');
 })->name('faqs');
