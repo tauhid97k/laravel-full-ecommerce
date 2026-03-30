@@ -6,6 +6,8 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Middleware;
+use App\Models\Category;
+use App\Models\Region;
 use App\Services\CmsService;
 
 class HandleInertiaRequests extends Middleware
@@ -98,7 +100,42 @@ class HandleInertiaRequests extends Middleware
                 'info' => fn () => $request->session()->get('info'),
                 'warning' => fn () => $request->session()->get('warning'),
             ],
+            'navData' => fn () => $this->getNavData(),
         ];
+    }
+
+    /**
+     * Get navigation data for the public header.
+     */
+    protected function getNavData(): array
+    {
+        try {
+            $featuredCategories = Category::active()
+                ->whereNull('parent_id')
+                ->where('is_featured', true)
+                ->with(['children' => fn ($q) => $q->active()->ordered()->select('id', 'name', 'slug', 'parent_id')])
+                ->ordered()
+                ->get(['id', 'name', 'slug'])
+                ->toArray();
+
+            $shopMenuCategories = Category::active()
+                ->whereNull('parent_id')
+                ->where('show_in_under_shop_menu', true)
+                ->with(['children' => fn ($q) => $q->active()->ordered()->select('id', 'name', 'slug', 'parent_id')])
+                ->ordered()
+                ->get(['id', 'name', 'slug'])
+                ->toArray();
+
+            $regions = Region::active()
+                ->ordered()
+                ->get(['id', 'name', 'slug'])
+                ->toArray();
+
+            return compact('featuredCategories', 'shopMenuCategories', 'regions');
+        } catch (\Exception $e) {
+            Log::warning('Failed to load nav data: ' . $e->getMessage());
+            return ['featuredCategories' => [], 'shopMenuCategories' => [], 'regions' => []];
+        }
     }
 
     /**

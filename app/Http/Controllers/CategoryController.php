@@ -95,6 +95,7 @@ class CategoryController extends Controller
             'parent_id' => $validated['parent_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
             'is_featured' => $validated['is_featured'] ?? false,
+            'show_in_under_shop_menu' => $validated['show_in_under_shop_menu'] ?? false,
         ]);
 
         // Handle image upload
@@ -156,6 +157,7 @@ class CategoryController extends Controller
             'parent_id' => $validated['parent_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
             'is_featured' => $validated['is_featured'] ?? false,
+            'show_in_under_shop_menu' => $validated['show_in_under_shop_menu'] ?? false,
         ]);
 
         // Handle image: upload new or remove existing

@@ -30,6 +30,7 @@ class UpdateCategoryRequest extends FormRequest
             'parent_id' => ['nullable', 'exists:categories,id', Rule::notIn([$categoryId])],
             'is_active' => ['boolean'],
             'is_featured' => ['nullable', 'boolean'],
+            'show_in_under_shop_menu' => ['nullable', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048', new ValidFileSignature(['image/jpeg', 'image/png', 'image/webp'])],
             'remove_image' => ['nullable', 'boolean'],
         ];

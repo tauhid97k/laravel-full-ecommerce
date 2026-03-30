@@ -24,6 +24,7 @@ class Category extends Model implements HasMedia
         'parent_id',
         'is_active',
         'is_featured',
+        'show_in_under_shop_menu',
     ];
 
     protected function casts(): array
@@ -31,6 +32,7 @@ class Category extends Model implements HasMedia
         return [
             'is_active' => 'boolean',
             'is_featured' => 'boolean',
+            'show_in_under_shop_menu' => 'boolean',
         ];
     }
 
@@ -98,6 +100,14 @@ class Category extends Model implements HasMedia
     public function scopeFeatured($query)
     {
         return $query->where('is_featured', true);
+    }
+
+    /**
+     * Scope: Categories shown under Shop menu
+     */
+    public function scopeInShopMenu($query)
+    {
+        return $query->where('show_in_under_shop_menu', true);
     }
 
     // ==================== RELATIONSHIPS ====================

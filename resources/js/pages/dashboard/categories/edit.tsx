@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Loader2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Info, Loader2, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 interface Category {
@@ -27,6 +27,7 @@ interface Category {
     parent_id: number | null;
     is_active: boolean;
     is_featured: boolean;
+    show_in_under_shop_menu: boolean;
     image_url: string | null;
 }
 
@@ -55,6 +56,7 @@ export default function CategoriesEdit({ category, categories }: Props) {
         parent_id: category.parent_id?.toString() || '',
         is_active: category.is_active,
         is_featured: category.is_featured || false,
+        show_in_under_shop_menu: category.show_in_under_shop_menu || false,
         image: null as File | null,
         remove_image: false,
     });
@@ -257,6 +259,53 @@ export default function CategoriesEdit({ category, categories }: Props) {
                                             }
                                         />
                                     </div>
+
+                                    {!data.parent_id && (
+                                        <div className="rounded-md border border-dashed p-3 space-y-3">
+                                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                <Info className="size-3.5 shrink-0" />
+                                                <span>Only one display option can be active at a time.</span>
+                                            </div>
+
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <Label htmlFor="is_featured" className="font-medium">
+                                                        Show in Main Menu
+                                                    </Label>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Appears as a top-level nav item
+                                                    </p>
+                                                </div>
+                                                <Switch
+                                                    id="is_featured"
+                                                    checked={data.is_featured}
+                                                    onCheckedChange={(checked) => {
+                                                        setData('is_featured', checked);
+                                                        if (checked) setData('show_in_under_shop_menu', false);
+                                                    }}
+                                                />
+                                            </div>
+
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <Label htmlFor="show_in_under_shop_menu" className="font-medium">
+                                                        Show under Shop Menu
+                                                    </Label>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        Appears as a group in Shop dropdown
+                                                    </p>
+                                                </div>
+                                                <Switch
+                                                    id="show_in_under_shop_menu"
+                                                    checked={data.show_in_under_shop_menu}
+                                                    onCheckedChange={(checked) => {
+                                                        setData('show_in_under_shop_menu', checked);
+                                                        if (checked) setData('is_featured', false);
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                 </CardContent>
                             </Card>
 

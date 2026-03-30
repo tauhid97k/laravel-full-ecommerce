@@ -11,11 +11,24 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { home, logout } from '@/routes';
 import { Link, usePage, router } from '@inertiajs/react';
-import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, MapPin, CreditCard, Bell, HelpCircle, LogOut, Menu, X, Loader2 } from 'lucide-react';
+import { Phone, Search, UserCircle, ShoppingCart, LayoutDashboard, User, Package, MapPin, CreditCard, Bell, HelpCircle, LogOut, Menu, X, Loader2, ChevronDown, ChevronRight } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { type SharedData } from '@/types';
 import type { CmsData } from '@/types/cms';
+
+interface NavCategory {
+    id: number;
+    name: string;
+    slug: string;
+    children?: NavCategory[];
+}
+
+interface NavData {
+    featuredCategories: NavCategory[];
+    shopMenuCategories: NavCategory[];
+    regions: { id: number; name: string; slug: string }[];
+}
 
 interface SearchSuggestion {
     id: number;
@@ -41,8 +54,11 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
     const [showSuggestions, setShowSuggestions] = useState(false);
     const searchRef = useRef<HTMLDivElement>(null);
     const mobileSearchRef = useRef<HTMLDivElement>(null);
-    const { auth, cms } = usePage<SharedData & { cms?: CmsData }>().props;
+    const page = usePage<SharedData & { cms?: CmsData; navData?: NavData }>();
+    const { auth, cms } = page.props;
+    const navData = page.props.navData;
     const user = auth?.user;
+    const [mobileOpenCategory, setMobileOpenCategory] = useState<string | null>(null);
 
     // Debounced search suggestions
     const fetchSuggestions = useCallback(async (query: string) => {
@@ -139,7 +155,7 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
             className={`border-b-2 border-[#6D182F] bg-[#B4BB6B] transition-all duration-300 ${
                 isSticky
                     ? 'fixed top-0 left-0 right-0 z-50 shadow-lg'
-                    : 'relative'
+                    : 'relative z-10'
             }`}
         >
             <div className="container mx-auto px-4">
@@ -458,15 +474,107 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                 )}
 
                 {/* Desktop Navigation Links */}
-                <nav className="hidden lg:flex scrollbar-hide justify-center items-center gap-4 overflow-x-auto border-t border-[#6D182F]/30 py-4 md:gap-6 lg:gap-8">
-                    <Link href="/shop" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Shop</Link>
-                    <Link href="/wines" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine</Link>
-                    <Link href="/wine-lounge" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Wine Lounge</Link>
-                    <Link href="/spirits-beers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Spirits & Beers</Link>
-                    <Link href="/mixers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Mixers</Link>
-                    <Link href="/gifting" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Gifting</Link>
-                    <Link href="/tastings" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Tastings</Link>
-                    <Link href="/exclusive-offers" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Exclusive Offers</Link>
+                <nav className="hidden lg:flex justify-center items-center gap-4 border-t border-[#6D182F]/30 py-4 md:gap-6 lg:gap-8">
+                    {/* Shop with mega menu */}
+                    <div className="relative group">
+                        <Link href="/shop" className="flex items-center gap-1 text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">
+                            Shop
+                            {((navData?.regions?.length ?? 0) > 0 || (navData?.shopMenuCategories?.length ?? 0) > 0) && (
+                                <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" />
+                            )}
+                        </Link>
+                        {((navData?.regions?.length ?? 0) > 0 || (navData?.shopMenuCategories?.length ?? 0) > 0) && (
+                            <div className="absolute top-full left-0 pt-3 hidden group-hover:block z-50">
+                                <div className="flex bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden">
+                                    {/* By Region column */}
+                                    {(navData?.regions?.length ?? 0) > 0 && (
+                                        <div className="min-w-[180px] p-6 bg-[#fafaf8] border-r border-gray-100">
+                                            <p className="text-[11px] font-bold uppercase tracking-widest text-[#6D182F] mb-4 pb-2 border-b border-[#6D182F]/20">
+                                                By Region
+                                            </p>
+                                            <div className="space-y-0.5">
+                                                {navData?.regions?.map((region) => (
+                                                    <Link
+                                                        key={region.id}
+                                                        href={`/shop?region=${region.slug}`}
+                                                        className="flex items-center gap-2.5 px-2 py-2 text-sm text-gray-600 rounded-lg hover:bg-white hover:text-[#6D182F] hover:shadow-sm transition-all group/item"
+                                                    >
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/item:bg-[#6D182F] transition-colors shrink-0" />
+                                                        {region.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                            <div className="mt-4 pt-4 border-t border-gray-200">
+                                                <Link
+                                                    href="/shop"
+                                                    className="flex items-center gap-1.5 text-sm font-bold text-[#6D182F] hover:gap-2.5 transition-all"
+                                                >
+                                                    Shop All Wine
+                                                    <ChevronRight className="h-3.5 w-3.5" />
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    )}
+                                    {/* Category columns */}
+                                    {navData?.shopMenuCategories?.map((cat, i) => (
+                                        <div
+                                            key={cat.id}
+                                            className={`min-w-[180px] bg-[#fafaf8] p-6 ${i < (navData?.shopMenuCategories?.length ?? 0) - 1 ? 'border-r border-gray-100' : ''}`}
+                                        >
+                                            <p className="text-[11px] font-bold uppercase tracking-widest text-[#6D182F] mb-4 pb-2 border-b border-[#6D182F]/20">
+                                               By {cat.name}
+                                            </p>
+                                            <div className="space-y-0.5">
+                                                {(cat.children ?? []).map((child) => (
+                                                    <Link
+                                                        key={child.id}
+                                                        href={`/shop?category=${child.slug}`}
+                                                        className="flex items-center gap-2.5 px-2 py-2 text-sm text-gray-600 rounded-lg hover:bg-gray-50 hover:text-[#6D182F] transition-all group/item"
+                                                    >
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/item:bg-[#6D182F] transition-colors shrink-0" />
+                                                        {child.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Featured categories (dynamic) */}
+                    {navData?.featuredCategories?.map((cat) => (
+                        <div key={cat.id} className="relative group">
+                            <Link
+                                href={`/shop?category=${cat.slug}`}
+                                className="flex items-center gap-1 text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]"
+                            >
+                                {cat.name}
+                                {(cat.children?.length ?? 0) > 0 && (
+                                    <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" />
+                                )}
+                            </Link>
+                            {(cat.children?.length ?? 0) > 0 && (
+                                <div className="absolute top-full left-0 pt-3 hidden group-hover:block z-50">
+                                    <div className="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden py-2 min-w-[200px]">
+                                        {cat.children?.map((child) => (
+                                            <Link
+                                                key={child.id}
+                                                href={`/shop?category=${child.slug}`}
+                                                className="flex items-center gap-3 px-5 py-2.5 text-sm text-gray-600 hover:bg-[#fdf8f8] hover:text-[#6D182F] hover:pl-6 transition-all group/item"
+                                            >
+                                                <span className="w-1.5 h-1.5 rounded-full bg-gray-300 group-hover/item:bg-[#6D182F] transition-colors shrink-0" />
+                                                {child.name}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    ))}
+
+                    {/* Static items */}
                     <Link href="/events" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Events</Link>
                     <Link href="/blogs" className="text-sm md:text-base font-bold whitespace-nowrap text-white transition-colors hover:text-[#6D182F]">Blog</Link>
                 </nav>
@@ -508,62 +616,100 @@ export function PublicHeader({ onCartClick }: PublicHeaderProps) {
                     {/* Menu Items */}
                     <div className="flex-1 overflow-y-auto py-4">
                         <div className="flex flex-col space-y-1 px-2">
-                            <Link
-                                href="/shop"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Shop
-                            </Link>
-                            <Link
-                                href="/wines"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Wine
-                            </Link>
-                            <Link
-                                href="/wine-lounge"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Wine Lounge
-                            </Link>
-                            <Link
-                                href="/spirits-beers"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Spirits & Beers
-                            </Link>
-                            <Link
-                                href="/mixers"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Mixers
-                            </Link>
-                            <Link
-                                href="/gifting"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Gifting
-                            </Link>
-                            <Link
-                                href="/tastings"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Tastings
-                            </Link>
-                            <Link
-                                href="/exclusive-offers"
-                                className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
-                                onClick={() => setMobileMenuOpen(false)}
-                            >
-                                Exclusive Offers
-                            </Link>
+                            {/* Shop accordion */}
+                            <div>
+                                <button
+                                    className="w-full flex items-center justify-between text-base font-bold text-white hover:bg-[#6D182F]/10 px-4 py-3 rounded-md transition-colors"
+                                    onClick={() => setMobileOpenCategory(mobileOpenCategory === 'shop' ? null : 'shop')}
+                                >
+                                    <span>Shop</span>
+                                    {((navData?.regions?.length ?? 0) > 0 || (navData?.shopMenuCategories?.length ?? 0) > 0) && (
+                                        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${mobileOpenCategory === 'shop' ? 'rotate-180' : ''}`} />
+                                    )}
+                                </button>
+                                {mobileOpenCategory === 'shop' && (
+                                    <div className="pl-2 pb-1 space-y-1">
+                                        {(navData?.regions?.length ?? 0) > 0 && (
+                                            <>
+                                                <p className="px-4 pt-2 pb-1 text-xs font-semibold text-white/60 uppercase tracking-wide">By Region</p>
+                                                {navData?.regions?.map((region) => (
+                                                    <Link
+                                                        key={region.id}
+                                                        href={`/shop?region=${region.slug}`}
+                                                        className="block text-sm font-medium text-white/80 hover:bg-[#6D182F]/10 px-4 py-2 rounded-md transition-colors"
+                                                        onClick={() => setMobileMenuOpen(false)}
+                                                    >
+                                                        {region.name}
+                                                    </Link>
+                                                ))}
+                                            </>
+                                        )}
+                                        {navData?.shopMenuCategories?.map((cat) => (
+                                            <div key={cat.id}>
+                                                <p className="px-4 pt-2 pb-1 text-xs font-semibold text-white/60 uppercase tracking-wide">{cat.name}</p>
+                                                {(cat.children ?? []).map((child) => (
+                                                    <Link
+                                                        key={child.id}
+                                                        href={`/shop?category=${child.slug}`}
+                                                        className="block text-sm font-medium text-white/80 hover:bg-[#6D182F]/10 px-4 py-2 rounded-md transition-colors"
+                                                        onClick={() => setMobileMenuOpen(false)}
+                                                    >
+                                                        {child.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        ))}
+                                        <Link
+                                            href="/shop"
+                                            className="block text-sm font-bold text-white hover:bg-[#6D182F]/10 px-4 py-2 rounded-md transition-colors mt-1"
+                                            onClick={() => setMobileMenuOpen(false)}
+                                        >
+                                            Shop All
+                                        </Link>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Featured categories (dynamic) */}
+                            {navData?.featuredCategories?.map((cat) => (
+                                <div key={cat.id}>
+                                    {(cat.children?.length ?? 0) > 0 ? (
+                                        <>
+                                            <button
+                                                className="w-full flex items-center justify-between text-base font-bold text-white hover:bg-[#6D182F]/10 px-4 py-3 rounded-md transition-colors"
+                                                onClick={() => setMobileOpenCategory(mobileOpenCategory === cat.slug ? null : cat.slug)}
+                                            >
+                                                <span>{cat.name}</span>
+                                                <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${mobileOpenCategory === cat.slug ? 'rotate-180' : ''}`} />
+                                            </button>
+                                            {mobileOpenCategory === cat.slug && (
+                                                <div className="pl-2 pb-1 space-y-1">
+                                                    {cat.children?.map((child) => (
+                                                        <Link
+                                                            key={child.id}
+                                                            href={`/shop?category=${child.slug}`}
+                                                            className="block text-sm font-medium text-white/80 hover:bg-[#6D182F]/10 px-4 py-2 rounded-md transition-colors"
+                                                            onClick={() => setMobileMenuOpen(false)}
+                                                        >
+                                                            {child.name}
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <Link
+                                            href={`/shop?category=${cat.slug}`}
+                                            className="block text-base font-bold text-white hover:bg-[#6D182F]/10 px-4 py-3 rounded-md transition-colors"
+                                            onClick={() => setMobileMenuOpen(false)}
+                                        >
+                                            {cat.name}
+                                        </Link>
+                                    )}
+                                </div>
+                            ))}
+
+                            {/* Static items */}
                             <Link
                                 href="/events"
                                 className="text-base font-bold text-white transition-colors hover:bg-[#6D182F]/10 px-4 py-3 rounded-md"
