@@ -72,7 +72,7 @@ export function useNotifications() {
 
     const markAsRead = useCallback((id: string) => {
         router.post(
-            `/dashboard/notifications/${id}/read`,
+            `/management/notifications/${id}/read`,
             {},
             {
                 preserveScroll: true,
@@ -94,7 +94,7 @@ export function useNotifications() {
 
     const markAllAsRead = useCallback(() => {
         router.post(
-            '/dashboard/notifications/read-all',
+            '/management/notifications/read-all',
             {},
             {
                 preserveScroll: true,
@@ -114,7 +114,7 @@ export function useNotifications() {
 
     const deleteNotification = useCallback(
         (id: string) => {
-            router.delete(`/dashboard/notifications/${id}`, {
+            router.delete(`/management/notifications/${id}`, {
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: () => {
